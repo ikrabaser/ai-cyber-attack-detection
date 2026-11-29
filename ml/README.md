@@ -11,7 +11,7 @@ canlıda da geçerli olur.
 | ML-3 | XGBoost | **tamam** |
 | ML-4 | Lab pencerelerinde dış doğrulama | **tamam** |
 | ML-5 | Autoencoder (bilinmeyen saldırı) | **tamam** |
-| ML-6 | LSTM | veri hazırlığı |
+| ML-6 | LSTM | **tamam** |
 | ML-7 | Sensöre bağlamak | |
 
 ## ML-1: veri hazırlığı
@@ -142,18 +142,52 @@ saldırıları, bot ve slowhttptest bu 7 bağlantı özelliğiyle normalden ayr�
 "daha normal"); yük (HTTP içeriği) görünmeden bu mümkün değil. (4) Heartbleed ve SQL injection 12 pencere,
 sonuçları işaret.
 
-## ML-6: LSTM — veri hazırlığı (ilk adım)
+## ML-6: LSTM
+
+### Veri hazırlığı
 
 ```
 python lstm_sequences.py data/windows_lycos.csv [--seq-len 5]
 ```
 
-XGBoost ve autoencoder tek pencereye bakıyor; LSTM ardışık pencerelerin DİZİSİNE bakacak (henüz eğitim/model
-yok, yalnızca veri hazırlığı). `lstm_sequences.py` pencereleri `dataset.py`'nin aynı ML-2 bölmesiyle
-(train/gap/test) alıp kaynak IP'ye göre gruplar, zaman sırasına dizer ve `--seq-len` uzunluğunda kayan
-pencereyle diziler üretir. Dizinin etiketi son penceresinin sınıfıdır. İki kural veri sızıntısını önler:
-bir dizi asla iki bölmeyi (train/test) karıştırmaz, ve pencereler arasında trafiksiz bir zaman boşluğu varsa
-(bir sonraki pencere tam 10 sn sonra başlamıyorsa) dizi orada kesilir, yeni bir dizi başlar.
+XGBoost ve autoencoder tek pencereye bakıyor; LSTM ardışık pencerelerin DİZİSİNE bakıyor. `lstm_sequences.py`
+pencereleri `dataset.py`'nin aynı ML-2 bölmesiyle (train/gap/test) alıp kaynak IP'ye göre gruplar, zaman
+sırasına dizer ve `--seq-len` uzunluğunda kayan pencereyle diziler üretir. Dizinin etiketi son penceresinin
+sınıfıdır. İki kural veri sızıntısını önler: bir dizi asla iki bölmeyi (train/test) karıştırmaz, ve pencereler
+arasında trafiksiz bir zaman boşluğu varsa (bir sonraki pencere tam 10 sn sonra başlamıyorsa) dizi orada
+kesilir, yeni bir dizi başlar.
+
+### Eğitim ve sonuç
+
+```
+python lstm.py data/windows_lycos.csv [--seq-len 5] [--hidden 8] [--epochs 60]
+```
+
+Model, yalnızca NumPy ile sıfırdan yazıldı (bu projenin diğer tüm "öğrenen" parçaları gibi): standart LSTM
+hücresi + dizinin SON adımının gizli durumundan (h_T) tek doğrusal katmanla 3 sınıfa. Eğitim elle türetilmiş
+BPTT (zaman içinde geri yayılım) ve Adam optimizer ile. `test_lstm.py`'de sayısal (sonlu-fark) gradyan kontrolü
+var: elle türetilen geri yayılımın doğru türev hesapladığını küçük rastgele bir ağda ispatlar. Sınıf
+dengesizliği XGBoost'taki gibi `balanced_weights` ile düzeltilir; ağırlıklar rastgele başlatıldığı için 3
+tohumla eğitilip ortalama/en kötü/en iyi macro-F1 raporlanır (autoencoder.py'deki gibi).
+
+Test sonucu (tohum 0/1/2, dizi uzunluğu 5, 14.218 eğitim / 8.103 test dizisi):
+
+| | precision | recall | f1 | destek |
+|---|---|---|---|---|
+| normal | 0,999 | 0,999 | 0,999 | 7.831 |
+| port_scan | 0,632 | 1,000 | 0,774 | 12 |
+| brute_force | 0,996 | 0,973 | 0,984 | 260 |
+
+macro-F1 ortalama 0,863 (en kötü 0,833, en iyi 0,919), accuracy 0,998, FPR 0,0010 (en iyi tohum). port_scan'in
+f1'i düşük görünüyor ama destek (12 dizi) çok küçük; tek yanlış pencere skoru büyük oynatıyor — aynı uyarı
+ML-9'daki geniş güven aralıklarında da var.
+
+Dürüst sınır: bu metrikler yalnızca LSTM'in KENDİ test dizileri üzerinde (dizi-sonu pencereler, 8.103 örnek).
+Kurallar ve XGBoost tüm test pencerelerinde çalışıyor (29.600 pencere) ve aynı alt kümeye göre filtrelenmedi;
+yani burada üçünü doğrudan yan yana koyan TEK bir tablo yok. Kabaca aynı büyüklükte bir macro-F1 (XGBoost
+0,896'ya karşı LSTM ortalama 0,863) elde edildiğini söylemek doğru, ama "LSTM XGBoost'tan iyi/kötü" demek için
+aynı örneklerde ayrı bir kıyas gerekir — bu, `lstm_sequences.py`'nin dizi-sonu pencerelerin kaynak satırlarını
+da döndürmesini gerektirir ve olası bir sonraki adım olarak bırakıldı.
 
 ## ML-7: Modeli sensöre bağlamak
 
