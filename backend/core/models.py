@@ -190,3 +190,59 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.actor} {self.verb} {self.target} -> {self.outcome}"
+
+
+class KnownExploitedVulnerability(models.Model):
+    """CISA KEV: aktif olarak istismar edildiği bilinen CVE'ler (günlük besleme, bkz.
+    `core/threat_feeds.py`). THREAT_INTEL_BAD_IPS gibi yalnızca bilgi; hiçbir eylemi
+    otomatik tetiklemez, karar vermez."""
+
+    cve_id = models.CharField(max_length=32, primary_key=True)
+    vendor_project = models.CharField(max_length=255, blank=True)
+    product = models.CharField(max_length=255, blank=True)
+    vulnerability_name = models.CharField(max_length=512, blank=True)
+    date_added = models.DateField(null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    known_ransomware_use = models.BooleanField(default=False)
+    short_description = models.TextField(blank=True)
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date_added", "cve_id"]
+
+    def __str__(self):
+        return f"{self.cve_id} ({self.product})"
+
+
+class EpssScore(models.Model):
+    """FIRST.org EPSS: bir CVE'nin önümüzdeki 30 günde istismar edilme olasılığı (0-1) ve
+    yüzdelik dilimi. Yalnızca KEV'deki CVE'ler için tutulur (bkz. `core/threat_feeds.py`)."""
+
+    cve_id = models.CharField(max_length=32, primary_key=True)
+    score = models.FloatField()
+    percentile = models.FloatField()
+    score_date = models.DateField(null=True, blank=True)
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-score"]
+
+    def __str__(self):
+        return f"{self.cve_id} epss={self.score:.3f}"
+
+
+class MaliciousIp(models.Model):
+    """abuse.ch Feodo Tracker: botnet C2 olarak işaretlenmiş IP'ler (günlük besleme). Elle
+    girilen THREAT_INTEL_BAD_IPS listesine EK; `threat_intel.is_known_bad_ip` ikisine de bakar."""
+
+    ip_address = models.GenericIPAddressField(primary_key=True)
+    malware = models.CharField(max_length=64, blank=True)
+    first_seen = models.DateField(null=True, blank=True)
+    last_online = models.DateField(null=True, blank=True)
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-fetched_at"]
+
+    def __str__(self):
+        return f"{self.ip_address} ({self.malware})"

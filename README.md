@@ -57,13 +57,22 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 - Proxy uç noktaları ortak sır ister; sır tanımlı değilse hepsi kapalıdır. Sensör girişi Bearer token ister.
 - **Bilinen kötü IP ipucu** (`THREAT_INTEL_BAD_IPS`): statik, çevrimdışı bir liste; eşleşirse onay
   kartında ek bir uyarı satırı, incident listesinde de bir rozet gösterir ama hiçbir eylemi engellemez
-  ya da otomatik onaylamaz (karar yine politika katmanında). Tehdit istihbaratının ilk küçük parçası;
-  canlı besleme sonraki aşama.
+  ya da otomatik onaylamaz (karar yine politika katmanında).
   Elle toplanmış bir IP/CIDR listesini bu formata çevirmek için:
   `docker compose exec backend python manage.py normalize_threat_intel_ips "1.2.3.4, 5.6.7.0/24"`
   (ya da argümansız çağırıp stdin'den yapıştırarak). Geçersiz girdileri uyarı olarak eler, tekrarları
   siler, sırayı korur ve `.env`'e yapıştırılacak hazır `THREAT_INTEL_BAD_IPS=...` satırını yazdırır;
   hiçbir dosyaya kendisi yazmaz.
+- **Canlı tehdit istihbaratı beslemesi** (`core/threat_feeds.py`): CISA KEV (aktif istismar edilen
+  CVE'ler), FIRST.org EPSS (yalnızca KEV'deki CVE'ler için istismar olasılığı — tüm EPSS kataloğu
+  değil) ve abuse.ch Feodo Tracker (botnet C2 IP'leri) günde bir çekilip veritabanına yazılır
+  (procrastinate periyodik görevi `tasks.refresh_threat_intel_feeds`, `03:17 UTC`; elle çalıştırmak
+  için `docker compose exec backend python manage.py refresh_threat_intel`). Her kaynağın
+  ayrıştırması (`parse_kev`, `parse_epss`, `parse_feodo_csv`) ağ çağrısından ayrı, saf fonksiyon;
+  testler gerçek ağa hiç çıkmaz, sabit (fixture) metinle çalışır. Feodo Tracker'daki IP'ler
+  `is_known_bad_ip`'e (elle girilen statik listenin yanına) otomatik eklenir; KEV/EPSS için ajana
+  `agent_tools.lookup_cve(cve_id)` salt okunur aracı eklendi. Canlı alarm yolunda (sensör → olay →
+  ajan) bu modüle ya da dış ağa hiçbir çağrı yoktur; yalnızca günlük görev dış ağa çıkar.
 - **MITRE ATT&CK etiketi** (`core/attck.py`): saldırı türünden statik bir teknik kimliğine bakar
   (`port_scan` → T1046, `brute_force` → T1110); panelde saldırı türünün yanında (incident listesi dahil)
   parantez içinde gösterilir. Yalnızca bilgilendirici; korelasyon katmanının ilk küçük parçası.
@@ -243,7 +252,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 352 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 373 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Eşzamanlı öneri ve incident yarışlarının testleri (`core/tests_concurrency.py`, 3 test) yalnızca PostgreSQL'de çalışır, sqlite'ta
@@ -273,6 +282,7 @@ Henüz denenmeyenler:
 2. XGBoost baseline, ardından Autoencoder; karar tablosu ve eşikler (PR eğrisi).
 3. Claude agent: `core/agent.py` içindeki `RuleAgent` yerine, araçları `core.actions` üzerinden geçen agent.
    İlk küçük adım atıldı: salt okunur sorgu fonksiyonları `core/agent_tools.py`'de hazır (`get_event`,
-   `get_incident`, `get_incident_timeline`, `get_source_history`, `get_open_incidents`); hepsi zaten sanitize edilmiş payload'ları
-   sarar, hiçbiri yazmaz. Agent SDK'ya bağlama ve `propose_action` dışında yazma aracı vermemek hâlâ duruyor.
+   `get_incident`, `get_incident_timeline`, `get_source_history`, `get_open_incidents`, `lookup_cve`); hepsi zaten
+   sanitize edilmiş payload'ları sarar, hiçbiri yazmaz. Agent SDK'ya bağlama ve `propose_action` dışında yazma
+   aracı vermemek hâlâ duruyor.
 4. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.

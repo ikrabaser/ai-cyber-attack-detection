@@ -1,7 +1,7 @@
 from django.utils import timezone
 from procrastinate.contrib.django import app
 
-from . import actions, audit, incidents, realtime
+from . import actions, audit, incidents, realtime, threat_feeds
 from .agent import get_agent
 from .models import AnalysisRun, Event, Incident
 
@@ -70,3 +70,11 @@ def close_idle_incidents(timestamp):
 def expire_actions(timestamp):
     """Her dakika: onay süresi dolanları kapat, TTL'i dolan engelleri geri al."""
     return actions.expire_due_actions()
+
+
+@app.periodic(cron="17 3 * * *")
+@app.task(queue="maintenance")
+def refresh_threat_intel_feeds(timestamp):
+    """Günde bir: CISA KEV, FIRST.org EPSS ve abuse.ch Feodo Tracker'ı günceller (bkz.
+    threat_feeds.py). Canlı alarm yolunda değildir; yalnızca bu görev dış ağa çıkar."""
+    return threat_feeds.refresh_all()

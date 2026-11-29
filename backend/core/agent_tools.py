@@ -12,7 +12,7 @@ hatasıdır, veri yokluğu değildir.
 """
 
 from .incident_report import incident_timeline as _incident_timeline
-from .models import Event, Incident
+from .models import EpssScore, Event, Incident, KnownExploitedVulnerability
 from .realtime import event_payload, incident_payload
 from .source_detail import build_source
 
@@ -51,3 +51,24 @@ def get_incident_timeline(incident_id):
 def get_source_history(ip):
     """Bir kaynak IP'nin özeti (bkz. source_detail.build_source). Geçersiz IP: SourceError."""
     return build_source(ip)
+
+
+def lookup_cve(cve_id):
+    """CISA KEV'de aktif istismar kaydı var mı ve FIRST.org EPSS skoru (varsa); günlük besleme
+    (bkz. threat_feeds.py), canlı ağ çağrısı yok. KEV'de yoksa None (ajan "bulunamadı" diye
+    yorumlasın — bu, CVE'nin güvenli olduğu anlamına gelmez, yalnızca KEV'de kayıtlı değildir)."""
+    cve_id = str(cve_id).strip().upper()
+    kev = KnownExploitedVulnerability.objects.filter(cve_id=cve_id).first()
+    if kev is None:
+        return None
+    epss = EpssScore.objects.filter(cve_id=cve_id).first()
+    return {
+        "cve_id": kev.cve_id,
+        "vendor_project": kev.vendor_project,
+        "product": kev.product,
+        "vulnerability_name": kev.vulnerability_name,
+        "date_added": kev.date_added.isoformat() if kev.date_added else None,
+        "known_ransomware_use": kev.known_ransomware_use,
+        "epss_score": epss.score if epss else None,
+        "epss_percentile": epss.percentile if epss else None,
+    }
