@@ -105,3 +105,16 @@ class PanelShowsModelSourceTests(TestCase):
         self.assertNotIn("unsafe-inline", resp["Content-Security-Policy"])
         # kaynak adı metne değil textContent'e yazılır: panelde innerHTML ile birleştirme yok
         self.assertNotIn("innerHTML", page.split("const sourceChip", 1)[1].split("const fmtTime", 1)[0])
+
+    def test_panel_template_makes_event_rows_clickable_everywhere_they_list_events(self):
+        # Olaylar tablosu, Kaynak ayrıntısı ve Incident ayrıntısındaki olay satırları aynı
+        # olay detayı penceresini (ae_score dahil alanları gösteren) açabilmeli; eskiden bu
+        # satırlarda yalnızca bir tooltip vardı, tıklanabilir bir hedef yoktu.
+        staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        self.client.force_login(staff)
+        resp = self.client.get("/panel/", **HOST)
+        page = resp.content.decode()
+        self.assertIn("function summaryButton", page)
+        self.assertIn("socPickEvent(e, b)", page)
+        # Tanım + üç tablonun (events-body, src-events-body, incd-events-body) çağrısı = 4.
+        self.assertEqual(page.count("summaryButton(e)"), 4)

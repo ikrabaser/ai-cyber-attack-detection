@@ -82,6 +82,7 @@ th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--lin
 th { color: var(--muted); font-weight: 500; font-size: 12px; }
 tr:last-child td { border-bottom: 0; }
 td.wrap-cell { white-space: normal; min-width: 220px; max-width: 420px; }
+td.wrap-cell .linkbtn { display: block; width: 100%; text-align: left; white-space: normal; }
 
 .chip {
   display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
@@ -925,7 +926,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('td', {}, el('span', { cls: 'risk' }, el('span', { cls: 'bar ' + tone }, fill), el('b', { cls: 'mono', text: risk.toFixed(2) }))),
         el('td', {}, chip(lv, e.risk_level), sourceChip(e)),
         el('td', { text: EVSTATUS[e.status] || e.status }),
-        el('td', { cls: 'wrap-cell', text: e.summary || '', title: e.summary || '' }));
+        el('td', { cls: 'wrap-cell' }, summaryButton(e)));
     }));
     socRefresh();
   }
@@ -945,6 +946,13 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function ipLink(ip) {
     const b = el('button', { cls: 'linkbtn mono', text: socName(ip), title: String(ip) + ' · Bu kaynağın zaman çizelgesini aç', attrs: { type: 'button' } });
     b.addEventListener('click', () => openSource(ip));
+    return b;
+  }
+
+  // Tıklanabilir özet: olay ayrıntısını (model/otomatik kodlayıcı görüşleri dahil) açan aynı pencereyi tetikler.
+  function summaryButton(e) {
+    const b = el('button', { cls: 'linkbtn', text: e.summary || '—', title: (e.summary || '') + ' · Olay ayrıntısını aç', attrs: { type: 'button' } });
+    b.addEventListener('click', () => socPickEvent(e, b));
     return b;
   }
 
@@ -1100,7 +1108,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('td', { cls: 'mono', text: Math.max(0, Math.min(1, Number(e.risk_score) || 0)).toFixed(2) }),
         el('td', {}, chip(lv, e.risk_level), sourceChip(e)),
         el('td', { text: EVSTATUS[e.status] || e.status }),
-        el('td', { cls: 'wrap-cell', text: e.summary || '', title: e.summary || '' }));
+        el('td', { cls: 'wrap-cell' }, summaryButton(e)));
     }));
 
     $('src-actions-empty').hidden = d.actions.length > 0;
@@ -1904,7 +1912,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       el('td', { text: attackTypeText(e) }),
       el('td', { cls: 'mono', text: Math.max(0, Math.min(1, Number(e.risk_score) || 0)).toFixed(2) }),
       el('td', {}, chip(LEVEL[e.risk_level], e.risk_level), sourceChip(e)),
-      el('td', { cls: 'wrap-cell', text: e.summary || '', title: e.summary || '' }))));
+      el('td', { cls: 'wrap-cell' }, summaryButton(e)))));
 
     $('incd-actions-empty').hidden = d.actions.length > 0;
     $('incd-actions-body').replaceChildren(...d.actions.map((a) => el('tr', {},
