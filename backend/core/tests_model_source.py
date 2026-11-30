@@ -1,4 +1,5 @@
-"""Sensör --model ile çalışırken olayın karar kaynağı (kural / kural+model / yalnızca model) panele ulaşır."""
+"""Sensör --model / --autoencoder ile çalışırken olayın karar kaynağı
+(kural / kural+model / yalnızca model / yalnızca anomali) ve ae_score panele ulaşır."""
 
 from unittest import mock
 
@@ -53,6 +54,16 @@ class ModelSourceInPayloadTests(TestCase):
         event.features = ["liste"]
         self.assertEqual(realtime.event_payload(event)["detected_by"], "")
 
+    def test_ae_score_rounds_trip_into_the_event_payload(self, pub, enq):
+        event = ingest_event(body(features={"detected_by": "anomaly"}, ae_score=0.62))
+        data = realtime.event_payload(Event.objects.get(pk=event.pk))
+        self.assertEqual(data["detected_by"], "anomaly")
+        self.assertAlmostEqual(data["ae_score"], 0.62)
+
+    def test_old_events_without_ae_score_still_serialize(self, pub, enq):
+        data = realtime.event_payload(ingest_event(body()))
+        self.assertIsNone(data["ae_score"])
+
 
 @mock.patch("core.ingest.enqueue_investigation")
 @mock.patch("core.realtime.publish")
@@ -70,6 +81,17 @@ class EmitTestEventTests(TestCase):
     def test_default_event_has_no_source_mark(self, pub, enq):
         self.assertEqual(realtime.event_payload(self.run_cmd())["detected_by"], "")
 
+    def test_detected_by_anomaly_is_accepted(self, pub, enq):
+        event = self.run_cmd("--detected-by", "anomaly")
+        self.assertEqual(realtime.event_payload(event)["detected_by"], "anomaly")
+
+    def test_ae_score_option_marks_the_event(self, pub, enq):
+        event = self.run_cmd("--detected-by", "anomaly", "--ae-score", "0.7")
+        self.assertAlmostEqual(realtime.event_payload(event)["ae_score"], 0.7)
+
+    def test_default_event_has_no_ae_score(self, pub, enq):
+        self.assertIsNone(realtime.event_payload(self.run_cmd())["ae_score"])
+
 
 class PanelShowsModelSourceTests(TestCase):
     def test_panel_template_renders_the_source_chip_under_strict_csp(self):
@@ -77,7 +99,8 @@ class PanelShowsModelSourceTests(TestCase):
         self.client.force_login(staff)
         resp = self.client.get("/panel/", **HOST)
         page = resp.content.decode()
-        for needle in ("sourceChip", "Yalnızca model", "Kural + model", "Modelin görüşü"):
+        for needle in ("sourceChip", "Yalnızca model", "Kural + model", "Modelin görüşü",
+                       "Yalnızca anomali", "Otomatik kodlayıcı"):
             self.assertIn(needle, page)
         self.assertNotIn("unsafe-inline", resp["Content-Security-Policy"])
         # kaynak adı metne değil textContent'e yazılır: panelde innerHTML ile birleştirme yok

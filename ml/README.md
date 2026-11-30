@@ -12,7 +12,7 @@ canlıda da geçerli olur.
 | ML-4 | Lab pencerelerinde dış doğrulama | **tamam** |
 | ML-5 | Autoencoder (bilinmeyen saldırı) | **tamam** |
 | ML-6 | LSTM | **tamam** |
-| ML-7 | Sensöre bağlamak | |
+| ML-7 | Sensöre bağlamak (XGBoost + Autoencoder) | **tamam** |
 
 ## ML-1: veri hazırlığı
 
@@ -201,6 +201,22 @@ Sensör xgboost kurmadığı için model önce küçük bir JSON'a çevrilir:
 ve ölçüm tablosu için `sensor/README.md`. Kısaca: kural tetiklenirse karar kuralındır, kural susup model >= 0,90
 emin ise skoru en çok 0,85 olan "yalnızca model" tespiti çıkar. Tek pencerede kural + model, taramada 24 → 30 / 30,
 brute force'ta 242 → 274 / 281 yakalar; normalde yanlış alarm 7 → 18 (29.289 pencere; modelin brute_force'u yalnızca giriş portlarında sayılır).
+
+Autoencoder (ML-5) da üçüncü bir sinyal olarak aynı şekilde bağlandı (`sensor/detect.py --autoencoder`), çünkü
+kuralların ve XGBoost'un HİÇ yakalayamadığı DoS ailesini (ddos, dos_hulk, dos_goldeneye, dos_slowloris) yakalayan
+tek katman oydu. XGBoost'tan farklı olarak ayrı bir "dışa aktar" betiğine gerek yok (`MLPRegressor.coefs_`/
+`intercepts_` zaten düz sayı dizileri), tek adımda yazılır:
+
+    python autoencoder.py data/windows_lycos.csv --save ../sensor/models/autoencoder.json
+
+`sensor/autoencoder_model.py` bu JSON'daki ölçekleyici (ortalama/sapma) ve ağırlıkları standart kütüphaneyle
+çalıştırıp scikit-learn'ün `MLPRegressor.predict`'iyle aynı yeniden kurma hatasını üretir (`test_export_model.py`
+ile aynı fikirdeki `ml/test_autoencoder.py::ExportTests`: doğrulama pencerelerinde en çok 1e-6 fark). Eşik
+(varsayılan p99) eğitim sırasında modele gömülür, modelin olasılık eşiği gibi dağıtım-zamanı bir CLI bayrağı
+yoktur. Karar kuralları: kural ya da model zaten tetiklendiyse yalnızca "otomatik kodlayıcı da anormal buldu"
+notu eklenir; ikisi de sessizse ve hata eğitim eşiğini aşıyorsa skoru en çok 0,75 olan "yalnızca anomali"
+tespiti çıkar (belirli bir saldırı sınıfı iddia etmez, bu yüzden tavanı modelinkinden de düşük). Ayrıntı ve
+rozetler için `sensor/README.md`.
 
 ## ML-8: Etiket gürültüsü deneyi (172.16.0.1)
 

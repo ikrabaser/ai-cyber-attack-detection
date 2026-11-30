@@ -226,6 +226,43 @@ pencerelerinde (tek pencere, ısrar bonusu yok, `ssh.log` yok) ölçüm:
 Dikkat: tarama sınıfı test kümesinde yalnızca 30 pencere; sonuçlar kaba bir işarettir, kesin başarı değildir.
 Modelin yeniden üretimi: `cd ml; python train_xgb.py data/windows_lycos.csv --save data/xgb.json; python export_model.py data/xgb.json ../sensor/models/xgb.json`.
 
+## Autoencoder'ı üçüncü sinyal olarak kullanmak (`--autoencoder`)
+
+Eğitilmiş Autoencoder (`ml/autoencoder.py`) kurallara ve modele EK üçüncü sinyal olarak çalışabilir. XGBoost'tan
+farklı olarak ayrı bir dışa aktarma betiğine gerek yok (scikit-learn'ün `MLPRegressor`'ı zaten düz ağırlık/sapma
+dizileri tutuyor), tek adımda sensörün okuyacağı küçük JSON'a yazılır (`models/autoencoder.json`, 3 KB):
+
+    cd ml && python autoencoder.py data/windows_lycos.csv --save ../sensor/models/autoencoder.json
+
+`autoencoder_model.py` ölçekleyiciyi ve ağın ileri geçişini (dot + sapma, gizli katmanlarda tanh, çıktıda yok)
+standart kütüphaneyle çalıştırır, scikit-learn'le aynı yeniden kurma hatasını üretir (`ml/test_autoencoder.py::
+ExportTests`: doğrulama pencerelerinde en çok 1e-6 fark).
+
+    python detect.py sample/conn.log --autoencoder models/autoencoder.json
+    python detect.py lab/data/conn.log --follow --send --model models/xgb.json --autoencoder models/autoencoder.json
+
+Karar kuralları:
+
+- **Kural ya da model zaten tetiklendiyse** yalnızca "otomatik kodlayıcı da bu pencereyi normalden farklı buldu"
+  notu eklenir, skor değişmez.
+- **Hepsi sessizse ve yeniden kurma hatası eğitim eşiğini aşıyorsa** "yalnızca anomali" tespiti çıkar.
+  Autoencoder, modelin aksine belirli bir saldırı SINIFI iddia etmez (yalnızca "normalden farklı" der); bu
+  yüzden `attack_type` sabit **"anomali"** ve tavanı (0,75) modelinkinden (0,85) de düşüktür.
+- Eşik (varsayılan p99) eğitim sırasında modele gömülür: modelin olasılık eşiği gibi dağıtım-zamanı ayarlanan
+  bir CLI bayrağı (`--model-threshold` benzeri) yoktur, çünkü bu zaten `--save` sırasında seçilen bir tohum ve
+  yüzdelik dilim ile belirlenir.
+- Autoencoder yoksa davranış öncekiyle birebir aynıdır.
+
+Kararın kaynağı panele de gider: olay gövdesinde `features.detected_by` (artık `anomaly` değerini de alabilir)
+ve autoencoder'ın kendi görüşü (`ae_score`, 0-1'e sıkıştırılmış "ne kadar anormal" ölçüsü - olasılık değildir)
+bulunur. Panelde "Yalnızca anomali" rozeti, olay çekmecesinde "Otomatik kodlayıcı" satırı görünür. Denemek için:
+`docker compose exec backend python manage.py emit_test_event --ip 203.0.113.7 --detected-by anomaly --ae-score 0.7`.
+
+Neden kuralların ve modelin yerine geçmiyor? `ml/README.md`'deki ölçüme göre autoencoder, kuralların ve
+XGBoost'un HİÇ yakalayamadığı DoS ailesini (ddos, dos_hulk, dos_goldeneye, dos_slowloris) yakalıyor, ama
+brute force'ta kördür (bağlantı düzeyinde normal görünür, AE99 recall 0,00) - üçüncü sinyal rakip değil,
+tamamlayıcı.
+
 ## Dosyalar
 
 - `zeek_reader.py`: Zeek TSV (varsayılan) ve JSON biçimini okuyan, bağımlılıksız okuyucu.
@@ -236,6 +273,7 @@ Modelin yeniden üretimi: `cd ml; python train_xgb.py data/windows_lycos.csv --s
 - `client.py`: tespiti backend'in JSON biçimine çevirir ve `POST /api/events/` ile yollar (Kademe 3).
 - `detect.py`: conn.log → özellik → kural → (isteğe bağlı) backend komutu (Kademe 3); `--follow` ile canlı.
 - `tree_model.py`: XGBoost modelini XGBoost'suz çalıştıran ağaç yorumlayıcısı; `models/xgb.json`: dışa aktarılmış model.
+- `autoencoder_model.py`: Autoencoder'ı scikit-learn'süz çalıştıran yorumlayıcı; `models/autoencoder.json`: dışa aktarılmış model.
 - `follow.py`: dosyayı takip eden `tail_records` ve pencereleri kapatan `LiveMonitor` (canlı izleme).
 - `sample/conn.log`: sentetik örnek.
-- `test_zeek_reader.py`, `test_features.py`, `test_rules.py`, `test_client.py`, `test_follow.py`, `test_model.py`: testler.
+- `test_zeek_reader.py`, `test_features.py`, `test_rules.py`, `test_client.py`, `test_follow.py`, `test_model.py`, `test_anomaly.py`: testler.

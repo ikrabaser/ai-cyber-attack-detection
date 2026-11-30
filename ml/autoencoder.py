@@ -193,6 +193,40 @@ def run(rows, seeds=SEEDS, hidden=HIDDEN):
     }
 
 
+def export(rows, seed=0, hidden=HIDDEN, quantile=QUANTILES[0]):
+    """Tek bir ağı eğitip sensörün okuyacağı küçük JSON'a hazır sözlük döndürür (ML-7 devamı).
+
+    `train_xgb.py --save` ile aynı fikir: diğer tüm fonksiyonlar birden çok tohumla KIYASLAMA
+    yapar, bu fonksiyon ise CANLIYA konacak TEK modeli üretir (sabit tohum, tekrar üretilebilir).
+    XGBoost'tan farkı: scikit-learn'ün `MLPRegressor`'ı zaten düz sayı dizileri (ağırlık/sapma)
+    tutuyor, bu yüzden `export_model.py` gibi ayrı bir "XGBoost formatından çevir" adımına gerek
+    yok; ölçekleyici + ağırlıklar + seçilen eşik doğrudan buraya, tek adımda yazılır.
+
+    Eşik: eğitim normallerinin (zamanca ayrılmış) doğrulama bölmesindeki hatanın `quantile`
+    yüzdelik dilimi (`threshold`), tıpkı `run()`'daki ölçümde olduğu gibi. Varsayılan p99 (daha
+    fazla yanlış alarm pahasına DoS ailesinde çok daha iyi yakalama; p99,9 GoldenEye'de 0,87'den
+    0,10'a düşürüyor, bkz. README) seçildi çünkü autoencoder'ı bağlamanın asıl amacı kuralların ve
+    XGBoost'un hiç göremediği bu aileyi yakalamak. Sensördeki skor tavanı (ANOMALY_ONLY_MAX=0,75)
+    zaten bu eşiğin tek başına "high" riske çıkmasını engelliyor.
+    """
+    train_normals = [r for r in rows if r["split"] == "train" and r["cls"] == "normal"]
+    fit_rows, val_rows = fit_validation_split(train_normals)
+    scaler, net = train(fit_rows, seed, hidden)
+    thr = threshold(errors((scaler, net), val_rows), quantile)
+    return {
+        "features": list(FEATURES),
+        "log_features": list(LOG_FEATURES),
+        "mean": scaler.mean.tolist(),
+        "std": scaler.std.tolist(),
+        "hidden": list(hidden),
+        "weights": [w.tolist() for w in net.coefs_],
+        "biases": [b.tolist() for b in net.intercepts_],
+        "threshold": thr,
+        "quantile": quantile,
+        "seed": seed,
+    }
+
+
 def panel_summary(rep):
     """Panelin gösterdiği küçük özet (tür başına alarm oranları, yanlış alarm oranları)."""
     ae, oth, vol, c = rep["ae"], rep["others"], rep["volume"], rep["counts"]
@@ -233,14 +267,24 @@ def format_report(rep):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("csv")
-    ap.add_argument("--json", help="sonucu bu dosyaya yaz")
+    ap.add_argument("--json", help="kıyaslama raporunu bu dosyaya yaz")
+    ap.add_argument("--save", help="canlıya konacak TEK modeli bu dosyaya yaz (JSON, sensor/autoencoder_model.py okur)")
+    ap.add_argument("--seed", type=int, default=0, help="--save ile: ağın rastgele başlangıcı (varsayılan 0)")
+    ap.add_argument("--quantile", type=float, default=QUANTILES[0],
+                     help=f"--save ile: eşik için doğrulama yüzdelik dilimi (varsayılan {QUANTILES[0]})")
     args = ap.parse_args(argv)
-    rep = run(assign_split(load_windows(args.csv)))
+    rows = assign_split(load_windows(args.csv))
+    rep = run(rows)
     print(format_report(rep))
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(rep, fh, ensure_ascii=False, indent=1, default=str)
         print("\nyazıldı:", args.json)
+    if args.save:
+        out = export(rows, args.seed, quantile=args.quantile)
+        with open(args.save, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, separators=(",", ":"))
+        print(f"\nmodel yazıldı: {args.save} (eşik {out['threshold']:.4f}, p{args.quantile * 100:g})")
     return 0
 
 

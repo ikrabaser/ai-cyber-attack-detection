@@ -6,6 +6,7 @@ Kullanım:
     python detect.py sample/conn.log --send --delay 1  # olaylar arası 1 sn bekle (panelde canlı izlemek için)
     python detect.py lab/data/conn.log --follow --send # dosyayı CANLI takip et (Ctrl+C ile dur)
     python detect.py sample/conn.log --model models/xgb.json   # kurallara ek olarak XGBoost modelini de kullan
+    python detect.py sample/conn.log --autoencoder models/autoencoder.json  # + autoencoder (üçüncü sinyal)
 
 Backend adresi ve token: --url / --token ya da SENSOR_API_TOKEN ortam değişkeni.
 """
@@ -17,6 +18,7 @@ import time
 import urllib.error
 from datetime import datetime
 
+from autoencoder_model import AutoencoderModel
 from client import DEFAULT_URL, build_event, send_event
 from features import WINDOW_SECONDS, extract
 from follow import LiveMonitor, LogTail
@@ -49,13 +51,14 @@ def ssh_log_path(args):
 
 
 def follow(args, sleep=time.sleep, clock=time.monotonic, stop=lambda: False, out=sys.stdout, err=sys.stderr,
-           model=None):
+           model=None, autoencoder=None):
     """conn.log'u canlı takip eder; kapanan her pencereyi değerlendirir, tespitleri gönderir.
 
     Çıkış kodu: 0 normal durma, 1 token reddedildi. Backend'e ulaşılamazsa durmaz: o olay atlanır,
     sayılır ve izleme sürer (sensör backend yüzünden körleşmesin).
     """
-    monitor = LiveMonitor(args.window, args.grace, clock, model, getattr(args, "model_threshold", None))
+    monitor = LiveMonitor(args.window, args.grace, clock, model, getattr(args, "model_threshold", None),
+                          autoencoder=autoencoder)
     stats = {"sent": 0, "failed": 0}
 
     def warn(exc):
@@ -123,6 +126,8 @@ def main(argv=None):
     parser.add_argument("--model", help="XGBoost modeli (ml/export_model.py çıktısı); kurallara ek ikinci sinyal olur")
     parser.add_argument("--model-threshold", type=float, default=MODEL_MIN_PROB,
                         help=f"modelin saldırı saymak için gereken olasılığı (varsayılan {MODEL_MIN_PROB})")
+    parser.add_argument("--autoencoder", help="Autoencoder modeli (ml/autoencoder.py --save çıktısı); "
+                                              "kurallara ve modele ek üçüncü sinyal olur")
     parser.add_argument("--follow", action="store_true",
                         help="dosyayı canlı takip et (tail -f gibi); pencereler kapandıkça değerlendirilir")
     parser.add_argument("--from-start", action="store_true",
@@ -160,8 +165,17 @@ def main(argv=None):
             return 1
         print(f"model yüklendi: {args.model} ({len(model.trees)} ağaç, eşik {args.model_threshold})")
 
+    autoencoder = None
+    if args.autoencoder:
+        try:
+            autoencoder = AutoencoderModel.load(args.autoencoder)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"autoencoder yüklenemedi ({args.autoencoder}): {exc}", file=sys.stderr)
+            return 1
+        print(f"autoencoder yüklendi: {args.autoencoder} (eşik {autoencoder.threshold:.4f})")
+
     if args.follow:
-        return follow(args, model=model)
+        return follow(args, model=model, autoencoder=autoencoder)
 
     ssh_records = []
     ssh_path = ssh_log_path(args)
@@ -174,7 +188,8 @@ def main(argv=None):
         print(f"{ssh_path}: {len(ssh_records)} SSH kaydı kullanıldı")
 
     rows = extract(read_log(args.path), window=args.window, ssh_records=ssh_records)
-    found = detect(rows, window=args.window, model=model, model_threshold=args.model_threshold)
+    found = detect(rows, window=args.window, model=model, model_threshold=args.model_threshold,
+                   autoencoder=autoencoder)
     print(f"{len(rows)} pencere incelendi, {len(found)} tespit\n")
 
     for i, det in enumerate(found):

@@ -45,8 +45,9 @@ def publish(channel, data):
         return False
 
 
-# Sensörün --model ile işaretlediği karar kaynakları. features sensör kontrollüdür; bilinmeyen değer panele geçmez.
-DETECTED_BY = ("rules", "rules+model", "model")
+# Sensörün --model / --autoencoder ile işaretlediği karar kaynakları. features sensör kontrollüdür;
+# bilinmeyen değer panele geçmez.
+DETECTED_BY = ("rules", "rules+model", "model", "anomaly")
 
 
 def event_payload(event):
@@ -67,6 +68,7 @@ def event_payload(event):
         "detected_by": detected_by if detected_by in DETECTED_BY else "",
         "xgb_label": event.xgb_label,
         "xgb_score": event.xgb_score,
+        "ae_score": event.ae_score,
         # Statik, bilgilendirici eşleme (bkz. attck.py); karar vermez.
         "attck": attck_for(event.attack_type),
     }

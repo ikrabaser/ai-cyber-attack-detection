@@ -30,6 +30,8 @@ def build_event(det):
     if det.model_label is not None:  # model kullanıldıysa görüşünü backend'in xgb_* alanlarına yaz
         payload["xgb_label"] = det.model_label
         payload["xgb_score"] = round(det.model_score, 4)
+    if det.anomaly_score is not None:  # autoencoder kullanıldıysa görüşünü backend'in ae_score alanına yaz
+        payload["ae_score"] = round(det.anomaly_score, 4)
     return payload
 
 

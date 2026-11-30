@@ -1,6 +1,7 @@
 import unittest
 
 import autoencoder as ae
+from autoencoder_model import AutoencoderModel
 from features import FEATURES
 
 try:
@@ -93,6 +94,52 @@ class ModelTests(unittest.TestCase):
         self.assertGreater(rep["ae"]["auc"]["ddos"]["mean"], 0.99)
         self.assertGreater(rep["volume"][0.99]["recall"]["ddos"], 0.9)
         self.assertIn("ddos", ae.format_report(rep))
+
+
+@unittest.skipUnless(HAVE_ML, "numpy/scikit-learn gerekli")
+class ExportTests(unittest.TestCase):
+    """`export()` (ML-7 devamı): canlıya konacak TEK modelin `sensor/autoencoder_model.py` ile uyumu."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = normals(400) + normals(100, "test", start=9000)
+
+    def test_export_keeps_feature_order_and_architecture(self):
+        out = ae.export(self.rows, seed=0)
+        self.assertEqual(out["features"], FEATURES)
+        self.assertEqual(out["hidden"], list(ae.HIDDEN))
+        self.assertEqual(len(out["weights"]), len(ae.HIDDEN) + 1)
+
+    def test_exported_model_matches_sklearn_errors(self):
+        out = ae.export(self.rows, seed=0)
+        pure = AutoencoderModel(out["features"], out["log_features"], out["mean"], out["std"],
+                                out["weights"], out["biases"], out["threshold"], out["quantile"], out["seed"])
+        train_normals = [r for r in self.rows if r["split"] == "train" and r["cls"] == "normal"]
+        fit_rows, val_rows = ae.fit_validation_split(train_normals)
+        sk_errors = ae.errors(ae.train(fit_rows, 0), val_rows)
+        for r, want in zip(val_rows, sk_errors):
+            self.assertAlmostEqual(pure.error(r), float(want), places=6)
+
+    def test_exported_threshold_matches_quantile_on_validation_errors(self):
+        out = ae.export(self.rows, seed=0, quantile=0.99)
+        train_normals = [r for r in self.rows if r["split"] == "train" and r["cls"] == "normal"]
+        fit_rows, val_rows = ae.fit_validation_split(train_normals)
+        want_thr = ae.threshold(ae.errors(ae.train(fit_rows, 0), val_rows), 0.99)
+        self.assertAlmostEqual(out["threshold"], want_thr, places=9)
+
+    def test_export_is_reproducible_for_the_same_seed(self):
+        a = ae.export(self.rows, seed=2)
+        b = ae.export(self.rows, seed=2)
+        self.assertEqual(a["weights"], b["weights"])
+        self.assertEqual(a["threshold"], b["threshold"])
+
+    def test_flood_error_exceeds_exported_threshold(self):
+        out = ae.export(self.rows, seed=0)
+        pure = AutoencoderModel(out["features"], out["log_features"], out["mean"], out["std"],
+                                out["weights"], out["biases"], out["threshold"])
+        flood = win(50000, "ddos", None, "excluded", n_conns=900, n_dst_ports=1, mean_bytes=40.0,
+                    mean_duration=0.01, top_port_share=1.0)
+        self.assertTrue(pure.is_anomaly(flood))
 
 
 class SummaryTests(unittest.TestCase):

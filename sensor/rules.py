@@ -32,6 +32,22 @@ skoru en çok MODEL_ONLY_MAX (0,85) olur: kural kanıtı olmadan "high" çıkmaz
 brute force'u modelin hiç yakalayamadığı (0/4), kuralların ssh.log ile 4/4 yakaladığı görüldü; port taramasında
 ise ikisi de iyi. Model olmadan davranış tamamen aynı kalır.
 
+İsteğe bağlı ÜÇÜNCÜ sinyal: eğitilmiş Autoencoder (`autoencoder_model.py`, `Detector(autoencoder=...)`).
+Model gibi EK çalışır, kural ya da model zaten tetiklendiyse yalnızca "otomatik kodlayıcı da anormal buldu"
+notu eklenir, skor değişmez. İkisi de sessizse ve yeniden kurma hatası eğitim eşiğini aşıyorsa "yalnızca
+anomali" tespiti üretilir. Autoencoder, modelin aksine belirli bir saldırı SINIFI iddia etmez (yalnızca
+"normalden farklı" der); bu yüzden attack_type sabit "anomali" ve tavanı (ANOMALY_ONLY_MAX=0,75) modelinkinden
+(0,85) de düşüktür: daha az kanıtla üretiliyor. Neden böyle? ml/README.md'deki ölçüme göre autoencoder
+kuralların ve XGBoost'un HİÇ yakalayamadığı DoS ailesini (ddos, dos_hulk, dos_goldeneye, dos_slowloris)
+yakalıyor, ama brute force'ta kördür (bağlantı düzeyinde normal görünür) - yani üçüncü sinyal rakip değil,
+tamamlayıcı.
+
+`ae_score`, model olasılığı GİBİ DEĞİLDİR (0,5-1 arası bir olasılık değil): hatanın eşiğe oranının 0-1'e
+sıkıştırılmış hâlidir (eşikte tam 0,5, eşiğin 2 katında ve üstünde 1,0). 0,5 sınırı "sinyal" sayılıp
+sayılmayacağına karar verir - modeldeki MODEL_MIN_PROB'un karşılığı, ama CLI'dan ayarlanamaz: autoencoder'ın
+eşiği (p99/p99,9 seçimi) eğitim sırasında `ml/autoencoder.py --save` ile modele gömülür, modelin olasılık
+eşiği gibi dağıtım-zamanı bir ayar değildir.
+
 Kurallar bilerek SÜREYE (mean_duration) bakmaz: Kademe 2'de gördük, tek bir uzun meşru bağlantı
 ortalamayı şişirip yanlış alarm üretiyordu.
 """
@@ -63,6 +79,12 @@ MODEL_BASE_SCORE = 0.50      # eşikte (p = MODEL_MIN_PROB) yalnızca-model skor
 MODEL_SCORE_SPAN = 0.30      # p = 1,0'da skor 0,50 + 0,30 = 0,80
 MODEL_ONLY_MAX = 0.85        # kural kanıtı yoksa (ısrar bonusu dahil) skor bunu geçemez -> "high" olmaz
 
+ANOMALY_FULL_AT_RATIO = 2.0              # hata eşiğin 2 katına ulaşınca ae_score tavana (1,0) çıkar
+ANOMALY_MIN_SCORE = 1.0 / ANOMALY_FULL_AT_RATIO  # hata tam eşikteyse ae_score = 0,5: "sinyal" sayılma sınırı
+ANOMALY_BASE_SCORE = 0.45                # sınırda (ae_score = 0,5) yalnızca-anomali skoru
+ANOMALY_SCORE_SPAN = 0.30                # ae_score = 1,0'da skor 0,45 + 0,30 = 0,75
+ANOMALY_ONLY_MAX = 0.75                  # kural/model kanıtı yoksa (ısrar bonusu dahil) skor bunu geçemez
+
 # Backend'in risk düzeyi eşikleriyle aynı olmalı (backend/config/settings.py).
 MEDIUM_AT, HIGH_AT = 0.7, 0.9
 
@@ -83,9 +105,11 @@ class Detection:
     reasons: list = field(default_factory=list)
     row: dict = field(default_factory=dict)
     # Model kullanıldıysa: modelin o pencereye verdiği sınıf/olasılık ve kararın kaynağı
-    # ("rules" | "rules+model" | "model"). Model yoksa model_label/model_score None kalır, kaynak "rules"dır.
+    # ("rules" | "rules+model" | "model" | "anomaly"). Model yoksa model_label/model_score None kalır.
     model_label: str = None
     model_score: float = None
+    # Autoencoder kullanıldıysa: 0-1'e sıkıştırılmış "ne kadar anormal" ölçüsü (bkz. modül docstring'i).
+    anomaly_score: float = None
     detected_by: str = "rules"
 
     @property
@@ -145,13 +169,14 @@ class Detector:
     sıralı verilmelidir.
     """
 
-    def __init__(self, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB):
+    def __init__(self, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None):
         if not 0.0 < model_threshold < 1.0:
             raise ValueError("model_threshold 0 ile 1 arasında olmalı")
         self.window = window
         self.model = model  # `tree_model.TreeModel` ya da None (yalnızca kurallar)
         self.model_threshold = model_threshold
-        self.streaks = {}  # (kaynak, kural | "model") -> (son tetiklenen pencere başlangıcı, tetiklenme sayısı)
+        self.autoencoder = autoencoder  # `autoencoder_model.AutoencoderModel` ya da None
+        self.streaks = {}  # (kaynak, kural | "model" | "anomaly") -> (son tetiklenen pencere başlangıcı, sayı)
 
     def _streak(self, key, window_start):
         """Israr zincirini bir adım ilerletir; (tetiklenme sayısı, bonus) döner."""
@@ -190,49 +215,107 @@ class Detector:
             return False
         return True
 
-    def feed(self, row):
-        """Bir satır -> o (kaynak, pencere) için en yüksek skorlu tespit, yoksa None.
-
-        Model yoksa yalnızca kurallara bakılır. Model varsa: kural tetiklendiyse karar kuralındır (nota
-        modelin görüşü eklenir); tetiklenmediyse ve model emin bir saldırı görüyorsa "yalnızca model"
-        tespiti üretilir (skoru MODEL_ONLY_MAX ile sınırlı).
-        """
-        best = self._rules(row)
+    def _model_opinion(self, row):
+        """Model varsa (sınıf, olasılık, sinyal mi) üçlüsü, yoksa None."""
         if self.model is None:
-            return best
-
+            return None
         proba = self.model.predict_proba(row)
         cls = max(proba, key=proba.get)
         p = proba[cls]
-        signal = self._is_signal(row, cls, p)
-        count, bonus = self._streak((row["src_ip"], "model"), row["window_start"]) if signal else (0, 0.0)
-        if best is not None:
-            best.model_label, best.model_score = cls, p
-            if signal:
-                agrees = best.attack_type == cls
-                best.reasons.append(f"model de aynı fikirde ({cls}, olasılık {p:.2f})" if agrees
-                                    else f"model farklı tür öneriyor: {cls} (olasılık {p:.2f})")
-                if agrees:
-                    best.detected_by = "rules+model"
-            return best
-        if not signal:
+        return cls, p, self._is_signal(row, cls, p)
+
+    def _ae_score(self, err):
+        """Hatayı 0-1'e sıkıştırır (bkz. modül docstring'i): eşikte 0,5, 2 katında ve üstünde 1,0."""
+        return min(1.0, (err / self.autoencoder.threshold) / ANOMALY_FULL_AT_RATIO)
+
+    def _anomaly_opinion(self, row):
+        """Autoencoder varsa (hata, eşiği aştı mı) ikilisi, yoksa None. Aşmadıysa ısrar zinciri bozulur."""
+        if self.autoencoder is None:
             return None
+        err = self.autoencoder.error(row)
+        anomalous = err > self.autoencoder.threshold
+        if not anomalous:
+            self.streaks.pop((row["src_ip"], "anomaly"), None)
+        return err, anomalous
 
-        base = MODEL_BASE_SCORE + MODEL_SCORE_SPAN * (p - self.model_threshold) / (1.0 - self.model_threshold)
-        score = min(MODEL_ONLY_MAX, base + bonus)
-        reasons = [f"yalnızca model: {cls} olasılığı {p:.2f}, kurallar tetiklenmedi"]
-        if count > 1:
-            reasons.append(f"model {count}. pencerede ısrar ediyor (+{bonus:.2f})")
-        return Detection(row["src_ip"], row["window_start"], cls, score, reasons, row,
-                         model_label=cls, model_score=p, detected_by="model")
+    def feed(self, row):
+        """Bir satır -> o (kaynak, pencere) için en yüksek skorlu tespit, yoksa None.
+
+        Üç sinyal sırayla denenir (her biri yoksa adım atlanır): kural tetiklendiyse karar kuralındır
+        (nota modelin ve autoencoder'ın görüşü eklenir, skor değişmez); tetiklenmediyse ve model emin
+        bir saldırı görüyorsa "yalnızca model" tespiti üretilir (skoru MODEL_ONLY_MAX ile sınırlı); o da
+        sessizse ve autoencoder'ın yeniden kurma hatası eşiği aşıyorsa "yalnızca anomali" tespiti
+        üretilir (skoru ANOMALY_ONLY_MAX ile sınırlı). Hiçbiri yoksa None.
+        """
+        best = self._rules(row)
+        model_opinion = self._model_opinion(row)
+        anomaly_opinion = self._anomaly_opinion(row)
+        signal = model_opinion is not None and model_opinion[2]
+        count, bonus = self._streak((row["src_ip"], "model"), row["window_start"]) if signal else (0, 0.0)
+
+        def note_anomaly(det):
+            if anomaly_opinion is None:
+                return
+            err, anomalous = anomaly_opinion
+            det.anomaly_score = self._ae_score(err)
+            if anomalous:
+                ratio = err / self.autoencoder.threshold
+                det.reasons.append(f"otomatik kodlayıcı da bu pencereyi normalden farklı buldu "
+                                   f"(hata eşiğin {ratio:.1f} katı)")
+
+        if best is not None:
+            if model_opinion is not None:
+                cls, p, _ = model_opinion
+                best.model_label, best.model_score = cls, p
+                if signal:
+                    agrees = best.attack_type == cls
+                    best.reasons.append(f"model de aynı fikirde ({cls}, olasılık {p:.2f})" if agrees
+                                        else f"model farklı tür öneriyor: {cls} (olasılık {p:.2f})")
+                    if agrees:
+                        best.detected_by = "rules+model"
+            note_anomaly(best)
+            return best
+
+        if signal:
+            cls, p, _ = model_opinion
+            base = MODEL_BASE_SCORE + MODEL_SCORE_SPAN * (p - self.model_threshold) / (1.0 - self.model_threshold)
+            score = min(MODEL_ONLY_MAX, base + bonus)
+            reasons = [f"yalnızca model: {cls} olasılığı {p:.2f}, kurallar tetiklenmedi"]
+            if count > 1:
+                reasons.append(f"model {count}. pencerede ısrar ediyor (+{bonus:.2f})")
+            det = Detection(row["src_ip"], row["window_start"], cls, score, reasons, row,
+                            model_label=cls, model_score=p, detected_by="model")
+            note_anomaly(det)
+            return det
+
+        if anomaly_opinion is not None and anomaly_opinion[1]:
+            err, _ = anomaly_opinion
+            ae_score = self._ae_score(err)
+            a_count, a_bonus = self._streak((row["src_ip"], "anomaly"), row["window_start"])
+            excess = min(1.0, (ae_score - ANOMALY_MIN_SCORE) / (1.0 - ANOMALY_MIN_SCORE))
+            base = ANOMALY_BASE_SCORE + ANOMALY_SCORE_SPAN * excess
+            score = min(ANOMALY_ONLY_MAX, base + a_bonus)
+            ratio = err / self.autoencoder.threshold
+            also = " ve model" if model_opinion is not None else ""
+            reasons = [f"yalnızca otomatik kodlayıcı: yeniden kurma hatası eşiğin {ratio:.1f} katı, "
+                      f"kurallar{also} tetiklenmedi"]
+            if a_count > 1:
+                reasons.append(f"anomali {a_count}. pencerede ısrar ediyor (+{a_bonus:.2f})")
+            det = Detection(row["src_ip"], row["window_start"], "anomali", score, reasons, row,
+                            anomaly_score=ae_score, detected_by="anomaly")
+            if model_opinion is not None:
+                det.model_label, det.model_score = model_opinion[0], model_opinion[1]
+            return det
+
+        return None
 
 
-def detect(rows, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB):
+def detect(rows, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None):
     """Özellik satırlarını (zamana göre sıralı) tarar, tetiklenen kurallar için Detection döndürür.
 
     Her (kaynak, pencere) için en fazla bir sonuç: tetiklenen kuralların en yüksek skorlusu.
     """
-    detector = Detector(window, model, model_threshold)
+    detector = Detector(window, model, model_threshold, autoencoder)
     found = []
     for row in rows:
         det = detector.feed(row)
