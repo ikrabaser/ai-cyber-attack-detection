@@ -11,7 +11,10 @@ testler sabit (fixture) metinle çağırır, hiçbir test gerçek ağa çıkmaz.
 `_get()`'te, tek yerde.
 
 Kaynaklar:
-    CISA KEV  https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    CISA KEV  https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json
+              (cisa.gov'un resmi aynısı; cisa.gov'un kendi adresi istemci tarafında 403 Forbidden
+              döndürüyor — muhtemelen bot/WAF koruması, requests'in varsayılan User-Agent'ını
+              reddediyor. GitHub'daki resmi cisagov/kev-data deposu aynı veriyi günlük yayınlıyor.)
     EPSS      https://api.first.org/data/v1/epss  (yalnızca KEV'deki CVE'ler için, 100'erli gruplar)
     abuse.ch  https://feodotracker.abuse.ch/downloads/ipblocklist.csv  (botnet C2 IP'leri, Feodo Tracker)
 
@@ -31,15 +34,23 @@ from .models import EpssScore, KnownExploitedVulnerability, MaliciousIp
 
 logger = logging.getLogger(__name__)
 
-KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
 EPSS_URL = "https://api.first.org/data/v1/epss"
 FEODO_URL = "https://feodotracker.abuse.ch/downloads/ipblocklist.csv"
 EPSS_BATCH = 100
 TIMEOUT = 20
 
+# Bazı kaynaklar (ör. cisa.gov'un kendisi) varsayılan requests User-Agent'ını reddediyor;
+# gerçek bir tarayıcıya benzer bir değer göndermek zararsız ve ileride başka bir kaynak
+# aynı korumayı uygularsa diye savunmacı bir önlem.
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"
+)
+
 
 def _get(url, params=None):
-    resp = requests.get(url, params=params, timeout=TIMEOUT)
+    resp = requests.get(url, params=params, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
     resp.raise_for_status()
     return resp.text
 

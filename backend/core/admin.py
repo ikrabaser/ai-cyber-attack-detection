@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import Action, AnalysisRun, AuditLog, Event, Incident
+from .models import (
+    Action,
+    AnalysisRun,
+    AuditLog,
+    EpssScore,
+    Event,
+    Incident,
+    KnownExploitedVulnerability,
+    MaliciousIp,
+)
 
 
 @admin.register(Event)
@@ -62,6 +71,51 @@ class AnalysisRunAdmin(admin.ModelAdmin):
     list_display = ("id", "started_at", "agent", "status", "incident", "event")
     list_filter = ("status", "agent")
     readonly_fields = [f.name for f in AnalysisRun._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+# Aşağıdaki üç model yalnızca günlük otomatik beslemeyle doldurulur (bkz. core/threat_feeds.py);
+# elle ekleme/silme yok, yalnızca görüntüleme — Incident/AnalysisRun'daki aynı desen.
+
+
+@admin.register(KnownExploitedVulnerability)
+class KnownExploitedVulnerabilityAdmin(admin.ModelAdmin):
+    list_display = ("cve_id", "vendor_project", "product", "date_added", "due_date", "known_ransomware_use")
+    list_filter = ("known_ransomware_use",)
+    search_fields = ("cve_id", "vendor_project", "product", "vulnerability_name")
+    readonly_fields = [f.name for f in KnownExploitedVulnerability._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EpssScore)
+class EpssScoreAdmin(admin.ModelAdmin):
+    list_display = ("cve_id", "score", "percentile", "score_date", "fetched_at")
+    search_fields = ("cve_id",)
+    readonly_fields = [f.name for f in EpssScore._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(MaliciousIp)
+class MaliciousIpAdmin(admin.ModelAdmin):
+    list_display = ("ip_address", "malware", "first_seen", "last_online", "fetched_at")
+    list_filter = ("malware",)
+    search_fields = ("ip_address", "malware")
+    readonly_fields = [f.name for f in MaliciousIp._meta.fields]
 
     def has_add_permission(self, request):
         return False
