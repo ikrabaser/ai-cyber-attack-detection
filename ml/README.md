@@ -12,7 +12,7 @@ canlıda da geçerli olur.
 | ML-4 | Lab pencerelerinde dış doğrulama | **tamam** |
 | ML-5 | Autoencoder (bilinmeyen saldırı) | **tamam** |
 | ML-6 | LSTM | **tamam** |
-| ML-7 | Sensöre bağlamak (XGBoost + Autoencoder) | **tamam** |
+| ML-7 | Sensöre bağlamak (XGBoost + Autoencoder + LSTM) | **tamam** |
 
 ## ML-1: veri hazırlığı
 
@@ -217,6 +217,26 @@ yoktur. Karar kuralları: kural ya da model zaten tetiklendiyse yalnızca "otoma
 notu eklenir; ikisi de sessizse ve hata eğitim eşiğini aşıyorsa skoru en çok 0,75 olan "yalnızca anomali"
 tespiti çıkar (belirli bir saldırı sınıfı iddia etmez, bu yüzden tavanı modelinkinden de düşük). Ayrıntı ve
 rozetler için `sensor/README.md`.
+
+LSTM (ML-6) da dördüncü bir sinyal olarak bağlandı (`sensor/detect.py --lstm`), ama XGBoost/autoencoder'dan
+farklı bir zorluğu var: TEK pencereye değil, aynı kaynaktan ardışık `seq_len` (varsayılan 5) pencerelik bir
+DİZİYE bakıyor. Dışa aktarım XGBoost'taki gibi ayrı bir adım:
+
+    python lstm.py data/windows_lycos.csv --save ../sensor/models/lstm.json
+
+`sensor/lstm_model.py` bu JSON'daki ağırlıkları (unutma/girdi/çıktı/aday kapıları) standart kütüphaneyle
+gezip NumPy'deki `LSTM.forward` ile aynı olasılıkları üretir (`ml/test_lstm.py::ExportTests`: gerçek bir
+dizide 1e-6 hassasiyetle birebir). Sensör tarafında `Detector`, her kaynak IP için son `seq_len` pencereyi
+ayrıca biriktirir (`Detector.lstm_buffers`); pencereler arasında bir zaman boşluğu varsa (lstm_sequences.py
+ile aynı kural) dizi orada kesilir, o kaynak için yeterli pencere birikene kadar LSTM'in hiç görüşü yoktur.
+Öncelik sırası: kurallar > model > LSTM > autoencoder (belirli bir sınıf iddia ettiği için autoencoder'ın
+üstünde, ama kendi test dizilerinde XGBoost'tan biraz daha düşük macro-F1 ve çok küçük port_scan desteği
+(12 dizi) taşıdığı için modelin altında; skoru en çok 0,80). Karar kuralları ve rozetler için `sensor/README.md`.
+
+Dürüst sınır: laboratuvar örneğinde (ML-4) LSTM, kuralların ve XGBoost'un (ssh.log ile) yakaladığı kaba
+kuvvet dizisini YAKALAYAMADI - olasılığı %99,9 "normal" dedi. Tek bir koşu, küçük örnek, kesin yargı için
+yetersiz, ama CIC/LycoS dağılımıyla kendi lab'ımızdaki trafik arasındaki farkın (ML-4'teki ssh.log/conn.log
+ayrımıyla aynı aile) LSTM'i de etkilediğini gösteriyor - bu üç modelin ortak zaafı, sürpriz değil.
 
 ## ML-8: Etiket gürültüsü deneyi (172.16.0.1)
 

@@ -48,6 +48,22 @@ sayılmayacağına karar verir - modeldeki MODEL_MIN_PROB'un karşılığı, ama
 eşiği (p99/p99,9 seçimi) eğitim sırasında `ml/autoencoder.py --save` ile modele gömülür, modelin olasılık
 eşiği gibi dağıtım-zamanı bir ayar değildir.
 
+İsteğe bağlı DÖRDÜNCÜ sinyal: eğitilmiş LSTM (`lstm_model.py`, `Detector(lstm=...)`). Model (XGBoost) gibi
+BELİRLİ bir saldırı sınıfı iddia eder (autoencoder gibi değil), ama TEK pencereye değil, aynı kaynaktan
+ardışık `seq_len` (varsayılan 5) pencerelik bir DİZİYE bakar - bu yüzden öncelik sırasında modelin ALTINA,
+autoencoder'ın ÜSTÜNE konur: belirli bir sınıf iddia ettiği için "yalnızca anomali"den daha güçlü kanıt
+sayılır, ama ml/README.md'deki ölçüme göre kendi test dizilerinde XGBoost'tan biraz daha düşük macro-F1
+(0,863 ortalama, XGBoost 0,896) ve port_scan için çok küçük destek (12 dizi) taşıdığı için modelden daha
+zayıf kabul edilir. Sıra: kurallar > model > LSTM > autoencoder. Her kaynak IP için son `seq_len` pencere
+ayrıca biriktirilir (`Detector.lstm_buffers`); pencereler arası bir zaman boşluğu varsa (ml/lstm_sequences.py
+ile aynı kural) dizi orada kesilir, yeniden birikmeye başlar - o kaynak için yeterli pencere birikene kadar
+LSTM'in hiç görüşü yoktur (sessiz kalmak değil, henüz karar veremiyor olmak).
+
+Dürüst sınır: `lstm_score` (XGBoost'un xgb_label/xgb_score ikilisinden farklı olarak) yalnızca bir SAYI;
+LSTM'in hangi sınıfı önerdiği ayrı bir veritabanı alanında tutulmaz (`Event.lstm_score` tek başına var,
+`Event.lstm_label` yok), yalnızca metne yazılan nedenlerde (reasons) görünür - LSTM sinyal sayılmadığında
+(örn. "normal" dediğinde) bu metin de eklenmez, yalnızca skor alanı dolar.
+
 Kurallar bilerek SÜREYE (mean_duration) bakmaz: Kademe 2'de gördük, tek bir uzun meşru bağlantı
 ortalamayı şişirip yanlış alarm üretiyordu.
 """
@@ -78,6 +94,12 @@ MODEL_MIN_PROB = 0.90        # model bir saldırı sınıfını en az bu olasıl
 MODEL_BASE_SCORE = 0.50      # eşikte (p = MODEL_MIN_PROB) yalnızca-model skoru
 MODEL_SCORE_SPAN = 0.30      # p = 1,0'da skor 0,50 + 0,30 = 0,80
 MODEL_ONLY_MAX = 0.85        # kural kanıtı yoksa (ısrar bonusu dahil) skor bunu geçemez -> "high" olmaz
+
+LSTM_MIN_PROB = 0.90         # model eşiğiyle (MODEL_MIN_PROB) aynı anlam: LSTM bir sınıfı en az bu olasılıkla görsün
+LSTM_BASE_SCORE = 0.50       # eşikte (p = LSTM_MIN_PROB) yalnızca-LSTM skoru
+LSTM_SCORE_SPAN = 0.25       # p = 1,0'da skor 0,50 + 0,25 = 0,75 (modelin 0,30'undan az: daha küçük destekle ölçüldü)
+LSTM_ONLY_MAX = 0.80         # kural kanıtı yoksa (ısrar bonusu dahil) skor bunu geçemez - modelin 0,85'inden düşük,
+                             # autoencoder'ın 0,75'inden yüksek: belirli sınıf iddia eder ama daha az kanıtla ölçülmüştür
 
 ANOMALY_FULL_AT_RATIO = 2.0              # hata eşiğin 2 katına ulaşınca ae_score tavana (1,0) çıkar
 ANOMALY_MIN_SCORE = 1.0 / ANOMALY_FULL_AT_RATIO  # hata tam eşikteyse ae_score = 0,5: "sinyal" sayılma sınırı
@@ -110,6 +132,8 @@ class Detection:
     model_score: float = None
     # Autoencoder kullanıldıysa: 0-1'e sıkıştırılmış "ne kadar anormal" ölçüsü (bkz. modül docstring'i).
     anomaly_score: float = None
+    # LSTM kullanıldıysa: en olası sınıfının olasılığı (hangi sınıf olduğu yalnızca reasons'ta; bkz. docstring).
+    lstm_score: float = None
     detected_by: str = "rules"
 
     @property
@@ -169,14 +193,20 @@ class Detector:
     sıralı verilmelidir.
     """
 
-    def __init__(self, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None):
+    def __init__(self, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None,
+                 lstm=None, lstm_threshold=LSTM_MIN_PROB):
         if not 0.0 < model_threshold < 1.0:
             raise ValueError("model_threshold 0 ile 1 arasında olmalı")
+        if not 0.0 < lstm_threshold < 1.0:
+            raise ValueError("lstm_threshold 0 ile 1 arasında olmalı")
         self.window = window
         self.model = model  # `tree_model.TreeModel` ya da None (yalnızca kurallar)
         self.model_threshold = model_threshold
         self.autoencoder = autoencoder  # `autoencoder_model.AutoencoderModel` ya da None
-        self.streaks = {}  # (kaynak, kural | "model" | "anomaly") -> (son tetiklenen pencere başlangıcı, sayı)
+        self.lstm = lstm  # `lstm_model.LstmModel` ya da None
+        self.lstm_threshold = lstm_threshold
+        self.streaks = {}  # (kaynak, kural | "model" | "anomaly" | "lstm") -> (son tetiklenen pencere başlangıcı, sayı)
+        self.lstm_buffers = {}  # kaynak IP -> son (en çok lstm.seq_len) pencere (dizi biriktirme, ısrar zincirinden ayrı)
 
     def _streak(self, key, window_start):
         """Israr zincirini bir adım ilerletir; (tetiklenme sayısı, bonus) döner."""
@@ -224,6 +254,35 @@ class Detector:
         p = proba[cls]
         return cls, p, self._is_signal(row, cls, p)
 
+    def _is_lstm_signal(self, row, cls, p):
+        """LSTM'in görüşü "saldırı sinyali" sayılır mı? _is_signal (model) ile aynı istisna: olmayan bir
+        kimlik doğrulama portuna 'brute_force' denmesi güvenilmez kabul edilir."""
+        not_auth_brute = cls == "brute_force" and row["top_port"] not in AUTH_PORTS
+        if cls == "normal" or p < self.lstm_threshold or not_auth_brute:
+            self.streaks.pop((row["src_ip"], "lstm"), None)
+            return False
+        return True
+
+    def _lstm_opinion(self, row):
+        """LSTM varsa ve bu kaynak için yeterli ardışık pencere birikmişse (sınıf, olasılık, sinyal mi)
+        üçlüsü, aksi halde None. Pencereler arası bir zaman boşluğu varsa (ml/lstm_sequences.py ile aynı
+        kural) biriken dizi burada kesilir; dizi eksikken dönen None "LSTM sessiz kaldı" DEĞİLDİR, henüz
+        yeterli geçmiş yok demektir (ısrar zincirine dokunulmaz)."""
+        if self.lstm is None:
+            return None
+        ip = row["src_ip"]
+        buf = self.lstm_buffers.get(ip, [])
+        if buf and row["window_start"] != buf[-1]["window_start"] + self.window:
+            buf = []  # boşluk: dizi burada kesilir, yeniden birikmeye başlar
+        buf = (buf + [row])[-self.lstm.seq_len:]
+        self.lstm_buffers[ip] = buf
+        if len(buf) < self.lstm.seq_len:
+            return None
+        proba = self.lstm.predict_proba(buf)
+        cls = max(proba, key=proba.get)
+        p = proba[cls]
+        return cls, p, self._is_lstm_signal(row, cls, p)
+
     def _ae_score(self, err):
         """Hatayı 0-1'e sıkıştırır (bkz. modül docstring'i): eşikte 0,5, 2 katında ve üstünde 1,0."""
         return min(1.0, (err / self.autoencoder.threshold) / ANOMALY_FULL_AT_RATIO)
@@ -241,17 +300,30 @@ class Detector:
     def feed(self, row):
         """Bir satır -> o (kaynak, pencere) için en yüksek skorlu tespit, yoksa None.
 
-        Üç sinyal sırayla denenir (her biri yoksa adım atlanır): kural tetiklendiyse karar kuralındır
-        (nota modelin ve autoencoder'ın görüşü eklenir, skor değişmez); tetiklenmediyse ve model emin
-        bir saldırı görüyorsa "yalnızca model" tespiti üretilir (skoru MODEL_ONLY_MAX ile sınırlı); o da
-        sessizse ve autoencoder'ın yeniden kurma hatası eşiği aşıyorsa "yalnızca anomali" tespiti
-        üretilir (skoru ANOMALY_ONLY_MAX ile sınırlı). Hiçbiri yoksa None.
+        Dört sinyal sırayla denenir (her biri yoksa adım atlanır): kural tetiklendiyse karar kuralındır
+        (nota modelin, LSTM'in ve autoencoder'ın görüşü eklenir, skor değişmez); tetiklenmediyse ve model
+        emin bir saldırı görüyorsa "yalnızca model" tespiti üretilir (skoru MODEL_ONLY_MAX ile sınırlı);
+        o da sessizse ve LSTM (yeterli dizi birikmişse) emin bir saldırı görüyorsa "yalnızca LSTM"
+        tespiti üretilir (skoru LSTM_ONLY_MAX ile sınırlı); o da sessizse ve autoencoder'ın yeniden kurma
+        hatası eşiği aşıyorsa "yalnızca anomali" tespiti üretilir (skoru ANOMALY_ONLY_MAX ile sınırlı).
+        Hiçbiri yoksa None.
         """
         best = self._rules(row)
         model_opinion = self._model_opinion(row)
+        lstm_opinion = self._lstm_opinion(row)
         anomaly_opinion = self._anomaly_opinion(row)
         signal = model_opinion is not None and model_opinion[2]
+        lstm_signal = lstm_opinion is not None and lstm_opinion[2]
         count, bonus = self._streak((row["src_ip"], "model"), row["window_start"]) if signal else (0, 0.0)
+        l_count, l_bonus = self._streak((row["src_ip"], "lstm"), row["window_start"]) if lstm_signal else (0, 0.0)
+
+        def note_lstm(det):
+            if lstm_opinion is None:
+                return
+            cls, p, is_signal = lstm_opinion
+            det.lstm_score = p
+            if is_signal:
+                det.reasons.append(f"LSTM de bu diziyi {cls} olarak işaretledi (olasılık {p:.2f})")
 
         def note_anomaly(det):
             if anomaly_opinion is None:
@@ -273,6 +345,7 @@ class Detector:
                                         else f"model farklı tür öneriyor: {cls} (olasılık {p:.2f})")
                     if agrees:
                         best.detected_by = "rules+model"
+            note_lstm(best)
             note_anomaly(best)
             return best
 
@@ -285,6 +358,22 @@ class Detector:
                 reasons.append(f"model {count}. pencerede ısrar ediyor (+{bonus:.2f})")
             det = Detection(row["src_ip"], row["window_start"], cls, score, reasons, row,
                             model_label=cls, model_score=p, detected_by="model")
+            note_lstm(det)
+            note_anomaly(det)
+            return det
+
+        if lstm_signal:
+            cls, p, _ = lstm_opinion
+            base = LSTM_BASE_SCORE + LSTM_SCORE_SPAN * (p - self.lstm_threshold) / (1.0 - self.lstm_threshold)
+            score = min(LSTM_ONLY_MAX, base + l_bonus)
+            also = " ve model" if model_opinion is not None else ""
+            reasons = [f"yalnızca LSTM: dizinin son penceresi {cls} olasılığı {p:.2f}, kurallar{also} tetiklenmedi"]
+            if l_count > 1:
+                reasons.append(f"LSTM {l_count}. pencerede ısrar ediyor (+{l_bonus:.2f})")
+            det = Detection(row["src_ip"], row["window_start"], cls, score, reasons, row,
+                            lstm_score=p, detected_by="lstm")
+            if model_opinion is not None:
+                det.model_label, det.model_score = model_opinion[0], model_opinion[1]
             note_anomaly(det)
             return det
 
@@ -305,17 +394,19 @@ class Detector:
                             anomaly_score=ae_score, detected_by="anomaly")
             if model_opinion is not None:
                 det.model_label, det.model_score = model_opinion[0], model_opinion[1]
+            note_lstm(det)
             return det
 
         return None
 
 
-def detect(rows, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None):
+def detect(rows, window=WINDOW_SECONDS, model=None, model_threshold=MODEL_MIN_PROB, autoencoder=None,
+           lstm=None, lstm_threshold=LSTM_MIN_PROB):
     """Özellik satırlarını (zamana göre sıralı) tarar, tetiklenen kurallar için Detection döndürür.
 
     Her (kaynak, pencere) için en fazla bir sonuç: tetiklenen kuralların en yüksek skorlusu.
     """
-    detector = Detector(window, model, model_threshold, autoencoder)
+    detector = Detector(window, model, model_threshold, autoencoder, lstm, lstm_threshold)
     found = []
     for row in rows:
         det = detector.feed(row)

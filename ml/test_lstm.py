@@ -141,5 +141,63 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(h_final.shape, (3, 4))
 
 
+class ExportTests(unittest.TestCase):
+    """`export()` (ML-7 devamı): canlıya konacak TEK modelin `sensor/lstm_model.py` ile uyumu."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = ds.assign_split(toy_rows())
+
+    def test_export_keeps_feature_order_and_shapes(self):
+        out = lstm.export(self.rows, seed=0, hidden=4)
+        self.assertEqual(out["features"], list(lstm.FEATURES))
+        self.assertEqual(out["hidden"], 4)
+        self.assertEqual(out["seq_len"], 5)
+        self.assertEqual(out["classes"], ds.CLASSES)
+        self.assertEqual(len(out["weights"]), 4 * 4)
+        self.assertEqual(len(out["weights"][0]), 4 + len(lstm.FEATURES))
+        self.assertEqual(len(out["out_weights"]), len(ds.CLASSES))
+
+    def test_export_is_reproducible_for_the_same_seed(self):
+        a = lstm.export(self.rows, seed=2, hidden=4)
+        b = lstm.export(self.rows, seed=2, hidden=4)
+        self.assertEqual(a["weights"], b["weights"])
+        self.assertEqual(a["mean"], b["mean"])
+
+    def test_exported_model_matches_numpy_forward_on_the_same_sequence(self):
+        from lstm_model import LstmModel
+
+        out = lstm.export(self.rows, seed=0, hidden=4)
+        pure = LstmModel(out["features"], out["log_features"], out["mean"], out["std"], out["classes"],
+                          out["hidden"], out["seq_len"], out["weights"], out["bias"],
+                          out["out_weights"], out["out_bias"])
+        src_rows = sorted((r for r in self.rows if r["src_ip"] == "172.16.0.1" and r["split"] == "test"),
+                           key=lambda r: r["window_start"])
+        seq = src_rows[10:15]
+        p_pure = pure.predict_proba(seq)
+
+        model = lstm.LSTM(len(lstm.FEATURES), out["hidden"], len(out["classes"]), seed=0)
+        model.W, model.b = np.array(out["weights"]), np.array(out["bias"])
+        model.Wy, model.by = np.array(out["out_weights"]), np.array(out["out_bias"])
+        X_raw = lstm._log_transform(np.array([[[w[f] for f in lstm.FEATURES] for w in seq]], dtype=float))
+        X = (X_raw - np.array(out["mean"])) / np.array(out["std"])
+        logits, _, _ = model.forward(X)
+        want = dict(zip(ds.CLASSES, lstm._softmax(logits)[0].tolist()))
+
+        for cls_name in ds.CLASSES:
+            self.assertAlmostEqual(p_pure[cls_name], want[cls_name], places=6)
+
+    def test_wrong_sequence_length_is_rejected(self):
+        from lstm_model import LstmModel
+
+        out = lstm.export(self.rows, seed=0, hidden=4)
+        pure = LstmModel(out["features"], out["log_features"], out["mean"], out["std"], out["classes"],
+                          out["hidden"], out["seq_len"], out["weights"], out["bias"],
+                          out["out_weights"], out["out_bias"])
+        src_rows = [r for r in self.rows if r["src_ip"] == "172.16.0.1" and r["split"] == "test"][:3]
+        with self.assertRaises(ValueError):
+            pure.predict_proba(src_rows)
+
+
 if __name__ == "__main__":
     unittest.main()

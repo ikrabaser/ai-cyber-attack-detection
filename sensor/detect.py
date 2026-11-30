@@ -7,6 +7,7 @@ Kullanım:
     python detect.py lab/data/conn.log --follow --send # dosyayı CANLI takip et (Ctrl+C ile dur)
     python detect.py sample/conn.log --model models/xgb.json   # kurallara ek olarak XGBoost modelini de kullan
     python detect.py sample/conn.log --autoencoder models/autoencoder.json  # + autoencoder (üçüncü sinyal)
+    python detect.py sample/conn.log --lstm models/lstm.json            # + LSTM (dördüncü sinyal)
 
 Backend adresi ve token: --url / --token ya da SENSOR_API_TOKEN ortam değişkeni.
 """
@@ -22,6 +23,7 @@ from autoencoder_model import AutoencoderModel
 from client import DEFAULT_URL, build_event, send_event
 from features import WINDOW_SECONDS, extract
 from follow import LiveMonitor, LogTail
+from lstm_model import LstmModel
 from rules import MODEL_MIN_PROB, detect
 from tree_model import TreeModel
 from zeek_reader import read_log
@@ -51,14 +53,14 @@ def ssh_log_path(args):
 
 
 def follow(args, sleep=time.sleep, clock=time.monotonic, stop=lambda: False, out=sys.stdout, err=sys.stderr,
-           model=None, autoencoder=None):
+           model=None, autoencoder=None, lstm=None):
     """conn.log'u canlı takip eder; kapanan her pencereyi değerlendirir, tespitleri gönderir.
 
     Çıkış kodu: 0 normal durma, 1 token reddedildi. Backend'e ulaşılamazsa durmaz: o olay atlanır,
     sayılır ve izleme sürer (sensör backend yüzünden körleşmesin).
     """
     monitor = LiveMonitor(args.window, args.grace, clock, model, getattr(args, "model_threshold", None),
-                          autoencoder=autoencoder)
+                          autoencoder=autoencoder, lstm=lstm)
     stats = {"sent": 0, "failed": 0}
 
     def warn(exc):
@@ -128,6 +130,8 @@ def main(argv=None):
                         help=f"modelin saldırı saymak için gereken olasılığı (varsayılan {MODEL_MIN_PROB})")
     parser.add_argument("--autoencoder", help="Autoencoder modeli (ml/autoencoder.py --save çıktısı); "
                                               "kurallara ve modele ek üçüncü sinyal olur")
+    parser.add_argument("--lstm", help="LSTM modeli (ml/lstm.py --save çıktısı); kurallara, modele ve "
+                                       "autoencoder'a ek dördüncü sinyal olur")
     parser.add_argument("--follow", action="store_true",
                         help="dosyayı canlı takip et (tail -f gibi); pencereler kapandıkça değerlendirilir")
     parser.add_argument("--from-start", action="store_true",
@@ -174,8 +178,17 @@ def main(argv=None):
             return 1
         print(f"autoencoder yüklendi: {args.autoencoder} (eşik {autoencoder.threshold:.4f})")
 
+    lstm = None
+    if args.lstm:
+        try:
+            lstm = LstmModel.load(args.lstm)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"lstm yüklenemedi ({args.lstm}): {exc}", file=sys.stderr)
+            return 1
+        print(f"lstm yüklendi: {args.lstm} (dizi uzunluğu {lstm.seq_len})")
+
     if args.follow:
-        return follow(args, model=model, autoencoder=autoencoder)
+        return follow(args, model=model, autoencoder=autoencoder, lstm=lstm)
 
     ssh_records = []
     ssh_path = ssh_log_path(args)
@@ -189,7 +202,7 @@ def main(argv=None):
 
     rows = extract(read_log(args.path), window=args.window, ssh_records=ssh_records)
     found = detect(rows, window=args.window, model=model, model_threshold=args.model_threshold,
-                   autoencoder=autoencoder)
+                   autoencoder=autoencoder, lstm=lstm)
     print(f"{len(rows)} pencere incelendi, {len(found)} tespit\n")
 
     for i, det in enumerate(found):

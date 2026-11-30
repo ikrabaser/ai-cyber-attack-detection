@@ -39,6 +39,7 @@ sonraki adım (ML-6 bonus) olarak bırakıldı.
 """
 
 import argparse
+import json
 from collections import Counter
 
 import numpy as np
@@ -267,12 +268,46 @@ def summarize(results):
     return {"mean": sum(f1s) / len(f1s), "min": min(f1s), "max": max(f1s)}
 
 
+def export(rows, seq_len=SEQ_LEN, hidden=HIDDEN, epochs=EPOCHS, seed=0, classes=CLASSES):
+    """Canlıya konacak TEK modeli (ağırlıklar + ölçekleyici) düz bir sözlüğe çevirir. `rows`:
+    `assign_split(load_windows(csv))` çıktısı (autoencoder.py'deki export(rows, ...) ile aynı imza).
+
+    XGBoost'taki gibi ayrı bir "dışa aktar" adımı yok: `LSTM.params()` zaten düz NumPy dizileri,
+    `.tolist()` ile JSON'a yazılabilir hale gelir (autoencoder.py'deki export() ile aynı fikir).
+    Ölçekleyici yalnızca TRAIN dizilerinden öğrenilir (_prepare ile birebir aynı mantık; scaler nesnesi
+    de ayrıca lazım olduğu için burada _prepare çağrılmaz, aynı adımlar tek seferde tekrarlanır).
+    """
+    X_raw, y, split = build_sequences(rows, seq_len=seq_len)
+    X_raw = _log_transform(X_raw)
+    y = np.array(y)
+    train_mask = np.array([s == "train" for s in split])
+    scaler = Scaler(X_raw[train_mask])
+    X_train = scaler.transform(X_raw[train_mask])
+    model = train(X_train, y[train_mask], hidden=hidden, epochs=epochs, seed=seed, classes=classes)
+    return {
+        "features": list(FEATURES),
+        "log_features": list(LOG_FEATURES),
+        "mean": scaler.mean.tolist(),
+        "std": scaler.std.tolist(),
+        "classes": list(classes),
+        "hidden": hidden,
+        "seq_len": seq_len,
+        "weights": model.W.tolist(),
+        "bias": model.b.tolist(),
+        "out_weights": model.Wy.tolist(),
+        "out_bias": model.by.tolist(),
+        "seed": seed,
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("csv")
     ap.add_argument("--seq-len", type=int, default=SEQ_LEN)
     ap.add_argument("--hidden", type=int, default=HIDDEN)
     ap.add_argument("--epochs", type=int, default=EPOCHS)
+    ap.add_argument("--save", help="canlıya konacak TEK modeli bu dosyaya yaz (JSON, sensor/lstm_model.py okur)")
+    ap.add_argument("--seed", type=int, default=0, help="--save ile: ağın rastgele başlangıcı (varsayılan 0)")
     args = ap.parse_args(argv)
 
     X_train, y_train, X_test, y_test, total, results = run(
@@ -286,6 +321,13 @@ def main(argv=None):
     best = max(range(len(results)), key=lambda i: results[i]["macro_f1"])
     print(f"\n=== LSTM - TEST (tohum {SEEDS[best]}, en iyi macro-F1) ===")
     print(format_report(results[best], CLASSES))
+
+    if args.save:
+        rows = assign_split(load_windows(args.csv))
+        out = export(rows, seq_len=args.seq_len, hidden=args.hidden, epochs=args.epochs, seed=args.seed)
+        with open(args.save, "w", encoding="utf-8") as fh:
+            json.dump(out, fh)
+        print(f"\nmodel yazıldı: {args.save} (dizi uzunluğu {args.seq_len}, gizli boyut {args.hidden})")
 
 
 if __name__ == "__main__":

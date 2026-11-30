@@ -1,5 +1,5 @@
-"""Sensör --model / --autoencoder ile çalışırken olayın karar kaynağı
-(kural / kural+model / yalnızca model / yalnızca anomali) ve ae_score panele ulaşır."""
+"""Sensör --model / --autoencoder / --lstm ile çalışırken olayın karar kaynağı
+(kural / kural+model / yalnızca model / yalnızca LSTM / yalnızca anomali) ve ae_score/lstm_score panele ulaşır."""
 
 from unittest import mock
 
@@ -64,6 +64,16 @@ class ModelSourceInPayloadTests(TestCase):
         data = realtime.event_payload(ingest_event(body()))
         self.assertIsNone(data["ae_score"])
 
+    def test_lstm_score_rounds_trip_into_the_event_payload(self, pub, enq):
+        event = ingest_event(body(features={"detected_by": "lstm"}, lstm_score=0.93))
+        data = realtime.event_payload(Event.objects.get(pk=event.pk))
+        self.assertEqual(data["detected_by"], "lstm")
+        self.assertAlmostEqual(data["lstm_score"], 0.93)
+
+    def test_old_events_without_lstm_score_still_serialize(self, pub, enq):
+        data = realtime.event_payload(ingest_event(body()))
+        self.assertIsNone(data["lstm_score"])
+
 
 @mock.patch("core.ingest.enqueue_investigation")
 @mock.patch("core.realtime.publish")
@@ -92,6 +102,17 @@ class EmitTestEventTests(TestCase):
     def test_default_event_has_no_ae_score(self, pub, enq):
         self.assertIsNone(realtime.event_payload(self.run_cmd())["ae_score"])
 
+    def test_lstm_score_option_marks_the_event(self, pub, enq):
+        event = self.run_cmd("--detected-by", "lstm", "--lstm-score", "0.91")
+        self.assertAlmostEqual(realtime.event_payload(event)["lstm_score"], 0.91)
+
+    def test_default_event_has_no_lstm_score(self, pub, enq):
+        self.assertIsNone(realtime.event_payload(self.run_cmd())["lstm_score"])
+
+    def test_detected_by_lstm_is_accepted(self, pub, enq):
+        event = self.run_cmd("--detected-by", "lstm")
+        self.assertEqual(realtime.event_payload(event)["detected_by"], "lstm")
+
 
 class PanelShowsModelSourceTests(TestCase):
     def test_panel_template_renders_the_source_chip_under_strict_csp(self):
@@ -100,7 +121,7 @@ class PanelShowsModelSourceTests(TestCase):
         resp = self.client.get("/panel/", **HOST)
         page = resp.content.decode()
         for needle in ("sourceChip", "Yalnızca model", "Kural + model", "Modelin görüşü",
-                       "Yalnızca anomali", "Otomatik kodlayıcı"):
+                       "Yalnızca LSTM", "Yalnızca anomali", "Otomatik kodlayıcı"):
             self.assertIn(needle, page)
         self.assertNotIn("unsafe-inline", resp["Content-Security-Policy"])
         # kaynak adı metne değil textContent'e yazılır: panelde innerHTML ile birleştirme yok

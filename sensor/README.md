@@ -12,6 +12,7 @@ ilerliyoruz; her kademede çalışan ve anlaşılır bir şey var.
 | 5 | XGBoost | **tamam** |
 | 6 | Autoencoder | **tamam** |
 | 7 | Karar tablosu ve eşikler | **tamam** |
+| 8 | LSTM (dördüncü sinyal) | **tamam** |
 
 ## Kademe 1: conn.log nedir?
 
@@ -263,6 +264,53 @@ XGBoost'un HİÇ yakalayamadığı DoS ailesini (ddos, dos_hulk, dos_goldeneye, 
 brute force'ta kördür (bağlantı düzeyinde normal görünür, AE99 recall 0,00) - üçüncü sinyal rakip değil,
 tamamlayıcı.
 
+## LSTM'i dördüncü sinyal olarak kullanmak (`--lstm`)
+
+Eğitilmiş LSTM (`ml/lstm.py`) kurallara, modele ve autoencoder'a EK dördüncü sinyal olarak çalışabilir.
+XGBoost gibi ayrı bir dışa aktarma adımı var (ağın kendisi değil, dışa aktarım TEK pencereye değil bir
+DİZİYE bakan bir model için ayrıca ölçekleyici/dizi-uzunluğu taşıması gerektiği için):
+
+    cd ml && python lstm.py data/windows_lycos.csv --save ../sensor/models/lstm.json
+
+`lstm_model.py` ağın ileri geçişini (unutma/girdi/çıktı/aday kapıları, standart LSTM hücresi) standart
+kütüphaneyle çalıştırır, NumPy'deki `LSTM.forward` ile aynı olasılıkları üretir (`ml/test_lstm.py::
+ExportTests`: gerçek bir dizide 1e-6 hassasiyetle birebir).
+
+    python detect.py sample/conn.log --lstm models/lstm.json
+    python detect.py lab/data/conn.log --follow --send --model models/xgb.json --autoencoder models/autoencoder.json --lstm models/lstm.json
+
+Autoencoder/XGBoost'tan temel fark: LSTM TEK pencereye değil, AYNI KAYNAKTAN ardışık `seq_len` (varsayılan 5)
+pencerelik bir DİZİYE bakar. Bu yüzden `Detector`, her kaynak IP için son `seq_len` pencereyi ayrıca biriktirir
+(`lstm_buffers`, ısrar zincirinden - `streaks` - bağımsız bir durum). Pencereler arasında bir zaman boşluğu
+varsa (bir sonraki pencere tam `WINDOW_SECONDS` sonra başlamıyorsa, `ml/lstm_sequences.py` ile aynı kural)
+biriken dizi orada kesilir, yeniden birikmeye başlar. O kaynak için yeterli pencere birikene kadar LSTM'in
+hiç görüşü yoktur - bu "LSTM sessiz kaldı" DEĞİLDİR, henüz karar veremiyor olmaktır.
+
+Karar kuralları:
+
+- **Kural, model ya da (dizi doluysa) LSTM'in kendisi zaten bir karar verdiyse** LSTM'in görüşü yalnızca not
+  olarak eklenir ("LSTM de bu diziyi X olarak işaretledi"), skor değişmez.
+- **Kural ve model sessizse, LSTM (dizi dolu) emin bir saldırı görüyorsa** "yalnızca LSTM" tespiti çıkar.
+  Model gibi belirli bir saldırı SINIFI iddia eder (autoencoder'ın aksine), ama kendi test dizilerinde
+  XGBoost'tan biraz daha düşük macro-F1 ve çok küçük port_scan desteğiyle (12 dizi) ölçüldüğü için tavanı
+  (0,80) modelinkinden (0,85) düşük, autoencoder'ınkinden (0,75) yüksektir. Öncelik sırası: kurallar > model
+  > LSTM > autoencoder.
+- Model gibi, olmayan bir kimlik doğrulama portuna "brute_force" denmesi sinyal sayılmaz.
+- LSTM yoksa davranış öncekiyle birebir aynıdır.
+
+Kararın kaynağı panele de gider: `features.detected_by` artık `lstm` değerini de alabilir, ve LSTM'in kendi
+görüşü (`lstm_score`, en olası sınıfının olasılığı) bulunur. Autoencoder'dan farklı olarak LSTM'in HANGİ
+sınıfı önerdiği ayrı bir veritabanı alanında TUTULMAZ (`Event.lstm_score` tek başına var, `Event.lstm_label`
+yok) - yalnızca sinyal sayıldığında metne yazılan nedenlerde görünür; sinyal sayılmadığında (örn. "normal"
+dediğinde) yalnızca skor alanı dolar, metne bir şey eklenmez. Panelde "Yalnızca LSTM" rozeti, olay çekmecesinde
+"LSTM" satırı görünür. Denemek için:
+`docker compose exec backend python manage.py emit_test_event --ip 203.0.113.7 --detected-by lstm --lstm-score 0.91`.
+
+Dürüst sınır: laboratuvar örneğinde (Kademe 4) LSTM, kuralların ve XGBoost'un (ssh.log ile) yakaladığı kaba
+kuvvet dizisini YAKALAYAMADI - %99,9 olasılıkla "normal" dedi. Tek koşu, küçük örnek; ama CIC/LycoS ile kendi
+lab'ımızdaki trafik arasındaki dağılım farkının üç modeli de (XGBoost, autoencoder, LSTM) aynı şekilde
+etkilediğini gösteriyor - ayrıntı için `ml/README.md`.
+
 ## Dosyalar
 
 - `zeek_reader.py`: Zeek TSV (varsayılan) ve JSON biçimini okuyan, bağımlılıksız okuyucu.
@@ -274,6 +322,7 @@ tamamlayıcı.
 - `detect.py`: conn.log → özellik → kural → (isteğe bağlı) backend komutu (Kademe 3); `--follow` ile canlı.
 - `tree_model.py`: XGBoost modelini XGBoost'suz çalıştıran ağaç yorumlayıcısı; `models/xgb.json`: dışa aktarılmış model.
 - `autoencoder_model.py`: Autoencoder'ı scikit-learn'süz çalıştıran yorumlayıcı; `models/autoencoder.json`: dışa aktarılmış model.
+- `lstm_model.py`: LSTM'i NumPy'siz çalıştıran, dizi-tabanlı yorumlayıcı; `models/lstm.json`: dışa aktarılmış model.
 - `follow.py`: dosyayı takip eden `tail_records` ve pencereleri kapatan `LiveMonitor` (canlı izleme).
 - `sample/conn.log`: sentetik örnek.
-- `test_zeek_reader.py`, `test_features.py`, `test_rules.py`, `test_client.py`, `test_follow.py`, `test_model.py`, `test_anomaly.py`: testler.
+- `test_zeek_reader.py`, `test_features.py`, `test_rules.py`, `test_client.py`, `test_follow.py`, `test_model.py`, `test_anomaly.py`, `test_lstm.py`: testler.

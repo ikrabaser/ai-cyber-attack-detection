@@ -19,6 +19,8 @@ class Command(BaseCommand):
                             help="Panelde 'karar kaynağı' rozetini denemek için (sensör --model ile çalışırken bunu kendisi yazar)")
         parser.add_argument("--ae-score", type=float,
                             help="Autoencoder'ın görüşünü denemek için (sensör --autoencoder ile çalışırken bunu kendisi yazar)")
+        parser.add_argument("--lstm-score", type=float,
+                            help="LSTM'in görüşünü denemek için (sensör --lstm ile çalışırken bunu kendisi yazar)")
 
     def handle(self, *args, **opts):
         payload = {
@@ -33,6 +35,8 @@ class Command(BaseCommand):
         }
         if opts["ae_score"] is not None:
             payload["ae_score"] = opts["ae_score"]
+        if opts["lstm_score"] is not None:
+            payload["lstm_score"] = opts["lstm_score"]
         try:
             event = ingest_event(payload)
         except IngestError as exc:

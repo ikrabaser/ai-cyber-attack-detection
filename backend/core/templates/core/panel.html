@@ -657,6 +657,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   const DETECTED_BY = {
     'model': ['Yalnızca model', 'warn', 'Kurallar tetiklenmedi; model bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,85, yüksek risk çıkmaz.'],
     'rules+model': ['Kural + model', 'ok', 'Kural tetiklendi ve model de aynı saldırı türünü gördü.'],
+    'lstm': ['Yalnızca LSTM', 'warn', 'Kurallar ve model (varsa) tetiklenmedi; LSTM, aynı kaynaktan ardışık pencerelerin dizisine bakarak bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,80, yüksek risk çıkmaz.'],
     'anomaly': ['Yalnızca anomali', 'warn', 'Kurallar ve model (varsa) tetiklenmedi; otomatik kodlayıcının yeniden kurma hatası eğitim eşiğini aştı. Belirli bir saldırı türü iddia etmez, skoru en çok 0,75, yüksek risk çıkmaz.'],
   };
   const sourceChip = (e) => {
@@ -2208,7 +2209,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const e=demo?socSelectedEvent:(events.get(socSelectedEvent.id)||socSelectedEvent);
     $('soc-event-title').textContent=e.attack_type||'Olay';$('soc-event-id').textContent=demo?'DEMO / ÖRNEK BAĞLANTI':`OLAY #${e.id}`;
     $('soc-event-tags').replaceChildren(...[chip(LEVEL[e.risk_level],e.risk_level),chip([demo?'Demo':(EVSTATUS[e.status]||e.status||'Bilinmiyor'),'muted']),demo?null:sourceChip(e)].filter(Boolean));
-    const fields=[['Kaynak',socName(e.source_ip)],['Hedef',socName(e.target_host)],['Zaman',demo?'Kurgusal örnek':fmtDateTime(e.created_at)],['Risk skoru',Number.isFinite(Number(e.risk_score))?Number(e.risk_score).toFixed(2):'—'],['Incident',e.incident_id?'#'+e.incident_id:'—'],...(e.detected_by&&e.xgb_label?[['Modelin görüşü',`${e.xgb_label} (${Number(e.xgb_score).toFixed(2)})`]]:[]),...(e.ae_score!=null?[['Otomatik kodlayıcı',`anormallik ${Number(e.ae_score).toFixed(2)}`]]:[])];
+    const fields=[['Kaynak',socName(e.source_ip)],['Hedef',socName(e.target_host)],['Zaman',demo?'Kurgusal örnek':fmtDateTime(e.created_at)],['Risk skoru',Number.isFinite(Number(e.risk_score))?Number(e.risk_score).toFixed(2):'—'],['Incident',e.incident_id?'#'+e.incident_id:'—'],...(e.detected_by&&e.xgb_label?[['Modelin görüşü',`${e.xgb_label} (${Number(e.xgb_score).toFixed(2)})`]]:[]),...(e.lstm_score!=null?[['LSTM',`olasılık ${Number(e.lstm_score).toFixed(2)}`]]:[]),...(e.ae_score!=null?[['Otomatik kodlayıcı',`anormallik ${Number(e.ae_score).toFixed(2)}`]]:[])];
     $('soc-event-fields').replaceChildren(...fields.flatMap(([k,v])=>[el('dt',{text:k}),el('dd',{text:v})]));
     $('soc-event-summary').textContent=demo?'Bu bağlantı, animasyonu göstermek için oluşturulmuş örnektir. Gerçek bir saldırı ya da analist kararı değildir.':(e.summary||'Bu olay için henüz özet bulunmuyor.');
     const actions=[];

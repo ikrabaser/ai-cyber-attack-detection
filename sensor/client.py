@@ -32,6 +32,8 @@ def build_event(det):
         payload["xgb_score"] = round(det.model_score, 4)
     if det.anomaly_score is not None:  # autoencoder kullanıldıysa görüşünü backend'in ae_score alanına yaz
         payload["ae_score"] = round(det.anomaly_score, 4)
+    if det.lstm_score is not None:  # LSTM kullanıldıysa görüşünü backend'in lstm_score alanına yaz
+        payload["lstm_score"] = round(det.lstm_score, 4)
     return payload
 
 
