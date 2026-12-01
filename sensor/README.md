@@ -311,6 +311,25 @@ kuvvet dizisini YAKALAYAMADI - %99,9 olasılıkla "normal" dedi. Tek koşu, kü�
 lab'ımızdaki trafik arasındaki dağılım farkının üç modeli de (XGBoost, autoencoder, LSTM) aynı şekilde
 etkilediğini gösteriyor - ayrıntı için `ml/README.md`.
 
+Peki "yalnızca LSTM" gerçekten hiç mi tetiklenmiyor? `emit_test_event` yöntemi (yukarıda) yalnızca panelin
+alanı doğru gösterdiğini kanıtlar, sensörün kendisinin gerçekten böyle bir karar verdiğini değil. Gerçek
+veride (CIC/LycoS test bölmesi, 272 saldırı dizisi) aradık: XGBoost, tek bir pencerede bile hiç 0,90'ın
+altına düşmüyor - yani "model kararsız ama LSTM diziden anlıyor" durumu bu veri setinde hiç OLUŞMUYOR; model
+zaten her zaman en güçlü sinyal. Modelin karar sınırını (600 ağaçlık XGBoost'un tek bir pencereye "normal"
+dediği ama LSTM'in aynı beş pencerelik diziye "port_scan" dediği bir nokta) elle arayıp bulduk ve
+`sample/lstm_demo_conn.log` adıyla gerçekçi bir conn.log'a döktük: kaynak IP önce 4 pencere boyunca ılımlı,
+giderek iki porta (4444, 8080) başarısız bağlanıyor (kurallar hiçbir pencerede tetiklenmiyor - 10 porttan,
+8 bağlantıdan uzak), son pencerede üçü de başarısız oluyor. XGBoost bu son pencereye tek başına bakınca
+"normal" diyor (0,874 olasılıkla); LSTM beş pencerenin TAMAMINA bakınca "port_scan" diyor (1,00 olasılıkla):
+
+    python detect.py sample/lstm_demo_conn.log --model models/xgb.json --autoencoder models/autoencoder.json --lstm models/lstm.json --no-ssh
+
+çıktı: `port_scan risk=0.75 medium  yalnızca LSTM: dizinin son penceresi port_scan olasılığı 1.00, kurallar ve
+model tetiklenmedi`. `--send` eklersen backend'e gerçekten gider, panelde gerçek (elle oluşturulmuş test olayı
+değil) bir "Yalnızca LSTM" tespiti olarak görünür. Dürüst olmak gerekirse bu da KURGULANMIŞ bir sınır durumu -
+gerçek bir saldırganın davranışı değil, modelin matematiksel sınırını gösteren bir örnek - ama sensör KODUNUN
+dördüncü sinyali gerçekten, uçtan uca, canlı olarak üretebildiğinin kanıtı.
+
 ## Dosyalar
 
 - `zeek_reader.py`: Zeek TSV (varsayılan) ve JSON biçimini okuyan, bağımlılıksız okuyucu.
@@ -325,4 +344,6 @@ etkilediğini gösteriyor - ayrıntı için `ml/README.md`.
 - `lstm_model.py`: LSTM'i NumPy'siz çalıştıran, dizi-tabanlı yorumlayıcı; `models/lstm.json`: dışa aktarılmış model.
 - `follow.py`: dosyayı takip eden `tail_records` ve pencereleri kapatan `LiveMonitor` (canlı izleme).
 - `sample/conn.log`: sentetik örnek.
+- `sample/lstm_demo_conn.log`: kuralların ve XGBoost'un sessiz kaldığı, yalnızca LSTM'in diziden yakaladığı
+  sentetik örnek (bkz. LSTM bölümü).
 - `test_zeek_reader.py`, `test_features.py`, `test_rules.py`, `test_client.py`, `test_follow.py`, `test_model.py`, `test_anomaly.py`, `test_lstm.py`: testler.

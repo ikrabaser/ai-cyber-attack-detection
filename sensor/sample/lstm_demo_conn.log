@@ -1,0 +1,22 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	conn
+#open	2026-12-01-14-00-00
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	local_resp	missed_bytes	history	orig_pkts	orig_ip_bytes	resp_pkts	resp_ip_bytes	tunnel_parents
+#types	time	string	addr	port	addr	port	enum	string	interval	count	count	string	bool	bool	count	string	count	count	count	count	set[string]
+1800000000.000000	CdemoLSTM0001	198.51.100.77	50001	192.168.56.20	4444	tcp	-	0.400000	3000	3000	SF	-	-	0	ShADadfF	6	3240	5	3200	(empty)
+1800000003.000000	CdemoLSTM0002	198.51.100.77	50002	192.168.56.20	8080	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000010.000000	CdemoLSTM0003	198.51.100.77	50003	192.168.56.20	4444	tcp	-	0.300000	2800	2800	SF	-	-	0	ShADadfF	6	3040	5	3000	(empty)
+1800000013.000000	CdemoLSTM0004	198.51.100.77	50004	192.168.56.20	8080	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000020.000000	CdemoLSTM0005	198.51.100.77	50005	192.168.56.20	4444	tcp	-	0.300000	3750	3750	SF	-	-	0	ShADadfF	6	3990	5	3950	(empty)
+1800000023.000000	CdemoLSTM0006	198.51.100.77	50006	192.168.56.20	4444	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000026.000000	CdemoLSTM0007	198.51.100.77	50007	192.168.56.20	8080	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000030.000000	CdemoLSTM0008	198.51.100.77	50008	192.168.56.20	4444	tcp	-	0.240000	3300	3300	SF	-	-	0	ShADadfF	6	3540	5	3500	(empty)
+1800000033.000000	CdemoLSTM0009	198.51.100.77	50009	192.168.56.20	4444	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000036.000000	CdemoLSTM0010	198.51.100.77	50010	192.168.56.20	8080	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000040.000000	CdemoLSTM0011	198.51.100.77	50011	192.168.56.20	4444	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000043.000000	CdemoLSTM0012	198.51.100.77	50012	192.168.56.20	4444	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+1800000046.000000	CdemoLSTM0013	198.51.100.77	50013	192.168.56.20	8080	tcp	-	-	-	-	S0	-	-	0	S	1	40	0	0	(empty)
+#close	2026-12-01-14-01-00
