@@ -276,13 +276,13 @@ Henüz denenmeyenler:
 
 ## Sonraki adımlar
 
-1. Lab: izole Docker ağı, Zeek, `conn.log` → özellik çıkarma → `POST /api/events/`. İskelet ve çalıştırma adımları
-   [`lab/README.md`](lab/README.md)'de; sensör kademeleri [`sensor/README.md`](sensor/README.md)'de (Kademe 1-3 hazır,
-   Kademe 4 lab ilk çalıştırması bekleniyor). Sensör `--follow` ile `conn.log`'u canlı izleyebilir.
-2. XGBoost baseline, ardından Autoencoder; karar tablosu ve eşikler (PR eğrisi).
-3. Claude agent: `core/agent.py` içindeki `RuleAgent` yerine, araçları `core.actions` üzerinden geçen agent.
+1. **Tamamlandı:** Lab (izole Docker ağı, Zeek, `conn.log` → özellik çıkarma → `POST /api/events/`, ilk ölçüm
+   17 Kasım 2026) ve sensör Kademe 1-8 (kural tabanlı skor, XGBoost, Autoencoder, LSTM — dördü de gerçek lab
+   trafiğiyle dış doğrulandı). İskelet ve çalıştırma adımları [`lab/README.md`](lab/README.md)'de; sensör
+   kademeleri [`sensor/README.md`](sensor/README.md)'de. Sensör `--follow` ile `conn.log`'u canlı izleyebilir.
+2. Claude agent: `core/agent.py` içindeki `RuleAgent` yerine, araçları `core.actions` üzerinden geçen agent.
    İlk küçük adım atıldı: salt okunur sorgu fonksiyonları `core/agent_tools.py`'de hazır (`get_event`,
    `get_incident`, `get_incident_timeline`, `get_source_history`, `get_open_incidents`, `lookup_cve`); hepsi zaten
    sanitize edilmiş payload'ları sarar, hiçbiri yazmaz. Agent SDK'ya bağlama ve `propose_action` dışında yazma
    aracı vermemek hâlâ duruyor.
-4. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.
+3. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.
