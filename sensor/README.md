@@ -76,7 +76,7 @@ bağlantıların **toplu davranışında** belli olur. Bu yüzden kayıtları **
 ```bash
 python extract_features.py sample/conn.log                 # tabloyu göster
 python extract_features.py sample/conn.log -w 5            # 5 sn'lik pencereler
-python extract_features.py sample/conn.log --csv out.csv   # CSV'ye yaz (Kademe 5'te modele girecek)
+python extract_features.py sample/conn.log --csv out.csv   # CSV'ye yaz (Kademe 5'te XGBoost'un eğitiminde kullanıldı)
 ```
 
 ### Çıktıyı okumak
@@ -91,7 +91,7 @@ python extract_features.py sample/conn.log --csv out.csv   # CSV'ye yaz (Kademe 
 
 Kademe 1'de aynı IP'den geldiği için ayıramadığımız tarama ile brute force artık tablonun farklı
 sütunlarında ayrışıyor: taramayı `n_dst_ports` ve `fail_ratio`, brute force'u `top_port_share` ve
-`n_conns` ele veriyor. Modeller bu ayrımı kendileri öğrenecek.
+`n_conns` ele veriyor. Modeller (XGBoost, Autoencoder, LSTM) bu ayrımı kendileri öğrendi.
 
 Dikkat edilecek iki nokta:
 
