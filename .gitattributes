@@ -1,3 +1,7 @@
+# Tüm metin dosyaları depoda LF olarak saklansın; editör/Windows CRLF'ye çevirse bile
+# git diff'te satır sonu değişikliği gürültüsü çıkmasın (bkz. README.md'de yaşanan durum)
+* text=auto eol=lf
+
 # Konteynerde çalışan dosyalar Windows'ta CRLF olmasın (kabuk betiği ve parola listesi bozulur)
 *.sh text eol=lf
 lab/attacker/wordlist.txt text eol=lf
