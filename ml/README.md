@@ -10,7 +10,7 @@ canlıda da geçerli olur.
 | ML-2 | Zamana göre eğitim/test bölmesi, kural tabanlı kıyas, metrikler | **tamam** |
 | ML-3 | XGBoost | **tamam** |
 | ML-4 | Lab pencerelerinde dış doğrulama | **tamam** |
-| ML-5 | Autoencoder (bilinmeyen saldırı) | **tamam** |
+| ML-5 | Autoencoder (anomali tespiti) | **tamam** |
 | ML-6 | LSTM | **tamam** |
 | ML-7 | Sensöre bağlamak (XGBoost + Autoencoder + LSTM) | **tamam** |
 
@@ -141,6 +141,23 @@ iyidir; autoencoder'ın asıl katkısı çok özelliği birlikte görmesiyle Gol
 saldırıları, bot ve slowhttptest bu 7 bağlantı özelliğiyle normalden ayrılamıyor (bot pencereleri normalden bile
 "daha normal"); yük (HTTP içeriği) görünmeden bu mümkün değil. (4) Heartbleed ve SQL injection 12 pencere,
 sonuçları işaret.
+
+### Eğitimi görmek: `ae_plots.py`
+
+```
+pip install matplotlib
+python ae_plots.py data/windows_lycos.csv [--out figures]
+```
+
+`autoencoder.py` ile aynı ağı (aynı mimari, tohum 0, aynı veri bölmesi) bu sefer `verbose` açık eğitir: her
+epoch'un kaybı terminale yazılır. Eşiği aynı yoldan (doğrulama normallerinin p99'u) bulur ve
+`sensor/models/autoencoder.json`'daki kayıtlı eşikle karşılaştırır; aynıysa grafiklerdeki model canlıda çalışan
+modeldir. Hiçbir model dosyasının üstüne yazmaz, yalnızca iki grafik üretir:
+
+- `ae_loss.png`: epoch'a göre eğitim kaybı (öğrenme eğrisi).
+- `ae_errors.png`: test normal pencereleri ve saldırı gruplarının (DoS ailesi, port tarama, Patator, web/bot)
+  yeniden kurma hatası dağılımı, eşik çizgisiyle. Autoencoder saldırıyı değil normalden sapmayı ölçer:
+  normalden belirgin ayrılan türler eşiğin sağına düşer, normale benzeyenler (Patator, web, bot) solunda kalır.
 
 ## ML-6: LSTM
 

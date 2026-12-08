@@ -31,7 +31,7 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 | Katman | Seçim |
 |---|---|
 | Trafik görünürlüğü | Zeek (`conn.log`) |
-| Modeller | XGBoost (bilinen saldırılar) + Autoencoder (bilinmeyen) + LSTM (en son) |
+| Modeller | XGBoost (bilinen saldırılar) + Autoencoder (normalden sapma / anomali) + LSTM (en son) |
 | Backend | Django 6.1.3 (güvenlik düzeltmeli sürüm, `requirements.txt` içinde `>=6.1.3,<6.2`), PostgreSQL 17 |
 | Kuyruk | Procrastinate (Postgres üzerinde, Django entegrasyonu) |
 | Gerçek zamanlı | Centrifugo v6, **proxy ile kimlik doğrulama** (JWT yok) |
