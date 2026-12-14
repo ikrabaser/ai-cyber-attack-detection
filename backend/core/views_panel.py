@@ -11,6 +11,7 @@ olabilir. Şablon bunları yalnızca `textContent` ile basar; ayrıca sıkı bir
 """
 
 import json
+import logging
 import secrets
 from functools import lru_cache, wraps
 from pathlib import Path
@@ -18,12 +19,15 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
-from . import event_filters, incident_detail, realtime, source_detail, stats
+from . import copilot, event_filters, incident_detail, realtime, source_detail, stats
 from .models import Action, AuditLog, Event, Incident
+
+log = logging.getLogger(__name__)
 
 SNAPSHOT_EVENTS = 50
 SNAPSHOT_ACTIONS = 100
@@ -147,6 +151,7 @@ def panel(request):
             "sourceUrl": "/panel/api/source/",
             "incidentUrl": "/panel/api/incident/",
             "mlUrl": "/panel/api/ml/",
+            "copilotUrl": "/panel/api/copilot/",
             "channels": [
                 realtime.CHANNEL_FEED,
                 realtime.CHANNEL_ACTIONS,
@@ -261,5 +266,61 @@ def incident_view(request):
     except incident_detail.IncidentNotFound as exc:
         return JsonResponse({"error": str(exc)}, status=404)
     response = JsonResponse(data)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+COPILOT_MAX_MESSAGE_CHARS = 2000
+COPILOT_MAX_TURNS = 20  # kaç önceki (kullanıcı+asistan) tur kabul edilir; fazlası yok sayılır
+
+
+def _clean_copilot_history(raw):
+    """İstemcinin gönderdiği önceki turları doğrular; geçersiz/aşırı uzun girdiyi sessizce atar
+    (istemcinin kendi sohbet geçmişi, saldırgan kontrolünde değil ama yine de dış girdi)."""
+    if not isinstance(raw, list):
+        return []
+    cleaned = []
+    for item in raw[-COPILOT_MAX_TURNS * 2:]:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = str(item.get("content", ""))[:COPILOT_MAX_MESSAGE_CHARS]
+        if role in ("user", "assistant") and content:
+            cleaned.append({"role": role, "content": content})
+    return cleaned
+
+
+@require_POST
+@_staff_json
+def copilot_view(request):
+    """Security Copilot sohbeti: panel verisini SALT OKUNUR sorgulayan çok turlu bir sohbet.
+    Eylem önermez/uygulamaz (bkz. copilot.py docstring'i). CSRF korumalıdır (bkz. panel.html'de
+    {% csrf_token %} ve istek başlığındaki X-CSRFToken)."""
+    try:
+        payload = json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+
+    message = str(payload.get("message", "")).strip()
+    if not message:
+        return JsonResponse({"error": "mesaj boş olamaz"}, status=400)
+    if len(message) > COPILOT_MAX_MESSAGE_CHARS:
+        return JsonResponse(
+            {"error": f"mesaj en fazla {COPILOT_MAX_MESSAGE_CHARS} karakter olabilir"}, status=400
+        )
+    history = _clean_copilot_history(payload.get("history"))
+
+    try:
+        agent = copilot.get_copilot()
+    except ImproperlyConfigured as exc:
+        return JsonResponse({"error": str(exc)}, status=503)
+
+    try:
+        reply_text, trace = agent.reply(history, message)
+    except Exception:  # noqa: BLE001 - Anthropic API hatası sohbeti çökertmemeli
+        log.exception("Security Copilot yanıt üretemedi")
+        return JsonResponse({"error": "asistan şu anda yanıt veremedi, az sonra tekrar dene"}, status=502)
+
+    response = JsonResponse({"reply": reply_text, "trace": trace})
     response["Cache-Control"] = "no-store"
     return response
