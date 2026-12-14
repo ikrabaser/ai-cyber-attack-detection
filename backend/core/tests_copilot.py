@@ -201,8 +201,9 @@ class CopilotViewTests(TestCase):
         )
         self.assertEqual(resp.status_code, 403)
 
-    def test_panel_page_includes_copilot_tab_and_csrf_token(self):
+    def test_panel_page_includes_copilot_widget_and_csrf_token(self):
         self.client.force_login(self.staff)
         body = self.client.get("/panel/").content.decode()
-        self.assertIn("data-soc-tab=\"copilot\"", body)
+        self.assertIn("id=\"cg-fab\"", body)
+        self.assertIn("id=\"cg-panel\"", body)
         self.assertIn("csrfmiddlewaretoken", body)
