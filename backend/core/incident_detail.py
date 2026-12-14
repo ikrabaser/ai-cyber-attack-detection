@@ -54,6 +54,10 @@ def _run_item(run):
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
         "summary": run.summary[:RUN_SUMMARY_MAX],
         "event_id": run.event_id,
+        # Ajanın araç çağrıları + ara metinleri (bkz. agent.py: ClaudeAgent.last_trace).
+        # Yalnızca zaten sanitize edilmiş araç sonuçlarını içerir (agent_tools.py), ham
+        # event.features hiçbir zaman buraya girmez.
+        "trace": (run.detail or {}).get("trace") or [],
     }
 
 

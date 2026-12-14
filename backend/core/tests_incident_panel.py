@@ -132,6 +132,20 @@ class IncidentDetailTests(TestCase):
         self.assertEqual([a["target"] for a in data["actions"]], [inc.source_ip])
         self.assertFalse(data["events_truncated"])
 
+    def test_run_trace_passthrough_and_default(self):
+        # ClaudeAgent'ın izi (bkz. core.agent.ClaudeAgent.last_trace, core.tasks.investigate_event)
+        # run.detail["trace"] üzerinden panele aynen geçmeli; hiç yoksa boş liste olmalı.
+        inc = make_incident()
+        event = make_event(inc)
+        trace = [{"type": "tool_call", "name": "lookup_cve", "input": {"cve_id": "CVE-2024-0001"}, "result": "null"}]
+        AnalysisRun.objects.create(incident=inc, event=event, agent="claude-agent", status="ok",
+                                   detail={"trace": trace})
+        AnalysisRun.objects.create(incident=inc, agent="rule-agent", status="ok")  # detail yok
+
+        data = incident_detail.build_incident(str(inc.pk))
+        self.assertEqual(data["runs"][0]["trace"], [])  # en yeni: rule-agent, iz yok
+        self.assertEqual(data["runs"][1]["trace"], trace)
+
     def test_event_list_is_capped_and_flagged(self):
         inc = make_incident(count=incident_detail.MAX_EVENTS + 5)
         Event.objects.bulk_create([

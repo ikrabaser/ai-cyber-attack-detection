@@ -8,8 +8,9 @@ from unittest import mock
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
 
+from . import tasks
 from .agent import MAX_TOOL_TURNS, ClaudeAgent
-from .models import Action, Event
+from .models import Action, AnalysisRun, Event
 from .tests import make_event
 
 
@@ -51,6 +52,7 @@ class ClaudeAgentInvestigateTests(TestCase):
         self.assertEqual(summary, "Düşük riskli, izlemeye devam.")
         self.assertEqual(Action.objects.count(), 0)
         self.assertEqual(client.messages.create.call_count, 1)
+        self.assertEqual(agent.last_trace, [{"type": "text", "text": summary}])
 
     def test_read_only_tool_then_final_text(self):
         first = response(
@@ -67,6 +69,11 @@ class ClaudeAgentInvestigateTests(TestCase):
         tool_result_msg = second_call_messages[-1]
         self.assertEqual(tool_result_msg["content"][0]["type"], "tool_result")
         self.assertEqual(tool_result_msg["content"][0]["tool_use_id"], "t1")
+        # trace: önce araç çağrısı, sonra modelin son metni (panelde gösterilecek sıra)
+        self.assertEqual(len(agent.last_trace), 2)
+        self.assertEqual(agent.last_trace[0]["type"], "tool_call")
+        self.assertEqual(agent.last_trace[0]["name"], "lookup_cve")
+        self.assertEqual(agent.last_trace[1], {"type": "text", "text": summary})
 
     def test_propose_action_tool_creates_action(self):
         event = make_event(ip="203.0.113.9")
@@ -80,6 +87,9 @@ class ClaudeAgentInvestigateTests(TestCase):
         action = Action.objects.get(event=event, kind=Action.Kind.BLOCK_IP)
         self.assertEqual(action.proposed_by, "claude-agent")
         self.assertIn("engellendi", summary)
+        tool_calls = [t for t in agent.last_trace if t["type"] == "tool_call"]
+        self.assertEqual(tool_calls[0]["name"], "propose_action")
+        self.assertIn(str(action.pk), tool_calls[0]["result"])  # sonuç panelde görünecek
 
     def test_propose_action_wrong_target_is_reported_not_raised(self):
         event = make_event(ip="203.0.113.9")
@@ -105,6 +115,7 @@ class ClaudeAgentInvestigateTests(TestCase):
         summary = agent.investigate(make_event())
         self.assertIn("araç turu sınırına ulaşıldı", summary)
         self.assertEqual(client.messages.create.call_count, MAX_TOOL_TURNS)
+        self.assertEqual(len(agent.last_trace), MAX_TOOL_TURNS)  # her turdan bir tool_call, metin yok
 
     def test_api_failure_falls_back_to_rule_agent(self):
         client = mock.Mock()
@@ -114,3 +125,34 @@ class ClaudeAgentInvestigateTests(TestCase):
         summary = agent.investigate(event)
         self.assertEqual(Action.objects.filter(event=event, kind="block_ip").count(), 1)
         self.assertIn("Öneri", summary)  # RuleAgent'ın kendi cümle kalıbı
+        # düşülme şeffaf: panelde neden ClaudeAgent'ın kendi izinin olmadığı görülebilsin
+        self.assertEqual(len(agent.last_trace), 1)
+        self.assertEqual(agent.last_trace[0]["type"], "note")
+        self.assertIn("RuleAgent", agent.last_trace[0]["text"])
+
+
+@mock.patch("core.realtime.publish")  # gerçek Centrifugo'ya ağ çağrısı yapmasın (bkz. tests_pipeline.py)
+class ClaudeAgentTracePersistenceTests(TestCase):
+    """investigate_event, ClaudeAgent'ın last_trace'ini AnalysisRun.detail'a taşır mı?"""
+
+    def test_trace_is_saved_on_analysis_run(self, pub):
+        event = make_event()
+        fake_agent = mock.Mock()
+        fake_agent.name = "claude-agent"
+        fake_agent.investigate.return_value = "Özet metni."
+        fake_agent.last_trace = [{"type": "text", "text": "Özet metni."}]
+        with mock.patch("core.tasks.get_agent", return_value=fake_agent):
+            tasks.investigate_event(event.pk)
+        run = AnalysisRun.objects.get(event=event)
+        self.assertEqual(run.detail["trace"], fake_agent.last_trace)
+
+    def test_no_trace_attribute_leaves_detail_empty(self, pub):
+        # RuleAgent'ta last_trace yok — spec ile Mock'tan da kaldırıyoruz (getattr varsayılanı None dönsün).
+        event = make_event()
+        fake_agent = mock.Mock(spec=["name", "investigate"])
+        fake_agent.name = "rule-agent"
+        fake_agent.investigate.return_value = "Özet metni."
+        with mock.patch("core.tasks.get_agent", return_value=fake_agent):
+            tasks.investigate_event(event.pk)
+        run = AnalysisRun.objects.get(event=event)
+        self.assertEqual(run.detail, {})

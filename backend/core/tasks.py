@@ -48,7 +48,15 @@ def investigate_event(event_id):
     run.status = AnalysisRun.Status.OK
     run.finished_at = timezone.now()
     run.summary = event.summary
-    run.save(update_fields=["status", "finished_at", "summary"])
+    update_fields = ["status", "finished_at", "summary"]
+    # last_trace yalnızca ClaudeAgent'ta var (RuleAgent'ta yok -> None). isinstance kontrolü,
+    # agent nesnesi testlerde gevşek bir mock (ör. spec'siz MagicMock) olduğunda yanlışlıkla
+    # bir Mock nesnesini "trace" sanıp JSON'a yazmaya çalışmayı da engeller.
+    trace = getattr(agent, "last_trace", None)
+    if isinstance(trace, list) and trace:
+        run.detail = {"trace": trace}
+        update_fields.append("detail")
+    run.save(update_fields=update_fields)
     if event.incident_id:
         Incident.objects.filter(pk=event.incident_id).update(summary=event.summary)
         incidents.publish_state(event.incident_id)

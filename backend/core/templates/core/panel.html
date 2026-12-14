@@ -1883,6 +1883,26 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     );
   }
 
+  function renderRunTrace(trace) {
+    // Ajanın araç çağrıları + ara metinleri (bkz. incident_detail.py: _run_item.trace).
+    // RuleAgent'ın koşularında (ve henüz hiç çalışmamışlarda) boştur.
+    if (!trace || !trace.length) return null;
+    const items = trace.map((t) => {
+      if (t.type === 'tool_call') {
+        return el('div', { cls: 'note' },
+          el('span', { cls: 'mono', text: t.name + '(' + JSON.stringify(t.input) + ')' }),
+          document.createTextNode(' → '),
+          el('span', { cls: 'muted mono', text: t.result })
+        );
+      }
+      return el('div', { cls: t.type === 'note' ? 'note muted' : 'note', text: t.text });
+    });
+    return el('details', { cls: 'soc-links' },
+      el('summary', { text: `Kanıtlar (${trace.length})` }),
+      el('div', {}, ...items)
+    );
+  }
+
   function renderIncidentDetail() {
     const d = incidentData;
     if (!d || !incidentId) return;
@@ -1904,6 +1924,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       if (typeof r.event_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(olay #' + r.event_id + ')' }));
       const li = el('li', {}, el('span', { cls: 't mono', text: fmtTime(r.started_at) }), chip(RUNSTATUS[r.status], r.status), msg);
       if (r.summary) li.append(el('span', { cls: 'note', text: r.summary }));
+      const traceEl = renderRunTrace(r.trace);
+      if (traceEl) li.append(traceEl);
       return li;
     }));
 

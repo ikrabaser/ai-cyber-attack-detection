@@ -57,6 +57,7 @@ class RuleAgent:
 # --- Claude ajanı -----------------------------------------------------------
 
 MAX_TOOL_TURNS = 6  # bir incelemede en fazla bu kadar "model -> araç -> model" turu
+MAX_TRACE_VALUE_CHARS = 1500  # panelde gösterilecek bir araç sonucunun üst sınırı
 
 SYSTEM_PROMPT = """Sen bir SOC (Security Operations Center) ajanısın. Görevin, eşiği aşan bir ağ
 güvenliği olayını incelemek ve gerekiyorsa bir müdahale önermektir.
@@ -183,6 +184,14 @@ def _event_data_block(event):
     )
 
 
+def _truncate_for_trace(value):
+    """Bir araç sonucunu panelde gösterilecek okunabilir JSON'a çevirir, aşırı uzunsa keser."""
+    text = json.dumps(value, ensure_ascii=False, default=str)
+    if len(text) > MAX_TRACE_VALUE_CHARS:
+        return text[:MAX_TRACE_VALUE_CHARS] + "…"
+    return text
+
+
 def _run_tool(name, tool_input, event):
     """Bir araç çağrısını çalıştırır. Geçersiz girdi/reddedilen öneri, modelin görüp
     düzeltebileceği bir hata sözlüğü olarak döner — istisna fırlatıp incelemeyi bozmaz."""
@@ -235,18 +244,30 @@ class ClaudeAgent:
                 )
             client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
         self._client = client
+        # investigate() sonrası doldurulur: panelde gösterilecek okunabilir iz (bkz. _investigate).
+        # Her çağrıda yeni bir ClaudeAgent örneği kullanıldığından (get_agent) paylaşılan durum
+        # (eşzamanlı incelemeler arası karışma) riski yok.
+        self.last_trace = None
 
     def investigate(self, event: Event) -> str:
         try:
             return self._investigate(event)
-        except Exception:
+        except Exception as exc:
             log.exception("ClaudeAgent başarısız, RuleAgent'a düşülüyor (event #%s)", event.pk)
+            self.last_trace = [{
+                "type": "note",
+                "text": f"Claude API/araç hatası ({type(exc).__name__}), RuleAgent'a düşüldü.",
+            }]
             return RuleAgent().investigate(event)
 
     def _investigate(self, event):
         # Her turda YENİ bir liste kurulur (var olanı mutate etmez) — böylece her API çağrısına
         # giden mesaj geçmişi, o çağrı anındaki haliyle sabit kalır (geriye dönük incelemede de).
         messages = [{"role": "user", "content": _event_data_block(event)}]
+        # trace: panelde gösterilecek okunabilir iz. _event_data_block'un kendisi BURAYA eklenmez
+        # (event.features ham/saldırgan kontrollü olabilir) — yalnızca modelin ürettiği metin ve
+        # araçların zaten sanitize edilmiş sonuçları (bkz. agent_tools.py docstring'i) kaydedilir.
+        trace = []
         final_text = ""
         for _ in range(MAX_TOOL_TURNS):
             response = self._client.messages.create(
@@ -258,6 +279,8 @@ class ClaudeAgent:
             )
             messages = messages + [{"role": "assistant", "content": response.content}]
             final_text = "".join(block.text for block in response.content if block.type == "text")
+            if final_text:
+                trace.append({"type": "text", "text": final_text})
             if response.stop_reason != "tool_use":
                 break
             tool_results = []
@@ -265,12 +288,17 @@ class ClaudeAgent:
                 if block.type != "tool_use":
                     continue
                 result = _run_tool(block.name, block.input, event)
+                trace.append({
+                    "type": "tool_call", "name": block.name,
+                    "input": block.input, "result": _truncate_for_trace(result),
+                })
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
                     "content": json.dumps(result, ensure_ascii=False, default=str),
                 })
             messages = messages + [{"role": "user", "content": tool_results}]
+        self.last_trace = trace
         return final_text or "Ajan bir özet üretmedi (araç turu sınırına ulaşıldı)."
 
 
