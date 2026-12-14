@@ -220,20 +220,32 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
 .cg-fab{position:fixed;right:24px;bottom:24px;width:52px;height:52px;border-radius:50%;background:var(--info);color:#fff;border:0;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:70}
 .cg-fab:hover{filter:brightness(1.08)}
-.cg-panel{position:fixed;right:24px;bottom:88px;width:400px;max-width:calc(100vw - 32px);height:min(600px,calc(100vh - 140px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.32);display:flex;flex-direction:column;z-index:70;overflow:hidden}
-.cg-panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;flex:none}
+.cg-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65;display:none}
+.cg-backdrop.show{display:block}
+.cg-panel{position:fixed;background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 36px rgba(0,0,0,.32);display:flex;flex-direction:column;z-index:70;overflow:hidden}
+#cg-panel[data-mode="dock"]{right:0;top:0;bottom:0;width:380px;max-width:calc(100vw - 24px);border-radius:0;border-top:0;border-bottom:0;border-right:0}
+#cg-panel[data-mode="full"]{inset:28px;border-radius:12px}
+.cg-panel-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;flex:none}
+#cg-panel-title{flex:1}
+.cg-mode-switch{display:flex;gap:4px}
+.cg-mode-btn{border:1px solid var(--line);background:none;color:var(--muted);border-radius:5px;padding:4px 6px;cursor:pointer;display:flex;align-items:center}
+.cg-mode-btn:hover{color:var(--text)}
+.cg-mode-btn[aria-pressed="true"]{background:var(--panel-2);color:var(--info);border-color:var(--info)}
 .cg-panel-close{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px}
 .cg-panel-close:hover{color:var(--text)}
+.cg-panel-body{flex:1;display:flex;flex-direction:column;min-height:0}
+.cg-panel-main{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
 .cg-panel-context{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);flex:none}
 .cg-panel-context b{color:var(--text)}
-.cg-prompt-toggle-row{flex:none;padding:0 16px;border-top:1px solid var(--line)}
+.cg-prompt-toggle-row{flex:none;padding:0 16px;border-bottom:1px solid var(--line)}
 .cg-prompt-toggle{width:100%;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:8px 0;cursor:pointer}
 .cg-prompt-toggle:hover{color:var(--text)}
-.cg-prompts-float{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px;max-height:160px;overflow-y:auto}
+.cg-prompts-float{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;max-height:160px;overflow-y:auto;border-bottom:1px solid var(--line)}
 .cg-prompt-group-label{width:100%;font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:4px}
+.cg-prompt-group-label:first-child{margin-top:0}
 .cg-prompt-btn{border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:11.5px;padding:5px 10px;border-radius:999px;cursor:pointer}
 .cg-prompt-btn:hover{background:var(--panel)}
-.copilot-log{flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:12px 16px;margin:0}
+.copilot-log{flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:12px 16px;margin:0;min-height:0}
 .copilot-msg{display:flex}
 .copilot-msg-user{justify-content:flex-end}
 .copilot-bubble{max-width:88%;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -243,7 +255,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-status{font-size:12px;margin:0;padding:0 16px;flex:none}
 .copilot-form{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
-@media(max-width:540px){.cg-panel{right:16px;left:16px;width:auto;bottom:84px}.cg-fab{right:16px}}
+/* Tam ekran modu: solda sabit "hazır sorular" rayı, sağda geniş sohbet */
+#cg-panel[data-mode="full"] .cg-panel-body{flex-direction:row}
+#cg-panel[data-mode="full"] .cg-prompt-toggle-row{display:none}
+#cg-panel[data-mode="full"] .cg-prompts-float{flex:none;flex-direction:column;flex-wrap:nowrap;width:230px;max-height:none;height:100%;border-bottom:0;border-right:1px solid var(--line);padding:16px;overflow-y:auto}
+#cg-panel[data-mode="full"] .cg-prompt-btn{display:block;width:100%;text-align:left;border-radius:5px;padding:7px 8px;margin-bottom:2px}
+@media(max-width:540px){#cg-panel[data-mode="dock"]{width:100vw;max-width:100vw}#cg-panel[data-mode="full"]{inset:10px}#cg-panel[data-mode="full"] .cg-panel-body{flex-direction:column}#cg-panel[data-mode="full"] .cg-prompts-float{width:100%;height:auto;max-height:120px;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.cg-fab{right:16px}}
 
 </style>
 </head>
@@ -575,27 +592,40 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
 <div id="toasts" aria-live="polite"></div>
 
+<div id="cg-backdrop" class="cg-backdrop"></div>
 <button type="button" id="cg-fab" class="cg-fab" aria-expanded="false" aria-controls="cg-panel" title="CyberGuard güvenlik asistanı">
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
 </button>
-<section id="cg-panel" class="cg-panel" aria-labelledby="cg-panel-title" hidden>
+<section id="cg-panel" class="cg-panel" data-mode="dock" aria-labelledby="cg-panel-title" hidden>
   <header class="cg-panel-head">
     <span id="cg-panel-title">CyberGuard</span>
+    <div class="cg-mode-switch" role="group" aria-label="Görünüm modu">
+      <button type="button" id="cg-mode-dock" class="cg-mode-btn" data-cg-mode="dock" title="Dock modu" aria-pressed="true">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1.5" width="14" height="13" rx="1.5"/><rect x="10.5" y="1.5" width="4.5" height="13" fill="currentColor" stroke="none" opacity=".35"/></svg>
+      </button>
+      <button type="button" id="cg-mode-full" class="cg-mode-btn" data-cg-mode="full" title="Tam ekran" aria-pressed="false">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1.5" width="14" height="13" rx="1.5"/></svg>
+      </button>
+    </div>
     <button type="button" id="cg-panel-close" class="cg-panel-close" aria-label="CyberGuard'ı kapat">✕</button>
   </header>
-  <div class="cg-panel-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></div>
-  <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
-    <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin, ya da "Bunu yapsam ne olur?" gibi varsayımsal bir soru sorabilirsin — politika kurallarına göre cevap veririm. Hiçbir eylem öneremem ya da uygulayamam, yalnızca mevcut veriyi okurum.</div></div>
+  <div class="cg-panel-body" id="cg-panel-body">
+    <div class="cg-prompt-toggle-row" id="cg-prompt-toggle-row">
+      <button type="button" id="cg-prompt-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-prompts">Hazır sorular ▾</button>
+    </div>
+    <div id="cg-prompts" class="cg-prompts-float" aria-label="Hazır sorular" hidden></div>
+    <div class="cg-panel-main">
+      <div class="cg-panel-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></div>
+      <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
+        <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin, ya da "Bunu yapsam ne olur?" gibi varsayımsal bir soru sorabilirsin — politika kurallarına göre cevap veririm. Hiçbir eylem öneremem ya da uygulayamam, yalnızca mevcut veriyi okurum.</div></div>
+      </div>
+      <div id="copilot-status" class="copilot-status muted" hidden></div>
+      <form id="copilot-form" class="copilot-form">
+        <input type="text" id="copilot-input" class="copilot-input" placeholder="Örn: Şu anda sistemime saldırı var mı?" autocomplete="off" maxlength="2000">
+        <button type="submit" class="btn" id="copilot-send">Gönder</button>
+      </form>
+    </div>
   </div>
-  <div id="copilot-status" class="copilot-status muted" hidden></div>
-  <div class="cg-prompt-toggle-row">
-    <button type="button" id="cg-prompt-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-prompts">Hazır sorular ▾</button>
-  </div>
-  <div id="cg-prompts" class="cg-prompts-float" aria-label="Hazır sorular" hidden></div>
-  <form id="copilot-form" class="copilot-form">
-    <input type="text" id="copilot-input" class="copilot-input" placeholder="Örn: Şu anda sistemime saldırı var mı?" autocomplete="off" maxlength="2000">
-    <button type="submit" class="btn" id="copilot-send">Gönder</button>
-  </form>
 </section>
 
 {{ config|json_script:"panel-config" }}
@@ -2020,10 +2050,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     });
     $('cg-fab').addEventListener('click', () => cgPanelSetOpen($('cg-panel').hidden));
     $('cg-panel-close').addEventListener('click', () => cgPanelSetOpen(false));
+    $('cg-backdrop').addEventListener('click', () => cgPanelSetOpen(false));
     $('cg-prompt-toggle').addEventListener('click', () => cgPromptsSetOpen($('cg-prompts').hidden));
+    $('cg-mode-dock').addEventListener('click', () => cgApplyMode('dock'));
+    $('cg-mode-full').addEventListener('click', () => cgApplyMode('full'));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !$('cg-panel').hidden) cgPanelSetOpen(false);
     });
+    let savedMode = null;
+    try { savedMode = localStorage.getItem(CG_MODE_KEY); } catch {}
+    cgApplyMode(savedMode === 'full' ? 'full' : 'dock');
     renderCgPrompts();
     renderCgContext();
   }
@@ -2050,9 +2086,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     ] },
   ];
 
+  const CG_MODE_KEY = 'cg-mode';
+
+  function cgApplyMode(mode) {
+    $('cg-panel').dataset.mode = mode;
+    $('cg-mode-dock').setAttribute('aria-pressed', String(mode === 'dock'));
+    $('cg-mode-full').setAttribute('aria-pressed', String(mode === 'full'));
+    if (!$('cg-panel').hidden) $('cg-backdrop').classList.toggle('show', mode === 'full');
+    cgPromptsSetOpen(mode === 'full');
+    try { localStorage.setItem(CG_MODE_KEY, mode); } catch {}
+  }
+
   function cgPanelSetOpen(open) {
     $('cg-panel').hidden = !open;
     $('cg-fab').setAttribute('aria-expanded', String(open));
+    $('cg-backdrop').classList.toggle('show', open && $('cg-panel').dataset.mode === 'full');
     if (open) {
       renderCgContext();
       $('copilot-input').focus();
@@ -2066,7 +2114,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function cgFillPrompt(text, placeholder) {
-    cgPromptsSetOpen(false);
+    if ($('cg-panel').dataset.mode !== 'full') cgPromptsSetOpen(false);
     const input = $('copilot-input');
     input.value = text;
     input.focus();
