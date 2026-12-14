@@ -152,6 +152,7 @@ def panel(request):
             "incidentUrl": "/panel/api/incident/",
             "mlUrl": "/panel/api/ml/",
             "copilotUrl": "/panel/api/copilot/",
+            "mode": mode,
             "channels": [
                 realtime.CHANNEL_FEED,
                 realtime.CHANNEL_ACTIONS,
@@ -293,7 +294,7 @@ def _clean_copilot_history(raw):
 @require_POST
 @_staff_json
 def copilot_view(request):
-    """Security Copilot sohbeti: panel verisini SALT OKUNUR sorgulayan çok turlu bir sohbet.
+    """CyberGuard sohbeti: panel verisini SALT OKUNUR sorgulayan çok turlu bir sohbet.
     Eylem önermez/uygulamaz (bkz. copilot.py docstring'i). CSRF korumalıdır (bkz. panel.html'de
     {% csrf_token %} ve istek başlığındaki X-CSRFToken)."""
     try:
@@ -318,7 +319,7 @@ def copilot_view(request):
     try:
         reply_text, trace = agent.reply(history, message)
     except Exception:  # noqa: BLE001 - Anthropic API hatası sohbeti çökertmemeli
-        log.exception("Security Copilot yanıt üretemedi")
+        log.exception("CyberGuard yanıt üretemedi")
         return JsonResponse({"error": "asistan şu anda yanıt veremedi, az sonra tekrar dene"}, status=502)
 
     response = JsonResponse({"reply": reply_text, "trace": trace})

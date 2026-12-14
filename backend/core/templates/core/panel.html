@@ -218,16 +218,34 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 @media(max-width:900px){.soc-heading{gap:12px}.soc-controls .btn{padding:8px 10px}.soc-grid>section{padding:16px}.soc-viewport{min-height:280px}}
 @media(max-width:540px){.kpis>.kpi,.kpis>.kpi:first-child,.kpis>.kpi:nth-child(3){padding:0 14px}.kpis>.kpi:nth-child(2){border-right:0}.soc-heading h2{font-size:23px}.soc-stage-foot{font-size:11px}.soc-controls{gap:6px}.soc-grid h3{font-size:11px}.soc-recent-row{font-size:11px}.soc-scope{font-size:11px}.soc-viewport{min-width:650px}}
 
-.copilot-log{display:flex;flex-direction:column;gap:12px;max-height:440px;overflow-y:auto;padding:4px 2px;margin:16px 0}
+.cg-grid{display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:20px;align-items:start;margin-top:16px}
+.cg-side{background:var(--panel-2);border-radius:7px;padding:16px}
+.cg-prompt-group{margin-bottom:16px}
+.cg-prompt-group:last-child{margin-bottom:0}
+.cg-prompt-group h3{font-size:11px;letter-spacing:1.2px;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+.cg-prompt-btn{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);font:inherit;font-size:12px;line-height:1.4;padding:7px 8px;border-radius:5px;cursor:pointer;margin-bottom:2px}
+.cg-prompt-btn:hover{background:var(--panel)}
+.cg-context{display:flex;flex-direction:column;gap:8px}
+.cg-context h3{font-size:11px;letter-spacing:1.2px;color:var(--muted);margin:10px 0 8px;text-transform:uppercase}
+.cg-stats{display:flex;flex-direction:column;gap:8px}
+.cg-stat{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:6px;padding:8px 12px;font-size:12px}
+.cg-stat .n{font-size:16px;font-weight:600}
+.cg-mode{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:10px 12px;background:var(--panel);border-radius:6px}
+.cg-recent-list{display:flex;flex-direction:column;gap:6px}
+.cg-recent-btn{display:flex;gap:6px;width:100%;text-align:left;border:0;background:none;color:var(--text);font:inherit;font-size:11px;padding:6px;border-radius:5px;cursor:pointer;overflow:hidden}
+.cg-recent-btn:hover{background:var(--panel)}
+.cg-recent-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copilot-log{display:flex;flex-direction:column;gap:12px;max-height:440px;overflow-y:auto;padding:4px 2px;margin:0 0 16px}
 .copilot-msg{display:flex}
 .copilot-msg-user{justify-content:flex-end}
-.copilot-bubble{max-width:74%;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.copilot-bubble{max-width:88%;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .copilot-msg-user .copilot-bubble{background:var(--info);color:#fff}
 .copilot-msg-bot .copilot-bubble{border:1px solid var(--line)}
 .copilot-bubble .soc-links{padding-top:8px}
 .copilot-status{font-size:12px;margin:0 0 10px}
 .copilot-form{display:flex;gap:10px}
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
+@media(max-width:900px){.cg-grid{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -249,7 +267,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">Analizler</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">Model değerlendirmesi</button>
 <button type="button" role="tab" data-soc-tab="sources" aria-selected="false">Kaynak ayrıntısı</button>
-<button type="button" role="tab" data-soc-tab="copilot" aria-selected="false">Copilot</button>
+<button type="button" role="tab" data-soc-tab="copilot" aria-selected="false">CyberGuard</button>
 <button type="button" role="tab" data-soc-tab="all" aria-selected="false">Tüm kayıtlar</button>
 </nav>
 <div id="soc-heading" class="soc-heading">
@@ -502,16 +520,22 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card" id="copilot-card" aria-labelledby="copilot-title">
     <h2>
-      <span><span id="copilot-title">Security Copilot</span> <small>panel verisini salt okunur sorgular, eylem önermez</small></span>
+      <span><span id="copilot-title">CyberGuard</span> <small>panel verisini salt okunur sorgular, eylem önermez</small></span>
     </h2>
-    <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
-      <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben Security Copilot. Açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin — "Bunu yapsam ne olur?" gibi varsayımsal sorulara da politika kurallarına göre cevap veririm. Hiçbir eylem öneremem ya da uygulayamam, yalnızca mevcut veriyi okurum.</div></div>
+    <div class="cg-grid">
+      <nav class="cg-side cg-prompts" id="cg-prompts" aria-label="Hazır sorular"></nav>
+      <div class="cg-main">
+        <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
+          <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin — soldaki hazır sorulardan başlayabilir ya da "Bunu yapsam ne olur?" gibi varsayımsal bir soru sorabilirsin, politika kurallarına göre cevap veririm. Hiçbir eylem öneremem ya da uygulayamam, yalnızca mevcut veriyi okurum.</div></div>
+        </div>
+        <div id="copilot-status" class="copilot-status muted" hidden></div>
+        <form id="copilot-form" class="copilot-form">
+          <input type="text" id="copilot-input" class="copilot-input" placeholder="Örn: Şu anda sistemime saldırı var mı?" autocomplete="off" maxlength="2000">
+          <button type="submit" class="btn" id="copilot-send">Gönder</button>
+        </form>
+      </div>
+      <aside class="cg-side cg-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></aside>
     </div>
-    <div id="copilot-status" class="copilot-status muted" hidden></div>
-    <form id="copilot-form" class="copilot-form">
-      <input type="text" id="copilot-input" class="copilot-input" placeholder="Örn: Şu anda sistemime saldırı var mı?" autocomplete="off" maxlength="2000">
-      <button type="submit" class="btn" id="copilot-send">Gönder</button>
-    </form>
   </section>
 
   <section class="card">
@@ -956,6 +980,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('td', { text: EVSTATUS[e.status] || e.status }),
         el('td', { cls: 'wrap-cell' }, summaryButton(e)));
     }));
+    renderCgContext();
     socRefresh();
   }
 
@@ -1930,7 +1955,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     );
   }
 
-  // ---- Security Copilot (sohbet, salt okunur) -------------------------------
+  // ---- CyberGuard (sohbet, salt okunur) --------------------------------------
   // Sohbet geçmişi yalnızca bu sayfa açıkken bellekte tutulur (sayfa yenilenince kaybolur);
   // her istekte sunucuya tekrar gönderilir, ayrıca saklanmaz (bkz. copilot.py docstring'i).
   let copilotHistory = [];
@@ -1993,6 +2018,81 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       input.value = '';
       copilotSend(message);
     });
+    renderCgPrompts();
+    renderCgContext();
+  }
+
+  // ---- CyberGuard: sol sütun (hazır sorular) + sağ sütun (canlı bağlam) -----
+  // Hazır sorular tıklanınca GÖNDERİLMEZ, yalnızca giriş kutusunu doldurur (ör. IP/CVE
+  // alanı imleçle seçili gelir) — analist göndermeden önce gözden geçirip düzenleyebilir.
+  const CG_PLACEHOLDER_RE = /(IP_ADRESI|CVE-ID)/;
+  const CG_PROMPTS = [
+    { group: 'Canlı Durum', items: [
+      { label: 'Şu anda saldırı var mı?', text: 'Şu anda sistemime saldırı var mı?' },
+      { label: 'En kritik risk ne?', text: 'Sistemimdeki en kritik güvenlik riski ne?' },
+    ] },
+    { group: 'Kaynak İncelemesi', items: [
+      { label: 'Bir IP neden şüpheli?', text: 'IP_ADRESI neden şüpheli?' },
+      { label: 'IP geçmişini sorgula', text: 'IP_ADRESI için geçmiş olay var mı?' },
+    ] },
+    { group: 'Karar Desteği', items: [
+      { label: 'Bir IP’yi engellesem ne olur?', text: 'IP_ADRESI’ni engellesem ne olur?' },
+      { label: '22 portu kapatsam ne olur?', text: '22 numaralı portu kapatsam ne olur?' },
+    ] },
+    { group: 'Tehdit İstihbaratı', items: [
+      { label: 'Bir CVE’yi sorgula', text: 'CVE-ID aktif olarak istismar ediliyor mu?' },
+    ] },
+  ];
+
+  function cgFillPrompt(text, placeholder) {
+    const input = $('copilot-input');
+    input.value = text;
+    input.focus();
+    if (placeholder) {
+      const start = text.indexOf(placeholder);
+      if (start >= 0) input.setSelectionRange(start, start + placeholder.length);
+    }
+  }
+
+  function renderCgPrompts() {
+    const box = $('cg-prompts');
+    if (!box) return;
+    box.replaceChildren(...CG_PROMPTS.map((g) => {
+      const buttons = g.items.map((it) => {
+        const b = el('button', { cls: 'cg-prompt-btn', attrs: { type: 'button' }, text: it.label });
+        b.addEventListener('click', () => {
+          const m = it.text.match(CG_PLACEHOLDER_RE);
+          cgFillPrompt(it.text, m ? m[0] : null);
+        });
+        return b;
+      });
+      return el('div', { cls: 'cg-prompt-group' }, el('h3', { text: g.group }), ...buttons);
+    }));
+  }
+
+  function renderCgContext() {
+    const box = $('cg-context');
+    if (!box) return;
+    const acts = sortedDesc(actions);
+    const highEvents = sortedDesc(events).filter((e) => e.risk_level === 'high');
+    const stats = el('div', { cls: 'cg-stats' },
+      el('div', { cls: 'cg-stat' }, el('span', { text: 'Yüksek riskli olay' }), el('span', { cls: 'n', text: String(highEvents.length) })),
+      el('div', { cls: 'cg-stat' }, el('span', { text: 'Aktif engel' }), el('span', { cls: 'n', text: String(acts.filter(isActiveBlock).length) })),
+      el('div', { cls: 'cg-stat' }, el('span', { text: 'Onay bekleyen' }), el('span', { cls: 'n', text: String(acts.filter(isPending).length) })),
+    );
+    const modeRow = el('div', { cls: 'cg-mode' }, el('span', { text: 'Kademe' }), el('b', { text: cfg.mode || '—' }));
+    const recentHead = el('h3', { text: 'Son yüksek riskli olaylar' });
+    const recentItems = highEvents.slice(0, 5).map((e) => {
+      const b = el('button', { cls: 'cg-recent-btn', attrs: { type: 'button' }, title: `Olay #${e.id} · ${e.source_ip} · ${fmtTime(e.created_at)}` },
+        el('span', { cls: 'mono', text: '#' + e.id }),
+        el('span', { text: e.source_ip }),
+        el('span', { cls: 'muted', text: fmtTime(e.created_at) }));
+      b.addEventListener('click', () => cgFillPrompt(`Olay #${e.id} hakkında bilgi ver.`));
+      return b;
+    });
+    const recentList = el('div', { cls: 'cg-recent-list' },
+      ...(recentItems.length ? recentItems : [el('p', { cls: 'muted', text: 'Henüz yüksek riskli olay yok.' })]));
+    box.replaceChildren(stats, modeRow, recentHead, recentList);
   }
 
   function renderIncidentDetail() {
@@ -2157,7 +2257,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
   const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
-  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],copilot:['Security Copilot','Panel verisini salt okunur sorgulayan güvenlik asistanı'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
+  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],copilot:['CyberGuard','Panel verisini salt okunur sorgulayan güvenlik asistanı'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
   const socGroups = new Map();
   const socDemo = [
     {id:-1,source_ip:'203.0.113.7',target_host:'DEMO İstanbul',attack_type:'brute_force',risk_level:'high',a:[-77,39],b:[29,41]},

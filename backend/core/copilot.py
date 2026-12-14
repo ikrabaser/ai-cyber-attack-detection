@@ -1,4 +1,4 @@
-"""Sohbet tabanlı güvenlik asistanı (Security Copilot).
+"""Sohbet tabanlı güvenlik asistanı (panelde "CyberGuard" adıyla görünür).
 
 agent.py'deki ClaudeAgent'tan FARKLI bir akıştır: tek bir olayı incelemez, panelin güncel genel
 durumunu (açık incident'ler, olaylar, kaynak IP geçmişi, CVE/KEV/EPSS) çok turlu bir sohbet
@@ -38,8 +38,8 @@ COPILOT_TOOLS = [tool for tool in CLAUDE_TOOLS if tool["name"] != "propose_actio
 def _system_prompt():
     """Statik değil: AUTO_REMEDIATION_MODE gibi ayarlar değişebildiğinden her çağrıda üretilir,
     böylece "bunu yapsam ne olur" sorularına her zaman güncel kurallarla cevap verilir."""
-    return f"""Sen "Security Copilot" adlısın: bir siber saldırı tespit panelinde SOC analistine
-yardım eden, sohbet tabanlı bir güvenlik asistanısın. Panel; canlı ağ izleme, bir sensör katmanı
+    return f"""Sen "CyberGuard" adlısın: bir siber saldırı tespit panelinde SOC analistine yardım
+eden, sohbet tabanlı bir güvenlik asistanısın. Panel; canlı ağ izleme, bir sensör katmanı
 (XGBoost + Autoencoder + LSTM) ve bulguları inceleyen bir ajan katmanından oluşur.
 
 Kurallar:
@@ -106,7 +106,7 @@ class CopilotAgent:
 
             if not settings.ANTHROPIC_API_KEY:
                 raise ImproperlyConfigured(
-                    "ANTHROPIC_API_KEY tanımlı olmalı (Security Copilot için)."
+                    "ANTHROPIC_API_KEY tanımlı olmalı (CyberGuard için)."
                 )
             client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
         self._client = client
