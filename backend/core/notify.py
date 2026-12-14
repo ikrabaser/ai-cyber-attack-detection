@@ -1,4 +1,5 @@
-"""E-posta bildirimi: insan kararı bekleyen veya korumalı hedef yüzünden reddedilen eylemler.
+"""E-posta bildirimi: insan kararı bekleyen, korumalı hedef yüzünden reddedilen, ya da
+dry_run/enforce kademesinde insana sormadan kendi kendine uygulanan eylemler.
 
 Tasarım kuralları
 - Bildirim ana akışı ASLA bozmaz: SMTP hatası loglanır ve denetim kaydına yazılır, istisna yükselmez.
@@ -6,6 +7,8 @@ Tasarım kuralları
 - Olay alanları (özet, log alıntıları) saldırgan kontrolünde olabilir; e-postaya konmaz. Konan alanlar
   (saldırı türü, hedef) yine de temizlenir: satır sonu ve garip karakterler atılır, uzunluk sınırlanır.
 - Korumalı hedef reddi sensör her pencerede tekrarlayabilir; aynı hedef için bekleme süresi uygulanır.
+- Bir insan panelden onaylayıp uyguladığında e-posta gitmez (zaten panelde kendisi gördü); yalnızca
+  sistem kendi kendine (decided_by yok) uyguladığında/denediğinde gider.
 - NOTIFY_EMAIL_TO boşsa bildirim kapalıdır.
 """
 
@@ -67,14 +70,18 @@ def _lines(action, event):
     if action.approval_deadline:
         deadline = timezone.localtime(action.approval_deadline)
         lines.append(f"Onay için son zaman: {deadline:%H:%M} ({settings.TIME_ZONE})")
+    if action.effect_expires_at:
+        expires = timezone.localtime(action.effect_expires_at)
+        lines.append(f"Engelin biteceği zaman: {expires:%H:%M} ({settings.TIME_ZONE})")
     return lines
 
 
 def build_message(action):
-    """(konu, gövde) döner. Eylem durumuna göre iki tür bildirim vardır."""
+    """(konu, gövde) döner. Eylem durumuna göre birkaç bildirim türü vardır."""
     event = action.event
     risk = f" (risk {event.risk_score:.2f})" if event is not None else ""
     target = _clean_target(action.target)
+    kind = action.get_kind_display()
 
     if action.status == Action.Status.REFUSED:
         subject = f"[IDS] Korumalı hedef için öneri reddedildi: {target}"
@@ -83,8 +90,26 @@ def build_message(action):
             "Genellikle ya yanlış alarmdır (kendi tarama aracın gibi) ya da korumalı bir "
             "makinenin saldırı kaynağı göründüğü gerçek bir olaydır. Hiçbir önlem uygulanmadı."
         )
+    elif action.status == Action.Status.EXECUTED:
+        subject = f"[IDS] Otomatik uygulandı: {kind} {target}{risk}"
+        intro = (
+            "Sistem bir müdahale önerisini kademe ayarı gereği sana sormadan otomatik "
+            "onaylayıp uyguladı. Gerekirse panelden \"Geri al\" ile erken sonlandırabilirsin."
+        )
+    elif action.status == Action.Status.DRY_RUN:
+        subject = f"[IDS] Kuru çalıştırma (uygulanmadı): {kind} {target}{risk}"
+        intro = (
+            "dry_run kademesinde bir müdahale önerisi otomatik \"yapılmış gibi\" kaydedildi; "
+            "gerçekte hiçbir şey uygulanmadı, yalnızca bilgi amaçlı."
+        )
+    elif action.status == Action.Status.FAILED:
+        subject = f"[IDS] Otomatik uygulama başarısız: {kind} {target}{risk}"
+        intro = (
+            "Sistem bir müdahaleyi otomatik uygulamaya çalıştı ama başarısız oldu; hedef hâlâ "
+            "korumasız olabilir. Panelden kontrol et."
+        )
     else:
-        subject = f"[IDS] Onay bekliyor: {action.get_kind_display()} {target}{risk}"
+        subject = f"[IDS] Onay bekliyor: {kind} {target}{risk}"
         intro = "İnsan kararı bekleyen yeni bir müdahale önerisi var."
 
     body = "\n".join(
@@ -117,7 +142,13 @@ def notify_action(action_id):
         return False
     try:
         action = Action.objects.select_related("event").get(pk=action_id)
-        if action.status not in {Action.Status.PENDING_APPROVAL, Action.Status.REFUSED}:
+        # Sistem kendi kendine uyguladıysa (insan onaylamadıysa) EXECUTED/DRY_RUN/FAILED de
+        # bildirim gönderir; bir insan panelden onayladıysa (decided_by dolu) göndermez.
+        auto_applied = (
+            action.status in {Action.Status.EXECUTED, Action.Status.DRY_RUN, Action.Status.FAILED}
+            and action.decided_by_id is None
+        )
+        if action.status not in {Action.Status.PENDING_APPROVAL, Action.Status.REFUSED} and not auto_applied:
             return False
         if action.status == Action.Status.REFUSED and _in_cooldown(action):
             audit.record("system", "send_notification", action.target, "skipped",

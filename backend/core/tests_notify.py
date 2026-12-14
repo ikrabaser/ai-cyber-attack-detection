@@ -1,11 +1,14 @@
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from . import actions, notify
 from .models import Action, AuditLog, Event
+
+User = get_user_model()
 
 ON = dict(
     NOTIFY_EMAIL_TO=["ops@example.test"],
@@ -103,9 +106,36 @@ class NotificationTests(TestCase):
         self.assertEqual(AuditLog.objects.filter(verb="send_notification", outcome="skipped").count(), 2)
 
     @override_settings(AUTO_REMEDIATION_MODE="dry_run")
-    def test_auto_applied_action_does_not_email(self):
+    def test_auto_applied_dry_run_action_emails(self):
         action = self.propose()
         self.assertEqual(action.status, Action.Status.DRY_RUN)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Kuru çalıştırma", mail.outbox[0].subject)
+        self.assertIn("gerçekte hiçbir şey uygulanmadı", mail.outbox[0].body)
+
+    @override_settings(AUTO_REMEDIATION_MODE="enforce")
+    def test_auto_applied_enforce_action_emails(self):
+        action = self.propose()
+        self.assertEqual(action.status, Action.Status.EXECUTED)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertIn("Otomatik uygulandı", msg.subject)
+        self.assertIn("203.0.113.7", msg.subject)
+        self.assertIn("sana sormadan otomatik", msg.body)
+        self.assertTrue(
+            AuditLog.objects.filter(verb="send_notification", outcome="sent").exists()
+        )
+
+    def test_manual_approval_does_not_email(self):
+        """Bir insan panelden onaylayıp uyguladığında (advise modu) ikinci bir bildirim gitmemeli."""
+        action = self.propose()  # advise modunda -> PENDING_APPROVAL, bir "onay bekliyor" e-postası gider
+        self.assertEqual(action.status, Action.Status.PENDING_APPROVAL)
+        mail.outbox.clear()
+        staff = User.objects.create_user("ikra", password="x", is_staff=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            actions.approve_action(action.pk, staff)
+        action.refresh_from_db()
+        self.assertEqual(action.status, Action.Status.EXECUTED)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_notify_for_missing_or_decided_action_is_a_noop(self):

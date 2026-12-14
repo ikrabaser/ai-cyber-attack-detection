@@ -252,6 +252,9 @@ def _execute_locked(action_id, actor, decided_by=None):
     audit.record(actor, f"execute_{action.kind}", action.target, action.status,
                  action_id=action.pk, mode=settings.AUTO_REMEDIATION_MODE)
     _publish_after_commit(action)
+    if decided_by is None:
+        # İnsan onaylamadı, sistem kendi kendine uyguladı (dry_run/enforce) -> haber ver.
+        _notify_after_commit(action)
     return action
 
 
