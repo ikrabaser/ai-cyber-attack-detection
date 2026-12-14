@@ -165,6 +165,11 @@ ALLOWED_CONFIG_FIXES = env_list("ALLOWED_CONFIG_FIXES", "ssh_disable_password_au
 FIREWALL_BACKEND = env("FIREWALL_BACKEND", "core.firewall.LogOnlyBackend")
 AGENT_BACKEND = env("AGENT_BACKEND", "core.agent.RuleAgent")
 
+# --- Claude ajanı (olay inceleme) ------------------------------------------
+# AGENT_BACKEND=core.agent.ClaudeAgent iken kullanılır; RuleAgent (varsayılan) bunlara ihtiyaç duymaz.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
+AGENT_MODEL = env("AGENT_MODEL", "claude-sonnet-5")
+
 # --- Bildirim (e-posta) ---------------------------------------------------
 
 # NOTIFY_EMAIL_TO boşsa bildirim kapalıdır. EMAIL_HOST boşsa e-posta gönderilmez, konsola yazılır.
