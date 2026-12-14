@@ -124,3 +124,144 @@ class LookupCveTests(TestCase):
 
     def test_cve_not_in_kev_returns_none(self):
         self.assertIsNone(agent_tools.lookup_cve("CVE-9999-00000"))
+
+
+class GetSecurityReportTests(TestCase):
+    def test_counts_events_within_the_window(self):
+        send(ip="198.51.100.1", risk=0.92)
+        send(ip="198.51.100.2", risk=0.6)
+        report = agent_tools.get_security_report(hours=24)
+        self.assertEqual(report["events"]["total"], 2)
+        self.assertEqual(report["events"]["by_risk_level"]["high"], 1)
+        self.assertEqual(report["events"]["by_risk_level"]["low"], 1)
+
+    def test_events_outside_the_window_are_excluded(self):
+        event = send(ip="198.51.100.1")
+        from .models import Event
+
+        Event.objects.filter(pk=event.pk).update(
+            created_at=timezone.now() - timezone.timedelta(hours=48)
+        )
+        report = agent_tools.get_security_report(hours=24)
+        self.assertEqual(report["events"]["total"], 0)
+
+    def test_top_attack_types_and_sources_are_ranked_by_count(self):
+        send(ip="198.51.100.1", attack="port_scan")
+        send(ip="198.51.100.1", attack="port_scan")
+        send(ip="198.51.100.2", attack="sql_injection")
+        report = agent_tools.get_security_report(hours=24)
+        self.assertEqual(report["events"]["top_attack_types"][0], {"attack_type": "port_scan", "count": 2})
+        self.assertEqual(report["events"]["top_source_ips"][0], {"source_ip": "198.51.100.1", "count": 2})
+
+    def test_incidents_and_actions_are_summarized(self):
+        from .models import Action
+
+        event = send(ip="198.51.100.1", risk=0.92)
+        Action.objects.create(event=event, kind="block_ip", target="198.51.100.1", status="pending_approval")
+        report = agent_tools.get_security_report(hours=24)
+        self.assertEqual(report["incidents"]["opened_in_window"], 1)
+        self.assertEqual(report["incidents"]["currently_open"], 1)
+        self.assertEqual(report["actions"]["total"], 1)
+        self.assertEqual(report["actions"]["by_status"]["pending_approval"], 1)
+
+    def test_hours_is_capped_at_the_module_maximum(self):
+        report = agent_tools.get_security_report(hours=999999)
+        self.assertEqual(report["window_hours"], agent_tools.MAX_REPORT_WINDOW_HOURS)
+
+    def test_empty_window_returns_zeroed_structure(self):
+        report = agent_tools.get_security_report(hours=1)
+        self.assertEqual(report["events"]["total"], 0)
+        self.assertEqual(report["events"]["top_attack_types"], [])
+        self.assertEqual(report["incidents"]["currently_open"], 0)
+        self.assertEqual(report["actions"]["total"], 0)
+
+
+class GetTrafficAnomaliesTests(TestCase):
+    def test_flat_low_traffic_has_no_anomalies(self):
+        send(ip="198.51.100.1")
+        result = agent_tools.get_traffic_anomalies(hours=2, bucket_minutes=60)
+        self.assertEqual(result["anomalies"], [])
+
+    def test_spike_in_one_bucket_is_flagged(self):
+        from .models import Event
+
+        for i in range(10):
+            event = send(ip=f"198.51.100.{i + 1}")
+            Event.objects.filter(pk=event.pk).update(
+                created_at=timezone.now() - timezone.timedelta(minutes=30)
+            )
+        # başka bir dilimde tek bir olay (düşük, sıra dışı değil)
+        other = send(ip="198.51.100.50")
+        Event.objects.filter(pk=other.pk).update(
+            created_at=timezone.now() - timezone.timedelta(hours=5)
+        )
+        result = agent_tools.get_traffic_anomalies(hours=6, bucket_minutes=60)
+        self.assertTrue(result["anomalies"])
+        self.assertEqual(result["anomalies"][0]["count"], 10)
+
+    def test_high_risk_count_is_tracked_separately_from_total(self):
+        send(ip="198.51.100.1", risk=0.92)
+        send(ip="198.51.100.2", risk=0.6)
+        result = agent_tools.get_traffic_anomalies(hours=1, bucket_minutes=60)
+        self.assertEqual(result["buckets"][0]["count"], 2)
+        self.assertEqual(result["buckets"][0]["high_risk_count"], 1)
+
+    def test_hours_and_bucket_minutes_are_capped(self):
+        result = agent_tools.get_traffic_anomalies(hours=999999, bucket_minutes=1)
+        self.assertEqual(result["window_hours"], agent_tools.MAX_ANOMALY_WINDOW_HOURS)
+        self.assertEqual(result["bucket_minutes"], agent_tools.MIN_ANOMALY_BUCKET_MINUTES)
+
+    def test_no_events_returns_zero_buckets_without_error(self):
+        result = agent_tools.get_traffic_anomalies(hours=3, bucket_minutes=60)
+        self.assertEqual(len(result["buckets"]), 3)
+        self.assertTrue(all(b["count"] == 0 for b in result["buckets"]))
+        self.assertEqual(result["anomalies"], [])
+
+
+class SearchIncidentHistoryTests(TestCase):
+    def test_filters_by_attack_type_substring(self):
+        send(ip="198.51.100.1", attack="sql_injection")
+        send(ip="198.51.100.2", attack="port_scan")
+        rows = agent_tools.search_incident_history(attack_type="sql")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["attack_type"], "sql_injection")
+
+    def test_filters_by_source_ip(self):
+        send(ip="198.51.100.1")
+        send(ip="198.51.100.2")
+        rows = agent_tools.search_incident_history(source_ip="198.51.100.1")
+        self.assertEqual([r["source_ip"] for r in rows], ["198.51.100.1"])
+
+    def test_filters_by_target_host_substring(self):
+        from .ingest import ingest_event
+
+        ingest_event({"source_ip": "198.51.100.1", "risk_score": 0.92, "target_host": "web-01.internal"})
+        ingest_event({"source_ip": "198.51.100.2", "risk_score": 0.92, "target_host": "db-02.internal"})
+        rows = agent_tools.search_incident_history(target_host="web-")
+        self.assertEqual([r["source_ip"] for r in rows], ["198.51.100.1"])
+
+    def test_filters_by_minimum_risk_level(self):
+        send(ip="198.51.100.1", risk=0.6)  # low
+        send(ip="198.51.100.2", risk=0.92)  # high
+        rows = agent_tools.search_incident_history(min_risk_level="high")
+        self.assertEqual([r["source_ip"] for r in rows], ["198.51.100.2"])
+
+    def test_incidents_outside_the_day_window_are_excluded(self):
+        event = send(ip="198.51.100.1")
+        Incident.objects.filter(pk=event.incident_id).update(
+            last_seen=timezone.now() - timezone.timedelta(days=200)
+        )
+        rows = agent_tools.search_incident_history(days=90)
+        self.assertEqual(rows, [])
+
+    def test_limit_is_capped_at_the_module_maximum(self):
+        for i in range(3):
+            send(ip=f"198.51.100.{i + 1}")
+        rows = agent_tools.search_incident_history(limit=agent_tools.MAX_HISTORY_RESULTS + 1000)
+        self.assertEqual(len(rows), 3)
+
+    def test_no_filters_returns_recent_incidents_sorted_by_last_seen(self):
+        send(ip="198.51.100.1")
+        send(ip="198.51.100.2")
+        rows = agent_tools.search_incident_history()
+        self.assertEqual(len(rows), 2)

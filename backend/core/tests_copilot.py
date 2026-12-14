@@ -55,6 +55,13 @@ class CopilotToolsTests(TestCase):
         self.assertIn("get_source_history", names)
         self.assertIn("lookup_cve", names)
 
+    def test_report_anomaly_and_history_tools_are_offered(self):
+        """Raporlama/anomali/geçmiş araçları yalnızca CyberGuard'da — bkz. CYBERGUARD_ONLY_TOOLS."""
+        names = {t["name"] for t in COPILOT_TOOLS}
+        self.assertIn("get_security_report", names)
+        self.assertIn("get_traffic_anomalies", names)
+        self.assertIn("search_incident_history", names)
+
 
 class CopilotAgentReplyTests(TestCase):
     def test_text_only_reply(self):

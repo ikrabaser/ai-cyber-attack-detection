@@ -32,7 +32,79 @@ MAX_TRACE_VALUE_CHARS = 1500  # panelde gösterilecek bir araç sonucunun üst s
 MAX_HISTORY_MESSAGES = 40  # kaba üst sınır; sohbet uzadıkça en eski turlar modele gönderilmez
 
 # ClaudeAgent ile aynı araç şemaları, yalnızca propose_action (tek yazma aracı) çıkarılmış hali.
-COPILOT_TOOLS = [tool for tool in CLAUDE_TOOLS if tool["name"] != "propose_action"]
+# Yalnızca CyberGuard'a özgü araçlar: panel genelinde zaman aralığı sorgulayan, tek bir olay/
+# incident'e bağlı olmayan araçlar. agent.py'deki tekil-olay incelemecisine (ClaudeAgent) EKLENMEZ
+# — oradaki tool yüzeyini gereksiz büyütmemek için.
+CYBERGUARD_ONLY_TOOLS = [
+    {
+        "name": "get_security_report",
+        "description": (
+            "Son N saatlik özet güvenlik raporu: olay/incident/eylem sayıları, risk ve durum "
+            "dağılımı, en sık görülen saldırı türleri ve kaynak IP'ler. 'Son 24 saatin raporu' "
+            "gibi isteklerde kullan."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "hours": {
+                    "type": "integer",
+                    "description": "Kaç saatlik pencere (varsayılan 24, en fazla 168 = 7 gün).",
+                },
+            },
+        },
+    },
+    {
+        "name": "get_traffic_anomalies",
+        "description": (
+            "Son N saati dilimlere bölüp her dilimdeki olay yoğunluğunu karşılaştırır, "
+            "ortalamanın belirgin üstünde kalan dilimleri anomali olarak işaretler. 'Trafik "
+            "neden aniden yükseldi' gibi isteklerde kullan."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "hours": {
+                    "type": "integer",
+                    "description": "Kaç saatlik pencere (varsayılan 24, en fazla 168 = 7 gün).",
+                },
+                "bucket_minutes": {
+                    "type": "integer",
+                    "description": "Dilim uzunluğu dakika (varsayılan 60, 15-240 arası).",
+                },
+            },
+        },
+    },
+    {
+        "name": "search_incident_history",
+        "description": (
+            "Geçmiş incident'leri saldırı türü, kaynak IP, hedef host ve/veya en düşük risk "
+            "düzeyine göre arar — tek bir IP'ye bağlı değildir. 'Geçen hafta benzer bir saldırı "
+            "olmuş mu' gibi isteklerde kullan; tek bir IP'nin geçmişi için onun yerine "
+            "get_source_history kullan."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "attack_type": {"type": "string", "description": "Ör. 'sql_injection' (kısmi eşleşir)."},
+                "source_ip": {"type": "string"},
+                "target_host": {"type": "string", "description": "Kısmi eşleşir."},
+                "min_risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
+                "days": {
+                    "type": "integer",
+                    "description": "Kaç günlük pencere (varsayılan 90, en fazla 365).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "En fazla kaç kayıt (varsayılan 20, en fazla 50).",
+                },
+            },
+        },
+    },
+]
+
+COPILOT_TOOLS = [
+    tool for tool in CLAUDE_TOOLS if tool["name"] != "propose_action"
+] + CYBERGUARD_ONLY_TOOLS
 
 
 def _system_prompt():
@@ -89,6 +161,23 @@ def _run_readonly_tool(name, tool_input):
             return agent_tools.get_source_history(tool_input["ip"])
         if name == "lookup_cve":
             return agent_tools.lookup_cve(tool_input["cve_id"])
+        if name == "get_security_report":
+            return agent_tools.get_security_report(
+                tool_input.get("hours", 24)
+            )
+        if name == "get_traffic_anomalies":
+            return agent_tools.get_traffic_anomalies(
+                tool_input.get("hours", 24), tool_input.get("bucket_minutes", 60)
+            )
+        if name == "search_incident_history":
+            return agent_tools.search_incident_history(
+                attack_type=tool_input.get("attack_type"),
+                source_ip=tool_input.get("source_ip"),
+                target_host=tool_input.get("target_host"),
+                min_risk_level=tool_input.get("min_risk_level"),
+                days=tool_input.get("days", 90),
+                limit=tool_input.get("limit", 20),
+            )
         return {"error": f"bilinmeyen ya da izinsiz araç: {name}"}
     except (SourceError, KeyError, ValueError) as exc:
         return {"error": str(exc)}

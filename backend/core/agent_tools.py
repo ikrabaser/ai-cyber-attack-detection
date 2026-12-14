@@ -11,12 +11,26 @@ IP için source_detail.SourceError (ValueError) fırlatılır, çünkü bu girdi
 hatasıdır, veri yokluğu değildir.
 """
 
+import collections
+import statistics
+from datetime import timedelta
+
+from django.utils import timezone
+
 from .incident_report import incident_timeline as _incident_timeline
-from .models import EpssScore, Event, Incident, KnownExploitedVulnerability
+from .models import Action, EpssScore, Event, Incident, KnownExploitedVulnerability
 from .realtime import event_payload, incident_payload
 from .source_detail import build_source
 
 MAX_OPEN_INCIDENTS = 50
+MAX_REPORT_WINDOW_HOURS = 168  # 7 gün
+MAX_ANOMALY_WINDOW_HOURS = 168  # 7 gün
+MIN_ANOMALY_BUCKET_MINUTES = 15
+MAX_ANOMALY_BUCKET_MINUTES = 240
+ANOMALY_MIN_COUNT = 3  # bunun altındaki sapmalar gürültü sayılır, "anomali" olarak işaretlenmez
+MAX_HISTORY_WINDOW_DAYS = 365
+MAX_HISTORY_RESULTS = 50
+_RISK_LEVEL_ORDER = ["low", "medium", "high"]
 
 
 def get_open_incidents(limit=MAX_OPEN_INCIDENTS):
@@ -72,3 +86,133 @@ def lookup_cve(cve_id):
         "epss_score": epss.score if epss else None,
         "epss_percentile": epss.percentile if epss else None,
     }
+
+
+def get_security_report(hours=24):
+    """Son `hours` saatteki özet: olay/incident/eylem sayıları, risk ve durum dağılımı, en sık
+    görülen saldırı türleri ve kaynak IP'ler. `hours` 1-168 (7 gün) ile sınırlanır."""
+    hours = max(1, min(int(hours), MAX_REPORT_WINDOW_HOURS))
+    now = timezone.now()
+    window_start = now - timedelta(hours=hours)
+
+    event_rows = list(
+        Event.objects.filter(created_at__gte=window_start)
+        .values_list("risk_level", "status", "attack_type", "source_ip")
+    )
+    by_level = collections.Counter(row[0] for row in event_rows)
+    by_status = collections.Counter(row[1] for row in event_rows)
+    top_attack_types = collections.Counter(row[2] for row in event_rows).most_common(5)
+    top_sources = collections.Counter(row[3] for row in event_rows).most_common(5)
+
+    incidents_opened = Incident.objects.filter(first_seen__gte=window_start).count()
+    incidents_closed = Incident.objects.filter(closed_at__gte=window_start).count()
+    incidents_open_now = Incident.objects.filter(
+        status__in=[s.value for s in Incident.OPEN_STATUSES]
+    ).count()
+
+    action_rows = list(
+        Action.objects.filter(created_at__gte=window_start).values_list("status", "kind")
+    )
+    actions_by_status = collections.Counter(row[0] for row in action_rows)
+    actions_by_kind = collections.Counter(row[1] for row in action_rows)
+
+    return {
+        "window_hours": hours,
+        "window_start": window_start.isoformat(),
+        "generated_at": now.isoformat(),
+        "events": {
+            "total": len(event_rows),
+            "by_risk_level": dict(by_level),
+            "by_status": dict(by_status),
+            "top_attack_types": [{"attack_type": a, "count": n} for a, n in top_attack_types],
+            "top_source_ips": [{"source_ip": ip, "count": n} for ip, n in top_sources],
+        },
+        "incidents": {
+            "opened_in_window": incidents_opened,
+            "closed_in_window": incidents_closed,
+            "currently_open": incidents_open_now,
+        },
+        "actions": {
+            "total": len(action_rows),
+            "by_status": dict(actions_by_status),
+            "by_kind": dict(actions_by_kind),
+        },
+    }
+
+
+def get_traffic_anomalies(hours=24, bucket_minutes=60):
+    """Son `hours` saati `bucket_minutes` dakikalık dilimlere böler; her dilimdeki olay ve yüksek
+    riskli olay sayısını döner, ortalamanın belirgin üstünde kalan dilimleri `anomalies`
+    listesinde işaretler (eşik: ortalama + 2*standart sapma, en az 3 olay).
+    `hours` 1-168, `bucket_minutes` 15-240 ile sınırlanır."""
+    hours = max(1, min(int(hours), MAX_ANOMALY_WINDOW_HOURS))
+    bucket_minutes = max(
+        MIN_ANOMALY_BUCKET_MINUTES, min(int(bucket_minutes), MAX_ANOMALY_BUCKET_MINUTES)
+    )
+    now = timezone.now()
+    window_start = now - timedelta(hours=hours)
+    bucket_delta = timedelta(minutes=bucket_minutes)
+    bucket_count = max(1, int(timedelta(hours=hours) / bucket_delta))
+
+    rows = Event.objects.filter(created_at__gte=window_start).values_list(
+        "created_at", "risk_level"
+    )
+    counts = [0] * bucket_count
+    high_counts = [0] * bucket_count
+    for created_at, risk_level in rows:
+        idx = min(int((created_at - window_start) / bucket_delta), bucket_count - 1)
+        counts[idx] += 1
+        if risk_level == Event.Level.HIGH:
+            high_counts[idx] += 1
+
+    mean = statistics.fmean(counts) if counts else 0.0
+    stdev = statistics.pstdev(counts) if len(counts) > 1 else 0.0
+    threshold = mean + 2 * stdev
+
+    buckets = []
+    anomalies = []
+    for i in range(bucket_count):
+        bucket = {
+            "start": (window_start + bucket_delta * i).isoformat(),
+            "count": counts[i],
+            "high_risk_count": high_counts[i],
+        }
+        buckets.append(bucket)
+        if counts[i] >= ANOMALY_MIN_COUNT and counts[i] > threshold:
+            anomalies.append(bucket)
+
+    return {
+        "window_hours": hours,
+        "bucket_minutes": bucket_minutes,
+        "mean_count_per_bucket": round(mean, 2),
+        "stdev_count_per_bucket": round(stdev, 2),
+        "buckets": buckets,
+        "anomalies": anomalies,
+    }
+
+
+def search_incident_history(
+    attack_type=None, source_ip=None, target_host=None, min_risk_level=None, days=90, limit=20
+):
+    """Geçmiş incident'leri saldırı türü, kaynak IP, hedef host ve/veya en düşük risk düzeyine
+    göre arar — tek bir IP'ye bağlı değildir (bkz. get_source_history, tek-IP geçmişi için).
+    `days` 1-365, `limit` 1-50 ile sınırlanır; eşleşme yoksa boş liste döner."""
+    days = max(1, min(int(days), MAX_HISTORY_WINDOW_DAYS))
+    limit = max(1, min(int(limit), MAX_HISTORY_RESULTS))
+    window_start = timezone.now() - timedelta(days=days)
+
+    qs = Incident.objects.filter(last_seen__gte=window_start)
+    if attack_type:
+        qs = qs.filter(attack_type__icontains=str(attack_type).strip())
+    if source_ip:
+        qs = qs.filter(source_ip=str(source_ip).strip())
+    if target_host:
+        qs = qs.filter(events__target_host__icontains=str(target_host).strip())
+    if min_risk_level:
+        level = str(min_risk_level).strip().lower()
+        if level in _RISK_LEVEL_ORDER:
+            allowed = _RISK_LEVEL_ORDER[_RISK_LEVEL_ORDER.index(level):]
+            qs = qs.filter(risk_level__in=allowed)
+
+    qs = qs.distinct().order_by("-last_seen", "-id")[:limit]
+    return [incident_payload(i) for i in qs]
