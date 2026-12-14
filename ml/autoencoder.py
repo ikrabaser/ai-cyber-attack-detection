@@ -86,7 +86,9 @@ def errors(model, rows):
     """Pencere başına yeniden kurma hatası (ortalama kare hata, 7 özellik üzerinden)."""
     scaler, net = model
     if not rows:
-        return []
+        import numpy as np
+
+        return np.array([])  # her zaman sayısal dizi döner (boş liste değil), kıyaslamalar bozulmaz
     z = scaler.transform(rows)
     return ((net.predict(z) - z) ** 2).mean(axis=1)
 
@@ -265,7 +267,7 @@ def format_report(rep):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("csv")
     ap.add_argument("--json", help="kıyaslama raporunu bu dosyaya yaz")
     ap.add_argument("--save", help="canlıya konacak TEK modeli bu dosyaya yaz (JSON, sensor/autoencoder_model.py okur)")
