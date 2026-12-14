@@ -18,6 +18,7 @@ SECRET_SETTINGS = (
     ("RT_PROXY_SECRET", "RT_PROXY_SECRET"),
     ("RT_API_KEY", "RT_API_KEY"),
     ("SECRET_KEY", "DJANGO_SECRET_KEY"),
+    ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
 )
 
 
@@ -75,6 +76,22 @@ def check_protected_ips(app_configs, **kwargs):
             id=f"core.{'E' if strict else 'W'}002",
         ))
     return issues
+
+
+@register()
+def check_agent_backend_key(app_configs, **kwargs):
+    """AGENT_BACKEND Claude ajanınaysa ANTHROPIC_API_KEY boş kalmamalı, yoksa her inceleme
+    başarısız olup RuleAgent'a düşer (bkz. core.agent.ClaudeAgent) — sessizce, fark edilmeden."""
+    backend = getattr(settings, "AGENT_BACKEND", "")
+    key = getattr(settings, "ANTHROPIC_API_KEY", "") or ""
+    if backend == "core.agent.ClaudeAgent" and not key:
+        strict = getattr(settings, "SECRETS_STRICT", True)
+        return [(Error if strict else Warning)(
+            "AGENT_BACKEND=core.agent.ClaudeAgent iken ANTHROPIC_API_KEY boş.",
+            hint=".env içinde ANTHROPIC_API_KEY'i tanımla, yoksa her inceleme RuleAgent'a düşer.",
+            id=f"core.{'E' if strict else 'W'}004",
+        )]
+    return []
 
 
 @register()
