@@ -250,6 +250,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .cg-prompt-toggle{width:100%;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:8px 0;cursor:pointer}
 .cg-prompt-toggle:hover{color:var(--text)}
 .cg-prompts-float{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;max-height:160px;overflow-y:auto;border-bottom:1px solid var(--line)}
+.cg-conv-toggle-row{flex:none;padding:0 16px;border-bottom:1px solid var(--line)}
 .cg-conv-list{flex:none;display:flex;flex-direction:column;gap:2px;padding:8px 16px;max-height:220px;overflow-y:auto;border-bottom:1px solid var(--line)}
 .cg-conv-list-head{display:flex;justify-content:flex-end;padding-bottom:6px}
 .cg-conv-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 4px;border-radius:5px;cursor:pointer;font-size:12px}
@@ -892,17 +893,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <button type="button" id="cg-prompt-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-prompts">Hazır sorular ▾</button>
     </div>
     <div id="cg-prompts" class="cg-prompts-float" aria-label="Hazır sorular" hidden></div>
-    <div class="cg-prompt-toggle-row" id="cg-conv-toggle-row">
-      <button type="button" id="cg-conv-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-conv-list">Sohbetler ▾</button>
-    </div>
-    <div id="cg-conv-list" class="cg-conv-list" aria-label="Kayıtlı sohbetler" hidden>
-      <div class="cg-conv-list-head">
-        <button type="button" id="cg-conv-new" class="btn small">+ Yeni sohbet</button>
-      </div>
-      <div id="cg-conv-items"></div>
-      <div class="empty" id="cg-conv-empty" hidden>Henüz kayıtlı sohbet yok.</div>
-    </div>
     <div class="cg-panel-main">
+      <div class="cg-conv-toggle-row" id="cg-conv-toggle-row">
+        <button type="button" id="cg-conv-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-conv-list">Sohbetler ▾</button>
+      </div>
+      <div id="cg-conv-list" class="cg-conv-list" aria-label="Kayıtlı sohbetler" hidden>
+        <div class="cg-conv-list-head">
+          <button type="button" id="cg-conv-new" class="btn small">+ Yeni sohbet</button>
+        </div>
+        <div id="cg-conv-items"></div>
+        <div class="empty" id="cg-conv-empty" hidden>Henüz kayıtlı sohbet yok.</div>
+      </div>
       <div class="cg-panel-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></div>
       <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
         <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler). Şu an Analist moddayım — açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin.</div></div>
