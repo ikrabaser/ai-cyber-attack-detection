@@ -2011,6 +2011,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   const CG_OPMODE_KEY = 'cg-opmode';
   const CG_OPMODE_LABELS = { advisor: 'Danışman', analyst: 'Analist', response: 'Müdahale' };
   let cgOpMode = 'analyst';
+  let cgOpModeStatusTimer = null;
+
+  function cgFlashOpModeStatus(text) {
+    if (cgOpModeStatusTimer) clearTimeout(cgOpModeStatusTimer);
+    copilotSetStatus(text);
+    cgOpModeStatusTimer = setTimeout(() => {
+      copilotSetStatus('');
+      cgOpModeStatusTimer = null;
+    }, 1800);
+  }
 
   function copilotCsrfToken() {
     const input = document.querySelector('input[name=csrfmiddlewaretoken]');
@@ -2096,7 +2106,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('cg-opmode-' + m).addEventListener('click', () => {
         if ($('cg-opmode-' + m).disabled) return;
         cgApplyOpMode(m);
-        copilotAppend('assistant', CG_OPMODE_LABELS[m] + ' moduna geçildi.');
+        cgFlashOpModeStatus(CG_OPMODE_LABELS[m] + ' moduna geçildi.');
       });
     });
     if (!cfg.cyberguardResponseAllowed) {
