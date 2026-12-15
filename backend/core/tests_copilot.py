@@ -13,7 +13,7 @@ from django.test import Client, TestCase, override_settings
 
 from . import copilot
 from .copilot import COPILOT_TOOLS, CopilotAgent
-from .models import Action, Event
+from .models import Action, AuditLog, Event
 
 User = get_user_model()
 
@@ -37,9 +37,45 @@ def response(content, stop_reason):
     return SimpleNamespace(content=content, stop_reason=stop_reason)
 
 
+class _FakeMessageStream:
+    """anthropic'in gerçek MessageStream'inin test için yeterli bir sahte sürümü: yalnızca
+    CopilotAgent._run_turns'ün kullandığı iki şeyi destekler — text_stream ve
+    get_final_message()."""
+
+    def __init__(self, resp):
+        self._resp = resp
+
+    @property
+    def text_stream(self):
+        for block in self._resp.content:
+            if block.type == "text":
+                yield block.text
+
+    def get_final_message(self):
+        return self._resp
+
+
+class _FakeMessageStreamManager:
+    def __init__(self, resp):
+        self._resp = resp
+
+    def __enter__(self):
+        return _FakeMessageStream(self._resp)
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+
 def fake_client(*responses):
+    """client.messages.stream(...) çağrısını (gerçek SDK'daki context-manager akışıyla aynı
+    şekilde) sahteler; her çağrıda sıradaki `responses` elemanını, text_stream'i üzerinden akıtan
+    bir _FakeMessageStream olarak döner. Testler aynı response(...)/text_block(...) yardımcılarını
+    kullanmaya devam eder — yalnızca akışın NASIL tüketildiği değişti."""
     client = mock.Mock()
-    client.messages.create = mock.Mock(side_effect=list(responses))
+    response_iter = iter(responses)
+    client.messages.stream = mock.Mock(
+        side_effect=lambda **kwargs: _FakeMessageStreamManager(next(response_iter))
+    )
     return client
 
 
@@ -187,7 +223,7 @@ class CopilotResponseModeTests(TestCase):
         client = fake_client(first)
         agent = CopilotAgent(client=client)
         agent.reply([], "merhaba", mode="response", user=plain)
-        sent_tools = client.messages.create.call_args.kwargs["tools"]
+        sent_tools = client.messages.stream.call_args.kwargs["tools"]
         names = {t["name"] for t in sent_tools}
         self.assertNotIn("propose_action", names)  # Analist'e düşüldü
 
@@ -199,7 +235,7 @@ class CopilotAgentReplyTests(TestCase):
         reply, trace = agent.reply([], "Sistemime şu anda saldırı var mı?")
         self.assertEqual(reply, "Şu anda açık bir olay yok.")
         self.assertEqual(trace, [])
-        self.assertEqual(client.messages.create.call_count, 1)
+        self.assertEqual(client.messages.stream.call_count, 1)
 
     def test_tool_call_then_text(self):
         first = response([tool_use_block("t1", "get_open_incidents", {})], "tool_use")
@@ -235,7 +271,7 @@ class CopilotAgentReplyTests(TestCase):
             {"role": "assistant", "content": "Evet, üç kez tetiklenmiş."},
         ]
         agent.reply(history, "Peki şimdi durumu ne?")
-        sent = client.messages.create.call_args.kwargs["messages"]
+        sent = client.messages.stream.call_args.kwargs["messages"]
         self.assertEqual(sent[0], history[0])
         self.assertEqual(sent[1], history[1])
         self.assertEqual(sent[2]["content"], "Peki şimdi durumu ne?")
@@ -250,6 +286,20 @@ class CopilotAgentReplyTests(TestCase):
         reply, trace = agent.reply([], "Sürekli araç çağır")
         self.assertIn("üretemedim", reply)
         self.assertEqual(len(trace), copilot.MAX_TOOL_TURNS)
+
+
+def parse_sse(resp):
+    """StreamingHttpResponse'un gövdesini tüketir (tembel üretici, akış TAM burada çalışır) ve
+    her "data: ..." satırını bir olay sözlüğüne çevirir."""
+    body = b"".join(resp.streaming_content).decode("utf-8")
+    events = []
+    for chunk in body.split("\n\n"):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        assert chunk.startswith("data: "), chunk
+        events.append(json.loads(chunk[len("data: "):]))
+    return events
 
 
 class CopilotViewTests(TestCase):
@@ -283,18 +333,23 @@ class CopilotViewTests(TestCase):
         resp = self.post({"message": "x" * 2001})
         self.assertEqual(resp.status_code, 400)
 
-    def test_successful_reply_round_trip(self):
+    def test_successful_reply_streams_as_sse(self):
         self.client.force_login(self.staff)
         fake_agent = mock.Mock()
-        fake_agent.reply.return_value = ("Açık olay yok.", [])
+        fake_agent.reply_stream.return_value = iter([
+            {"type": "delta", "text": "Açık "},
+            {"type": "delta", "text": "olay yok."},
+            {"type": "done", "mode": "analyst"},
+        ])
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
             resp = self.post({"message": "Saldırı var mı?", "history": []})
+            self.assertEqual(resp["Content-Type"], "text/event-stream")
+            events = parse_sse(resp)
         self.assertEqual(resp.status_code, 200)
-        data = resp.json()
-        self.assertEqual(data["reply"], "Açık olay yok.")
-        self.assertEqual(data["trace"], [])
-        self.assertEqual(data["mode"], "analyst")
-        args, kwargs = fake_agent.reply.call_args
+        deltas = "".join(e["text"] for e in events if e["type"] == "delta")
+        self.assertEqual(deltas, "Açık olay yok.")
+        self.assertEqual(events[-1], {"type": "done", "mode": "analyst"})
+        args, kwargs = fake_agent.reply_stream.call_args
         self.assertEqual(args, ([], "Saldırı var mı?"))
         self.assertEqual(kwargs["mode"], "analyst")
         self.assertEqual(kwargs["user"].pk, self.staff.pk)
@@ -302,7 +357,7 @@ class CopilotViewTests(TestCase):
     def test_malformed_history_items_are_dropped_not_errored(self):
         self.client.force_login(self.staff)
         fake_agent = mock.Mock()
-        fake_agent.reply.return_value = ("tamam", [])
+        fake_agent.reply_stream.return_value = iter([{"type": "done", "mode": "analyst"}])
         bad_history = [
             {"role": "user", "content": "geçerli"},
             {"role": "system", "content": "rol izinli değil"},
@@ -310,8 +365,9 @@ class CopilotViewTests(TestCase):
             {"role": "assistant"},  # content yok
         ]
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
-            self.post({"message": "devam", "history": bad_history})
-        sent_history = fake_agent.reply.call_args[0][0]
+            resp = self.post({"message": "devam", "history": bad_history})
+            parse_sse(resp)  # akış tembel üretici — tüketilmeden reply_stream hiç çağrılmaz
+        sent_history = fake_agent.reply_stream.call_args[0][0]
         self.assertEqual(sent_history, [{"role": "user", "content": "geçerli"}])
 
     def test_missing_api_key_returns_503(self):
@@ -323,13 +379,17 @@ class CopilotViewTests(TestCase):
             resp = self.post({"message": "merhaba"})
         self.assertEqual(resp.status_code, 503)
 
-    def test_agent_failure_returns_502_not_500(self):
+    def test_agent_failure_surfaces_as_sse_error_event_not_500(self):
+        """Akış başladıktan sonra oluşan bir hata artık HTTP durum koduyla değil (başlıklar zaten
+        200 olarak gönderildi), akış içindeki bir {"type": "error"} olayıyla bildirilir."""
         self.client.force_login(self.staff)
         fake_agent = mock.Mock()
-        fake_agent.reply.side_effect = RuntimeError("API çöktü")
+        fake_agent.reply_stream.side_effect = RuntimeError("API çöktü")
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
             resp = self.post({"message": "merhaba"})
-        self.assertEqual(resp.status_code, 502)
+            events = parse_sse(resp)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(events[-1]["type"], "error")
 
     def test_invalid_mode_is_rejected(self):
         self.client.force_login(self.staff)
@@ -342,27 +402,44 @@ class CopilotViewTests(TestCase):
         self.assertEqual(resp.status_code, 403)
 
     def test_response_mode_allowed_with_permission(self):
-        from django.contrib.auth.models import Permission
-
         self.staff.user_permissions.add(
             Permission.objects.get(codename="use_cyberguard_response")
         )
         self.client.force_login(self.staff)
         fake_agent = mock.Mock()
-        fake_agent.reply.return_value = ("Öneri oluşturuldu.", [])
+        fake_agent.reply_stream.return_value = iter([
+            {"type": "tool_call", "name": "propose_action", "input": {}, "result": "{}"},
+            {"type": "done", "mode": "response"},
+        ])
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
             resp = self.post({"message": "203.0.113.9'u engelle", "mode": "response"})
+            events = parse_sse(resp)
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["mode"], "response")
-        self.assertEqual(fake_agent.reply.call_args.kwargs["mode"], "response")
+        self.assertEqual(events[-1]["mode"], "response")
+        self.assertEqual(fake_agent.reply_stream.call_args.kwargs["mode"], "response")
 
     def test_default_mode_is_analyst(self):
         self.client.force_login(self.staff)
         fake_agent = mock.Mock()
-        fake_agent.reply.return_value = ("tamam", [])
+        fake_agent.reply_stream.return_value = iter([{"type": "done", "mode": "analyst"}])
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
             resp = self.post({"message": "merhaba"})  # mode verilmedi
-        self.assertEqual(resp.json()["mode"], "analyst")
+            events = parse_sse(resp)
+        self.assertEqual(events[-1]["mode"], "analyst")
+
+    def test_tool_calls_are_audited_once_stream_completes(self):
+        self.client.force_login(self.staff)
+        fake_agent = mock.Mock()
+        fake_agent.reply_stream.return_value = iter([
+            {"type": "tool_call", "name": "get_open_incidents", "input": {}, "result": "[]"},
+            {"type": "done", "mode": "analyst"},
+        ])
+        with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
+            resp = self.post({"message": "açık olay var mı?"})
+            parse_sse(resp)
+        entry = AuditLog.objects.get(verb="cyberguard_chat")
+        self.assertEqual(entry.detail["tool_calls"], ["get_open_incidents"])
+        self.assertEqual(entry.actor, f"user:{self.staff.pk}")
 
     def test_csrf_is_enforced(self):
         """Gerçek CSRF kontrolünü doğrulamak için enforce_csrf_checks=True'lu ayrı bir client."""

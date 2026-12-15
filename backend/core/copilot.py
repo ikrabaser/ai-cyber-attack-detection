@@ -382,13 +382,14 @@ class CopilotAgent:
             return _run_propose_action_tool(tool_input, user)
         return _run_readonly_tool(name, tool_input)
 
-    def reply(self, history, user_message, mode=DEFAULT_MODE, user=None):
-        """history: [{"role": "user"|"assistant", "content": str}, ...] önceki turlar (düz metin).
-        mode: Mode.ADVISOR/ANALYST/RESPONSE — araç setini ve sistem promptunu belirler. Müdahale
-        modu, çağıranın (view katmanının) zaten yetki kontrolü yaptığını varsayar; yine de burada
-        ikinci bir kapı olarak tekrar doğrulanır (defense in depth — kapanık/fail-closed: izin
-        doğrulanamazsa Analist moduna düşülür, asla Müdahale'ye yükseltilmez).
-        Döner: (yanıt_metni, iz) — iz, panelde "Kanıtlar" gibi gösterilebilecek araç çağrıları."""
+    def _run_turns(self, history, user_message, mode, user):
+        """Ortak üretici: model->araç->model turlarını Anthropic'in STREAMING API'siyle çalıştırır
+        ve her adımı sırayla yield eder — {"type": "delta", "text": ...} (model metni parça parça
+        geldikçe), {"type": "tool_call", "name", "input", "result"} (bir araç çağrısı tamamlanınca,
+        trace girdisiyle aynı biçimde) ve en sonunda {"type": "done", "mode", "text", "trace"}.
+        reply() bunu tüketip eski (metin, iz) biçimine çevirir; reply_stream() aynı olayları SSE
+        için kullanır (bkz. views_panel.copilot_view) — ikisi de BİREBİR aynı mantığı çalıştırır,
+        kopyası değil, bu yüzden tek bir yerde değişen davranış ikisine de yansır."""
         if mode not in VALID_MODES:
             mode = DEFAULT_MODE
         if mode == Mode.RESPONSE and not user_can_use_response_mode(user):
@@ -402,19 +403,24 @@ class CopilotAgent:
         trace = []
         final_text = ""
         for _ in range(MAX_TOOL_TURNS):
-            response = self._client.messages.create(
+            final_text = ""
+            with self._client.messages.stream(
                 model=settings.AGENT_MODEL,
                 max_tokens=1024,
                 system=_system_prompt(mode),
                 tools=tools,
                 messages=messages,
-            )
-            messages = messages + [{"role": "assistant", "content": response.content}]
-            final_text = "".join(block.text for block in response.content if block.type == "text")
-            if response.stop_reason != "tool_use":
+            ) as stream:
+                for chunk in stream.text_stream:
+                    final_text += chunk
+                    yield {"type": "delta", "text": chunk}
+                api_response = stream.get_final_message()
+
+            messages = messages + [{"role": "assistant", "content": api_response.content}]
+            if api_response.stop_reason != "tool_use":
                 break
             tool_results = []
-            for block in response.content:
+            for block in api_response.content:
                 if block.type != "tool_use":
                     continue
                 result = self._dispatch(block.name, block.input, mode, user)
@@ -424,17 +430,49 @@ class CopilotAgent:
                         _actor_for(user), "cyberguard_injection_flagged", block.name,
                         "flagged", mode=mode, pattern=injection_hit[:120],
                     )
-                trace.append({
+                trace_entry = {
                     "type": "tool_call", "name": block.name,
                     "input": block.input, "result": _truncate_for_trace(result),
-                })
+                }
+                trace.append(trace_entry)
+                yield trace_entry
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
                     "content": json.dumps(result, ensure_ascii=False, default=str),
                 })
             messages = messages + [{"role": "user", "content": tool_results}]
-        return final_text or "Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?", trace
+        yield {
+            "type": "done", "mode": mode,
+            "text": final_text or "Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?",
+            "trace": trace,
+        }
+
+    def reply(self, history, user_message, mode=DEFAULT_MODE, user=None):
+        """history: [{"role": "user"|"assistant", "content": str}, ...] önceki turlar (düz metin).
+        mode: Mode.ADVISOR/ANALYST/RESPONSE — araç setini ve sistem promptunu belirler. Müdahale
+        modu, çağıranın (view katmanının) zaten yetki kontrolü yaptığını varsayar; yine de burada
+        ikinci bir kapı olarak tekrar doğrulanır (defense in depth — kapanık/fail-closed: izin
+        doğrulanamazsa Analist moduna düşülür, asla Müdahale'ye yükseltilmez).
+        Döner: (yanıt_metni, iz) — iz, panelde "Kanıtlar" gibi gösterilebilecek araç çağrıları.
+        Akışsız (tek seferde) kullanım için; arayüz artık reply_stream() kullanır."""
+        final_text, trace = "", []
+        for event in self._run_turns(history, user_message, mode, user):
+            if event["type"] == "done":
+                final_text, trace = event["text"], event["trace"]
+        return final_text, trace
+
+    def reply_stream(self, history, user_message, mode=DEFAULT_MODE, user=None):
+        """reply() ile birebir aynı mantık (bkz. _run_turns), ama SSE'ye uygun olay sözlükleri
+        üretir — model yanıtı kullanıcıya PARÇA PARÇA akar, tek seferde beklemek yerine. Olaylar:
+        {"type": "delta", "text": ...}, {"type": "tool_call", "name", "input", "result"},
+        {"type": "done", "mode": ...} (mode, izin kontrolünden sonra fiilen kullanılan moddur —
+        Müdahale'ye yükseltilemediyse "analyst" olarak gelir)."""
+        for event in self._run_turns(history, user_message, mode, user):
+            if event["type"] == "done":
+                yield {"type": "done", "mode": event["mode"]}
+            else:
+                yield event
 
 
 def get_copilot():

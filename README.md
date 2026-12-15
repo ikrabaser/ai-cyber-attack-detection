@@ -131,8 +131,14 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
 
 ### CyberGuard (sohbet tabanlı güvenlik asistanı)
 
-Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Üç
-çalışma modu vardır (panel içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
+Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
+tek seferde değil, model ürettikçe parça parça akar (SSE, `text/event-stream` —
+`CopilotAgent.reply_stream`, Anthropic SDK'nın `messages.stream(...)` API'si üzerinden); kullanıcı
+tüm yanıt bitene kadar beklemek zorunda kalmaz. Yalnızca istek doğrulaması (boş/çok uzun mesaj,
+geçersiz mod, yetkisiz Müdahale denemesi, eksik API anahtarı) normal bir JSON hata yanıtıyla
+(400/403/503) sonuçlanır; akış başladıktan sonra oluşan bir hata da artık HTTP durum koduyla değil,
+akış içindeki bir `{"type": "error", ...}` olayıyla bildirilir. Üç çalışma modu vardır (panel
+içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
 
 - **Danışman**: hiçbir panel aracı yok, yalnızca genel güvenlik bilgisi/tavsiye verir — canlı
   veriye hiç dokunmaz.

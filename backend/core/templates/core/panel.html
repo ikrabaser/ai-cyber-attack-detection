@@ -2044,6 +2044,28 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
   }
 
+  // Akışla (SSE) gelen asistan yanıtı için: metni tek seferde değil, parça parça güncellenen
+  // boş bir balonla başlar — cevap "Düşünüyor…" sonrası aniden değil, yazılıyormuş gibi belirir.
+  function copilotAppendStreaming() {
+    const bubble = el('div', { cls: 'copilot-bubble' });
+    const row = el('div', { cls: 'copilot-msg copilot-msg-bot' }, bubble);
+    $('copilot-log').append(row);
+    let traceEl = null;
+    return {
+      setText(text) {
+        bubble.textContent = text;
+        if (traceEl) bubble.append(traceEl);  // textContent atamasında kaybolur, varsa yeniden ekle
+        $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+      },
+      setTrace(trace) {
+        if (traceEl) traceEl.remove();
+        traceEl = renderRunTrace(trace);
+        if (traceEl) bubble.append(traceEl);
+        $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+      },
+    };
+  }
+
   function copilotSetStatus(text) {
     const box = $('copilot-status');
     box.textContent = text || '';
@@ -2061,15 +2083,50 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       const r = await fetch(cfg.copilotUrl, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-CSRFToken': copilotCsrfToken() },
         body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode }),
       });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      const contentType = r.headers.get('Content-Type') || '';
+      if (!contentType.includes('text/event-stream')) {
+        // İstek doğrulaması akış başlamadan reddedildi (boş/çok uzun mesaj, geçersiz mod,
+        // Müdahale izni yok, API anahtarı eksik) — normal bir JSON hata yanıtı.
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.error || ('HTTP ' + r.status));
+      }
       copilotSetStatus('');
-      copilotAppend('assistant', d.reply, d.trace);
-      copilotHistory.push({ role: 'assistant', content: d.reply });
-      if (d.mode) cgApplyOpMode(d.mode);
+      const bubble = copilotAppendStreaming();
+      let fullText = '';
+      const trace = [];
+      let finalMode = null;
+      const reader = r.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const chunk = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          if (!chunk.startsWith('data: ')) continue;
+          const evt = JSON.parse(chunk.slice(6));
+          if (evt.type === 'delta') {
+            fullText += evt.text;
+            bubble.setText(fullText);
+          } else if (evt.type === 'tool_call') {
+            trace.push(evt);
+            bubble.setTrace(trace);
+          } else if (evt.type === 'done') {
+            finalMode = evt.mode;
+          } else if (evt.type === 'error') {
+            throw new Error(evt.error || 'asistan şu anda yanıt veremedi');
+          }
+        }
+      }
+      if (!fullText) bubble.setText('Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?');
+      copilotHistory.push({ role: 'assistant', content: fullText });
+      if (finalMode) cgApplyOpMode(finalMode);
     } catch (err) {
       copilotSetStatus('');
       copilotAppend('assistant', 'Üzgünüm, şu anda yanıt veremedim: ' + err.message);

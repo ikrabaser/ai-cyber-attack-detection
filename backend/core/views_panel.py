@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import ImproperlyConfigured
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -292,14 +292,25 @@ def _clean_copilot_history(raw):
     return cleaned
 
 
+def _sse_event(data):
+    return f"data: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+
+
 @require_POST
 @_staff_json
 def copilot_view(request):
     """CyberGuard sohbeti: panel verisini sorgulayan çok turlu bir sohbet. Üç mod destekler (bkz.
     copilot.Mode); Müdahale modu yalnızca `core.use_cyberguard_response` iznine sahip kullanıcılar
-    içindir — izin burada (istek seviyesinde) VE copilot.CopilotAgent.reply içinde (defense in
-    depth) ayrı ayrı doğrulanır. CSRF korumalıdır (bkz. panel.html'de {% csrf_token %} ve istek
-    başlığındaki X-CSRFToken)."""
+    içindir — izin burada (istek seviyesinde) VE copilot.CopilotAgent.reply_stream içinde (defense
+    in depth) ayrı ayrı doğrulanır. CSRF korumalıdır (bkz. panel.html'de {% csrf_token %} ve istek
+    başlığındaki X-CSRFToken).
+
+    Yanıt, model metni parça parça üretirken aynı anda akar (SSE, `text/event-stream`) —
+    kullanıcı tüm yanıt bitene kadar beklemek zorunda kalmaz. Yalnızca İSTEK doğrulaması (boş/çok
+    uzun mesaj, geçersiz mod, yetkisiz Müdahale denemesi) normal bir JSON hata yanıtıyla (400/403)
+    sonuçlanır — bunlar akış başlamadan önce kontrol edilir. Akış başladıktan sonra oluşan bir hata
+    (ör. Anthropic API çöktü) artık HTTP durum koduyla değil, akış içindeki bir
+    {"type": "error", ...} olayıyla bildirilir; o noktada başlıklar (200 OK) zaten gönderilmiştir."""
     try:
         payload = json.loads(request.body or b"{}")
     except json.JSONDecodeError:
@@ -327,15 +338,25 @@ def copilot_view(request):
     except ImproperlyConfigured as exc:
         return JsonResponse({"error": str(exc)}, status=503)
 
-    try:
-        reply_text, trace = agent.reply(history, message, mode=mode, user=request.user)
-    except Exception:  # noqa: BLE001 - Anthropic API hatası sohbeti çökertmemeli
-        log.exception("CyberGuard yanıt üretemedi")
-        return JsonResponse({"error": "asistan şu anda yanıt veremedi, az sonra tekrar dene"}, status=502)
+    user = request.user
 
-    audit.record(f"user:{request.user.pk}", "cyberguard_chat", "", "ok",
-                 mode=mode, tool_calls=[t["name"] for t in trace if t.get("type") == "tool_call"])
+    def _stream():
+        tool_names = []
+        try:
+            for event in agent.reply_stream(history, message, mode=mode, user=user):
+                if event.get("type") == "tool_call":
+                    tool_names.append(event.get("name"))
+                yield _sse_event(event)
+            audit.record(f"user:{user.pk}", "cyberguard_chat", "", "ok",
+                         mode=mode, tool_calls=tool_names)
+        except Exception:  # noqa: BLE001 - Anthropic API hatası akışı çökertmemeli
+            log.exception("CyberGuard yanıt üretemedi")
+            yield _sse_event({
+                "type": "error",
+                "error": "asistan şu anda yanıt veremedi, az sonra tekrar dene",
+            })
 
-    response = JsonResponse({"reply": reply_text, "trace": trace, "mode": mode})
+    response = StreamingHttpResponse(_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-store"
+    response["X-Accel-Buffering"] = "no"  # ileride bir nginx/proxy eklenirse arabelleklemeyi kapatır
     return response
