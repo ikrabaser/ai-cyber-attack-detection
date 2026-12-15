@@ -134,9 +134,6 @@ td.wrap-cell .linkbtn { display: block; width: 100%; text-align: left; white-spa
 .filters .btn[hidden] { display: none; }
 .filters-msg { padding: 6px 14px; color: var(--bad); font-size: 12px; }
 .filters-msg[hidden] { display: none; }
-#wf-result { padding: 4px 14px 14px; display: grid; gap: 8px; }
-#wf-result .wf-dep { margin-top: 2px; }
-#wf-result .wf-dep h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .linkbtn {
   font: inherit; color: var(--info); background: none; border: 0; padding: 0; cursor: pointer;
   text-decoration: underline dotted; text-underline-offset: 3px;
@@ -274,6 +271,73 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 #cg-panel[data-mode="full"] .cg-prompts-float{flex:none;flex-direction:column;flex-wrap:nowrap;width:230px;max-height:none;height:100%;border-bottom:0;border-right:1px solid var(--line);padding:16px;overflow-y:auto}
 #cg-panel[data-mode="full"] .cg-prompt-btn{display:block;width:100%;text-align:left;border-radius:5px;padding:7px 8px;margin-bottom:2px}
 @media(max-width:540px){#cg-panel[data-mode="small"]{right:16px;left:16px;width:auto;bottom:84px}#cg-panel[data-mode="dock"]{width:100vw;max-width:100vw}#cg-panel[data-mode="full"]{inset:10px}#cg-panel[data-mode="full"] .cg-panel-body{flex-direction:column}#cg-panel[data-mode="full"] .cg-prompts-float{width:100%;height:auto;max-height:120px;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.cg-fab{right:16px}}
+
+/* ---- Scenario Lab (Senaryo Analizi) ------------------------------------------------------- */
+.sl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 14px 0; }
+.sl-eyebrow { font: 11px ui-monospace, monospace; letter-spacing: 1.2px; color: var(--muted); text-transform: uppercase; }
+.sl-head h2 { border: 0 !important; padding: 4px 0 2px !important; font-size: 17px; margin: 0; }
+.sl-head .soc-sub { padding: 0 0 4px !important; border: 0 !important; margin: 0; }
+.sl-sandbox-toggle.active { border-color: var(--ok); color: var(--ok); }
+.sl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; }
+.sl-stats .kpi.attn .n { color: var(--bad); }
+.sl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; padding: 0 14px 14px; align-items: start; }
+.sl-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); min-width: 0; }
+.sl-panel > h3, .sl-results > h3, .sl-history > h3 { margin: 0; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.sl-form { display: grid; gap: 10px; padding: 12px 14px; }
+.sl-form label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.sl-form input, .sl-form select {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 9px;
+}
+.sl-form input:focus-visible, .sl-form select:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+.sl-readonly-note { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.sl-graph-wrap { position: relative; min-height: 220px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.sl-graph-wrap svg { width: 100%; height: 220px; }
+.sl-graph-legend { display: flex; gap: 14px; padding: 0 14px 12px; font-size: 11px; color: var(--muted); }
+.sl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.sl-dot.unaffected { background: var(--muted); }
+.sl-dot.affected { background: var(--warn); }
+.sl-dot.target { background: var(--bad); }
+.sl-dot.indirect { background: var(--info); }
+.sl-node text { fill: var(--text); font-size: 10px; }
+.sl-node circle { stroke: var(--panel-2); stroke-width: 2px; }
+.sl-edge { stroke: var(--line); stroke-width: 1.4px; fill: none; }
+.sl-edge.cut { stroke: var(--bad); stroke-dasharray: 4 3; }
+.sl-edge.opened { stroke: var(--ok); stroke-dasharray: 4 3; }
+.sl-results { border-top: 1px solid var(--line); }
+.sl-result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 14px 0; }
+.sl-result-stats .l { font-size: 11px; color: var(--muted); }
+.sl-result-stats .n { font-size: 20px; font-weight: 650; }
+.sl-result-stats .n.bad { color: var(--bad); }
+.sl-result-stats .n.warn { color: var(--warn); }
+.sl-result-stats .n.ok { color: var(--ok); }
+#sl-verdict-note { padding: 6px 14px 0; margin: 0; }
+.sl-result-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+.sl-history { border-top: 1px solid var(--line); }
+.sl-history-row {
+  display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center;
+  padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.sl-history-row:last-child { border-bottom: 0; }
+.sl-history-row .t { color: var(--muted); font-size: 12px; }
+.sl-inventory { border-top: 1px solid var(--line); }
+.sl-inventory > summary { padding: 12px 14px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.sl-inventory-body { padding: 4px 14px 14px; display: grid; gap: 18px; }
+.sl-inv-section h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.sl-inv-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.sl-inv-add input, .sl-inv-add select {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px;
+}
+.sl-inv-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.sl-inv-row:last-child { border-bottom: 0; }
+.sl-inv-row .g { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .sl-grid { grid-template-columns: 1fr; }
+  .sl-stats { grid-template-columns: 1fr 1fr; }
+  .sl-result-stats { grid-template-columns: 1fr; }
+  .sl-history-row { grid-template-columns: 1fr; }
+}
 
 </style>
 </head>
@@ -546,48 +610,170 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <div id="src-actions-empty" class="empty" hidden>Bu kaynak için eylem yok.</div>
   </section>
 
-  <section class="card" id="scenario-card" aria-labelledby="scenario-title">
-    <h2><span id="scenario-title" tabindex="-1">Senaryo Analizi (What-If)</span></h2>
-    <p class="soc-sub">Sistemde HİÇBİR DEĞİŞİKLİK yapılmadan, bilinen cihazlar/bağımlılıklar/firewall kuralları üzerinden anında hesaplanır — tahmin değil.</p>
-    <form id="wf-form" class="filters" autocomplete="off" aria-label="What-If senaryo seçimi">
-      <label>Senaryo
-        <select id="wf-scenario">
-          <option value="close_port">Bir portu kapatırsam?</option>
-          <option value="isolate_host">Bir cihazı izole edersem?</option>
-          <option value="firewall_rule_change">Bir firewall kuralını değiştirirsem?</option>
-          <option value="vulnerability_risk">Bir güvenlik açığını gidermezsem?</option>
-          <option value="false_positive_safety">Bir alarmı yanlış pozitif işaretlersem?</option>
-        </select>
-      </label>
-      <label data-wf-field="device">Cihaz
-        <select id="wf-device"><option value="">— cihaz seç —</option></select>
-      </label>
-      <label data-wf-field="port">Port
-        <input type="number" id="wf-port" min="1" max="65535" placeholder="örn. 5432">
-      </label>
-      <label data-wf-field="protocol">Protokol
-        <select id="wf-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
-      </label>
-      <label data-wf-field="rule">Firewall kuralı
-        <select id="wf-rule"><option value="">— kural seç —</option></select>
-      </label>
-      <label data-wf-field="rule_change">Değişiklik
-        <select id="wf-rule-change">
-          <option value="deny">"Engelle" olarak değiştir</option>
-          <option value="allow">"İzin ver" olarak değiştir</option>
-          <option value="disable">Devre dışı bırak</option>
-        </select>
-      </label>
-      <label data-wf-field="cve">CVE kimliği
-        <input type="text" id="wf-cve" placeholder="CVE-2024-12345">
-      </label>
-      <label data-wf-field="event">Olay numarası (#)
-        <input type="number" id="wf-event" min="1" placeholder="örn. 128">
-      </label>
-      <button type="submit" class="btn primary">Hesapla</button>
-    </form>
+  <section class="card scenario-lab" id="scenario-card" aria-labelledby="scenario-title">
+    <div class="sl-head">
+      <div>
+        <div class="sl-eyebrow">Güvenlik Operasyonları / Simülasyon</div>
+        <h2><span id="scenario-title" tabindex="-1">Scenario Lab</span></h2>
+        <p class="soc-sub">Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR DEĞİŞİKLİK yapılmaz.</p>
+      </div>
+      <button type="button" class="btn small sl-sandbox-toggle" id="sl-demo-toggle" aria-pressed="false">Sandbox</button>
+    </div>
+
+    <div class="sl-stats" id="sl-stats">
+      <div class="kpi"><div class="n" id="sl-stat-assets">—</div><div class="l">Ağ varlıkları</div></div>
+      <div class="kpi"><div class="n" id="sl-stat-deps">—</div><div class="l">Bağımlılıklar</div></div>
+      <div class="kpi"><div class="n" id="sl-stat-saved">—</div><div class="l">Kayıtlı senaryolar</div></div>
+      <div class="kpi" id="sl-stat-highrisk-kpi"><div class="n" id="sl-stat-highrisk">—</div><div class="l">Yüksek riskli senaryolar</div></div>
+    </div>
+    <p class="soc-sub" id="sl-demo-note" hidden>Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/bağımlılık verisine hiç dokunulmaz, kaydedilmez.</p>
+
+    <div class="sl-grid">
+      <div class="sl-panel">
+        <h3>Senaryo yapılandırma</h3>
+        <form id="wf-form" class="sl-form" autocomplete="off" aria-label="What-If senaryo seçimi">
+          <label>Senaryo
+            <select id="wf-scenario">
+              <option value="close_port">Bir portu kapatırsam?</option>
+              <option value="isolate_host">Bir cihazı izole edersem?</option>
+              <option value="firewall_rule_change">Bir firewall kuralını değiştirirsem?</option>
+              <option value="vulnerability_risk">Bir güvenlik açığını gidermezsem?</option>
+              <option value="false_positive_safety">Bir alarmı yanlış pozitif işaretlersem?</option>
+            </select>
+          </label>
+          <label data-wf-field="device">Cihaz
+            <select id="wf-device"><option value="">— cihaz seç —</option></select>
+          </label>
+          <label data-wf-field="port">Port
+            <input type="number" id="wf-port" min="1" max="65535" placeholder="örn. 5432">
+          </label>
+          <label data-wf-field="protocol">Protokol
+            <select id="wf-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
+          </label>
+          <label data-wf-field="rule">Firewall kuralı
+            <select id="wf-rule"><option value="">— kural seç —</option></select>
+          </label>
+          <label data-wf-field="rule_change">Değişiklik
+            <select id="wf-rule-change">
+              <option value="deny">"Engelle" olarak değiştir</option>
+              <option value="allow">"İzin ver" olarak değiştir</option>
+              <option value="disable">Devre dışı bırak</option>
+            </select>
+          </label>
+          <label data-wf-field="cve">CVE kimliği
+            <input type="text" id="wf-cve" placeholder="CVE-2024-12345">
+          </label>
+          <label data-wf-field="event">Olay numarası (#)
+            <input type="number" id="wf-event" min="1" placeholder="örn. 128">
+          </label>
+          <button type="submit" class="btn primary">Simülasyonu çalıştır</button>
+          <p class="sl-readonly-note">🔒 Salt okunur analiz — sistemde hiçbir şey değiştirilmez</p>
+        </form>
+      </div>
+
+      <div class="sl-panel">
+        <h3>Ağ etkisi</h3>
+        <div class="sl-graph-wrap">
+          <div class="empty" id="sl-graph-empty">Bir senaryo çalıştırın.</div>
+          <svg id="sl-graph" viewBox="0 0 560 220" hidden></svg>
+        </div>
+        <div class="sl-graph-legend" id="sl-graph-legend" hidden>
+          <span><i class="sl-dot unaffected"></i>Etkilenmiyor</span>
+          <span><i class="sl-dot indirect"></i>Dolaylı</span>
+          <span><i class="sl-dot affected"></i>Etkileniyor</span>
+          <span><i class="sl-dot target"></i>Hedef</span>
+        </div>
+      </div>
+    </div>
+
     <div id="wf-status" class="empty" role="status" hidden></div>
-    <div id="wf-result" hidden></div>
+
+    <div class="sl-results" id="sl-results" hidden>
+      <h3>Simülasyon sonuçları <span id="sl-impact-badge"></span></h3>
+      <div class="sl-result-stats">
+        <div><div class="l">Operasyonel risk</div><div class="n" id="sl-risk-score">—</div></div>
+        <div><div class="l">Etkilenen servis</div><div class="n" id="sl-affected-count">—</div></div>
+        <div><div class="l">Güvenlik kazancı</div><div class="n" id="sl-sec-benefit">—</div></div>
+      </div>
+      <p class="soc-sub" id="sl-verdict-note"></p>
+      <p class="soc-sub" id="sl-benefit-note"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Servis</th><th>Bağımlılık</th><th>Etki</th></tr></thead>
+          <tbody id="sl-impact-table"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="sl-impact-table-empty" hidden>Yapılandırılmış bağımlılık yok.</div>
+      <div class="sl-result-actions">
+        <button type="button" class="btn small" id="sl-save-btn">💾 Senaryoyu kaydet</button>
+        <button type="button" class="btn small" id="sl-compare-btn" aria-pressed="false">⇄ Karşılaştırmaya ekle</button>
+        <button type="button" class="btn primary small" id="sl-cyberguard-btn">CyberGuard ile analiz et</button>
+      </div>
+    </div>
+
+    <div class="sl-history">
+      <h3>Son simülasyonlar <small id="sl-history-count"></small></h3>
+      <div id="sl-history-list"></div>
+      <div class="empty" id="sl-history-empty" hidden>Henüz kaydedilmiş senaryo yok.</div>
+    </div>
+
+    <div class="sl-results" id="sl-compare-panel" hidden>
+      <h3>Karşılaştırma <button type="button" class="btn small" id="sl-compare-clear">Temizle</button></h3>
+      <div id="sl-compare-body"></div>
+    </div>
+
+    <details class="sl-inventory" id="sl-inventory">
+      <summary>Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django Admin'e gitmeden</summary>
+      <div class="sl-inventory-body">
+        <div class="sl-inv-section">
+          <h4>Cihazlar</h4>
+          <form class="sl-inv-add" id="sl-dev-add" autocomplete="off">
+            <input type="text" id="sl-dev-name" placeholder="ad (ör. web-sunucu-02)" required>
+            <input type="text" id="sl-dev-ip" placeholder="IP adresi" required>
+            <input type="text" id="sl-dev-role" placeholder="rol (ör. web sunucu)">
+            <select id="sl-dev-crit">
+              <option value="low">Düşük</option>
+              <option value="medium" selected>Orta</option>
+              <option value="high">Yüksek</option>
+              <option value="critical">Kritik</option>
+            </select>
+            <button type="submit" class="btn small">+ Cihaz ekle</button>
+          </form>
+          <div id="sl-dev-list"></div>
+          <div class="empty" id="sl-dev-empty" hidden>Henüz cihaz yok.</div>
+        </div>
+
+        <div class="sl-inv-section">
+          <h4>Bağımlılıklar</h4>
+          <form class="sl-inv-add" id="sl-dep-add" autocomplete="off">
+            <select id="sl-dep-source"><option value="">— kaynak cihaz —</option></select>
+            <select id="sl-dep-target"><option value="">— hedef cihaz —</option></select>
+            <input type="number" id="sl-dep-port" min="1" max="65535" placeholder="port (ops.)">
+            <select id="sl-dep-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
+            <select id="sl-dep-crit"><option value="hard">Zorunlu</option><option value="soft">Esnek</option></select>
+            <button type="submit" class="btn small">+ Bağımlılık ekle</button>
+          </form>
+          <div id="sl-dep-list"></div>
+          <div class="empty" id="sl-dep-empty" hidden>Henüz bağımlılık yok.</div>
+        </div>
+
+        <div class="sl-inv-section">
+          <h4>Firewall kuralları</h4>
+          <form class="sl-inv-add" id="sl-rule-add" autocomplete="off">
+            <input type="text" id="sl-rule-name" placeholder="ad" required>
+            <input type="text" id="sl-rule-source" placeholder="kaynak (IP/CIDR/any)" value="any">
+            <input type="text" id="sl-rule-dest" placeholder="hedef (IP/CIDR/any)" value="any">
+            <input type="number" id="sl-rule-port" min="1" max="65535" placeholder="port (ops.)">
+            <select id="sl-rule-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
+            <select id="sl-rule-action"><option value="allow">İzin ver</option><option value="deny">Engelle</option></select>
+            <input type="number" id="sl-rule-priority" min="1" placeholder="öncelik" value="100">
+            <button type="submit" class="btn small">+ Kural ekle</button>
+          </form>
+          <div id="sl-rule-list"></div>
+          <div class="empty" id="sl-rule-empty" hidden>Henüz firewall kuralı yok.</div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="card">
@@ -2184,9 +2370,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     }
   }
 
-  // ---- Senaryo Analizi (What-If): yapılandırılmış form -> core/whatif.py'deki AYNI motor ------
-  // Bu, CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarıyla aynı veriyi/
-  // mantığı kullanır (bkz. views_panel.py:whatif_view) — iki yüzey de tutarlı sonuç verir.
+  // ---- Scenario Lab (Senaryo Analizi / What-If) ------------------------------------------------
+  // Yapılandırılmış form core/whatif.py'deki AYNI motoru çağırır (bkz. views_panel.py:whatif_view)
+  // — CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarıyla aynı veriyi/mantığı
+  // kullanır, iki yüzey de tutarlı sonuç verir. Sandbox (demo) modu TAMAMEN istemci tarafında,
+  // sabit/kurgusal bir ağ üzerinde çalışır; gerçek Device/Dependency/FirewallRule'a hiç dokunmaz ve
+  // kaydedilmez — gerçek ortam istatistikleriyle KARIŞTIRILMAZ (bkz. core/models.py:ScenarioRun.is_demo).
   const WF_SCENARIO_FIELDS = {
     close_port: ['device', 'port', 'protocol'],
     isolate_host: ['device'],
@@ -2195,7 +2384,37 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     false_positive_safety: ['event'],
   };
   const WF_LEVEL_CHIP = { low: ['Düşük risk', 'ok'], medium: ['Orta risk', 'warn'], high: ['Yüksek risk', 'bad'], unknown: ['Bilinmiyor', 'muted'] };
+  const SL_NODE_STATUS_LABEL = { unaffected: 'Etkilenmiyor', indirect: 'Dolaylı', affected: 'Etkileniyor', target: 'Hedef' };
+  const SL_SVG_NS = 'http://www.w3.org/2000/svg';
   let wfTopologyLoaded = false;
+  let slLastRun = null;          // { scenario, params, result } — son çalıştırılan (kaydet/karşılaştır/CyberGuard için)
+  let slCompareItems = [];       // en fazla 2 öğe: { label, result }
+  const SL_DEMO_KEY = 'sl-demo-mode';
+  let slDemo = false;
+  try { slDemo = localStorage.getItem(SL_DEMO_KEY) === '1'; } catch {}
+
+  // ---- Sandbox (demo) verisi: sabit, gerçekçi ve birbiriyle ilişkili — gerçek veriyle KARIŞMAZ --
+  const SL_DEMO_DEVICES = [
+    { id: 'fw', name: 'FW-GATEWAY-01', ip: '10.0.0.1', criticality: 'critical', role: 'firewall/gateway' },
+    { id: 'web', name: 'WEB-SERVER-01', ip: '10.0.0.10', criticality: 'high', role: 'web sunucu' },
+    { id: 'api', name: 'API-SERVER-01', ip: '10.0.0.11', criticality: 'high', role: 'api sunucu' },
+    { id: 'mon', name: 'MONITORING-01', ip: '10.0.0.12', criticality: 'medium', role: 'izleme' },
+    { id: 'db', name: 'DB-SERVER-01', ip: '10.0.0.20', criticality: 'critical', role: 'veritabanı' },
+  ];
+  const SL_DEMO_DEPS = [  // [kaynak, hedef, port, zorunlu mu]
+    ['web', 'db', 5432, true], ['api', 'db', 5432, true], ['mon', 'db', 5432, false],
+    ['fw', 'web', 443, true], ['fw', 'api', 443, true], ['fw', 'mon', 443, false],
+  ];
+  const SL_DEMO_RULES = [
+    { id: 'r1', name: 'allow-db', source: 'any', destination: '10.0.0.20', port: 5432, protocol: 'tcp', action: 'allow', enabled: true },
+  ];
+  const SL_DEMO_STATS = { network_assets: 12, dependencies: 28, saved_scenarios: 8, high_risk_scenarios: 3 };
+  const SL_DEMO_HISTORY = [
+    { label: 'Veritabanı port kısıtlaması', t: 'Bugün 12:45', impact_level: 'high' },
+    { label: 'Web sunucu izolasyonu', t: 'Bugün 11:20', impact_level: 'high' },
+    { label: 'Dış IP kısıtlaması', t: 'Dün', impact_level: 'low' },
+  ];
+  const SL_DEMO_IMPACT_LABEL = { low: ['Düşük', 'ok'], medium: ['Orta', 'warn'], high: ['Yüksek', 'bad'], critical: ['Kritik', 'bad'] };
 
   function wfApplyScenarioFields() {
     const visible = new Set(WF_SCENARIO_FIELDS[$('wf-scenario').value] || []);
@@ -2203,6 +2422,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   async function wfLoadTopology() {
+    if (slDemo) {
+      $('wf-device').replaceChildren(
+        el('option', { attrs: { value: '' }, text: '— cihaz seç —' }),
+        ...SL_DEMO_DEVICES.map((dev) => el('option', { attrs: { value: dev.name }, text: `${dev.name} (${dev.ip})` })),
+      );
+      $('wf-rule').replaceChildren(
+        el('option', { attrs: { value: '' }, text: '— kural seç —' }),
+        ...SL_DEMO_RULES.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port}/${r2.protocol})` })),
+      );
+      return;
+    }
     if (wfTopologyLoaded) return;
     try {
       const r = await fetch(cfg.topologyUrl, { credentials: 'same-origin' });
@@ -2217,75 +2447,198 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('option', { attrs: { value: '' }, text: '— kural seç —' }),
         ...d.firewall_rules.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}${r2.enabled ? '' : ', kapalı'}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port ?? '*'}/${r2.protocol})` })),
       );
-      if (!d.devices.length) { $('wf-status').hidden = false; $('wf-status').textContent = 'Henüz hiç cihaz tanımlanmamış — admin panelinden Device ekleyin.'; }
+      $('sl-dep-source').replaceChildren(
+        el('option', { attrs: { value: '' }, text: '— kaynak cihaz —' }),
+        ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: dev.name })),
+      );
+      $('sl-dep-target').replaceChildren(
+        el('option', { attrs: { value: '' }, text: '— hedef cihaz —' }),
+        ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: dev.name })),
+      );
+      if (!d.devices.length) { $('wf-status').hidden = false; $('wf-status').textContent = 'Henüz hiç cihaz tanımlanmamış — aşağıdaki "Ağ envanteri yönetimi" bölümünden ekleyin.'; }
     } catch (err) {
       toast('Topoloji verisi yüklenemedi: ' + err.message, 'bad');
     }
   }
 
-  function wfDependencyBlock(title, items) {
-    if (!items || !items.length) return null;
-    return el('div', { cls: 'wf-dep' },
-      el('h4', { text: title }),
-      ...items.map((d) => el('div', { cls: 'note' }, el('span', {
-        text: `${d.device} (${d.ip}) — ${d.criticality === 'hard' ? 'zorunlu' : 'esnek'}` + (d.source === 'observed' ? ` · gözlemlendi ×${d.observation_count}` : ''),
-      }))),
-    );
+  // ---- Ağ etkisi grafiği (SVG) ------------------------------------------------------------------
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS(SL_SVG_NS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    return n;
   }
 
-  function wfRenderResult(result) {
-    const box = $('wf-result');
-    box.hidden = false;
-    if (result.error) { box.replaceChildren(el('div', { cls: 'empty' }, document.createTextNode(result.error))); return; }
-    const parts = [chip(WF_LEVEL_CHIP[result.verdict.level]), el('p', { text: result.verdict.note })];
+  // SVGElement'in (HTMLElement'in aksine) `hidden` IDL özelliği yoktur — `svg.hidden = true/false`
+  // atamak DOM'u değiştirmez, öznitelik sessizce sahte kalır. Bu yüzden attribute ile değiştiriyoruz.
+  function setHidden(node, isHidden) {
+    if (isHidden) node.setAttribute('hidden', ''); else node.removeAttribute('hidden');
+  }
+
+  function slRenderGraph(graph) {
+    const svg = $('sl-graph'), empty = $('sl-graph-empty'), legend = $('sl-graph-legend');
+    svg.replaceChildren();
+    if (!graph || graph.not_applicable) {
+      setHidden(svg, true); legend.hidden = true; empty.hidden = false;
+      empty.textContent = 'Bu senaryo türü topolojik bir kavram değil — ağ grafiği uygulanamaz.';
+      return;
+    }
+    if (!graph.nodes || !graph.nodes.length) {
+      setHidden(svg, true); legend.hidden = true; empty.hidden = false;
+      empty.textContent = 'Etkilenen cihaz bulunamadı.';
+      return;
+    }
+    empty.hidden = true; legend.hidden = false; setHidden(svg, false);
+    const RANK = { indirect: 0, affected: 1, target: 2 };
+    const ROW_Y = [40, 110, 185];
+    const rows = [[], [], []];
+    for (const n of graph.nodes) rows[RANK[n.status] ?? 1].push(n);
+    const pos = {};
+    rows.forEach((row, ri) => {
+      if (!row.length) return;
+      const gap = 560 / (row.length + 1);
+      row.forEach((n, i) => { pos[n.id] = { x: gap * (i + 1), y: ROW_Y[ri] }; });
+    });
+    const edgesG = svgEl('g');
+    for (const e of (graph.edges || [])) {
+      const a = pos[e.source], b = pos[e.target];
+      if (!a || !b) continue;
+      const cls = 'sl-edge' + (e.status === 'cut' ? ' cut' : e.status === 'opened' ? ' opened' : '');
+      edgesG.append(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: cls }));
+    }
+    svg.append(edgesG);
+    const nodesG = svgEl('g', { class: 'sl-node' });
+    for (const n of graph.nodes) {
+      const p = pos[n.id]; if (!p) continue;
+      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 16 });
+      circle.setAttribute('fill', `var(--${n.status === 'target' ? 'bad' : n.status === 'affected' ? 'warn' : n.status === 'indirect' ? 'info' : 'muted'})`);
+      nodesG.append(circle);
+      const label = svgEl('text', { x: p.x, y: p.y + 30, 'text-anchor': 'middle' });
+      label.textContent = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
+      nodesG.append(label);
+      const sub = svgEl('text', { x: p.x, y: p.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '9' });
+      sub.textContent = n.ip || '';
+      nodesG.append(sub);
+    }
+    svg.append(nodesG);
+  }
+
+  // ---- Simülasyon sonuçları: istatistik/tablonun doldurulması -------------------------------
+  function slImpactRows(result) {
+    const rows = [];
+    const add = (service, dependency, impact) => rows.push({ service, dependency, impact });
     if (result.scenario === 'close_port') {
-      parts.push(el('p', { cls: 'soc-sub', text: `${result.device} (${result.device_criticality}) — port ${result.port}/${result.protocol}` + (result.service_name ? ' · ' + result.service_name : '') }));
-      parts.push(wfDependencyBlock('Elle girilmiş bağımlı cihazlar', result.affected_manual));
-      parts.push(wfDependencyBlock('Gözlemlenen (doğrulanmamış) bağımlı cihazlar', result.affected_observed));
+      for (const d of (result.affected_manual || [])) add(d.device, 'Doğrudan', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
+      for (const d of (result.affected_observed || [])) add(d.device, `Dolaylı (gözlemlenen ×${d.observation_count})`, 'Orta');
     } else if (result.scenario === 'isolate_host') {
-      parts.push(el('p', { cls: 'soc-sub', text: `${result.device} (${result.device_criticality})` }));
-      parts.push(wfDependencyBlock('Buna bağımlı olanlar (elle girilmiş)', result.depends_on_this.manual));
-      parts.push(wfDependencyBlock('Buna bağımlı olanlar (gözlemlenen)', result.depends_on_this.observed));
-      parts.push(wfDependencyBlock('Bunun bağımlı olduğu cihazlar (elle girilmiş)', result.this_depends_on.manual));
-      parts.push(wfDependencyBlock('Bunun bağımlı olduğu cihazlar (gözlemlenen)', result.this_depends_on.observed));
+      for (const d of (result.depends_on_this?.manual || [])) add(d.device, 'Buna bağımlı', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
+      for (const d of (result.depends_on_this?.observed || [])) add(d.device, 'Buna bağımlı (gözlemlenen)', 'Orta');
+      for (const d of (result.this_depends_on?.manual || [])) add(d.device, 'Bunun bağımlı olduğu', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
+      for (const d of (result.this_depends_on?.observed || [])) add(d.device, 'Bunun bağımlı olduğu (gözlemlenen)', 'Orta');
     } else if (result.scenario === 'change_firewall_rule') {
-      parts.push(el('p', { cls: 'soc-sub', text: `Kural: ${result.rule.name} (şu an: ${result.rule.current_action})` }));
-      if (result.connections_cut.length) parts.push(el('div', { cls: 'wf-dep' }, el('h4', { text: 'Kesilecek bağlantılar' }), ...result.connections_cut.map((c) => el('div', { cls: 'note' }, el('span', { text: `${c.source_device} → ${c.target_device}:${c.port}/${c.protocol}` + (c.criticality === 'hard' ? ' (zorunlu)' : ' (esnek)') })))));
-      if (result.connections_opened.length) parts.push(el('div', { cls: 'wf-dep' }, el('h4', { text: 'Açılacak bağlantılar' }), ...result.connections_opened.map((c) => el('div', { cls: 'note' }, el('span', { text: `${c.source_device} → ${c.target_device}:${c.port}/${c.protocol}` })))));
-      if (result.edges_without_port_info_skipped) parts.push(el('p', { cls: 'soc-sub', text: `${result.edges_without_port_info_skipped} bağımlılık port bilgisi olmadığı için değerlendirilemedi.` }));
-    } else if (result.scenario === 'vulnerability_risk') {
-      parts.push(el('p', { cls: 'soc-sub', text: result.known_exploited ? 'CISA KEV: aktif istismar kaydı VAR' : 'CISA KEV: kayıt yok' }));
-      if (result.device) parts.push(el('p', { cls: 'soc-sub', text: `Cihaz: ${result.device} (${result.device_criticality}) · ${result.dependents_count} bağımlı cihaz` }));
-    } else if (result.scenario === 'false_positive_safety') {
-      parts.push(el('p', { cls: 'soc-sub', text: `Olay #${result.event_id} · ${result.attack_type} · risk ${result.risk_level} · kaynak ${result.source_ip}` }));
-      parts.push(el('p', { cls: 'soc-sub', text: `Aynı kaynaktan ${result.other_events_from_same_source} başka olay, ${result.confirmed_incidents_from_same_source} onaylanmış incident.` }));
-      if (result.target_device) parts.push(el('p', { cls: 'soc-sub', text: `Hedef cihaz: ${result.target_device} (${result.target_device_criticality})` }));
+      for (const c of (result.connections_cut || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, c.criticality === 'hard' ? 'Kesilecek (kritik)' : 'Kesilecek');
+      for (const c of (result.connections_opened || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, 'Açılacak (risk artışı)');
     }
-    parts.push(el('button', { cls: 'btn small', attrs: { type: 'button' }, text: 'CyberGuard’a sor' }));
-    box.replaceChildren(...parts.filter(Boolean));
-    box.querySelector('button').addEventListener('click', wfAskCyberGuard);
+    return rows;
   }
 
-  function wfScenarioQuestionText() {
-    const scenario = $('wf-scenario').value;
-    if (scenario === 'close_port') return `${$('wf-device').value} cihazında ${$('wf-port').value}/${$('wf-protocol').value} portunu kapatırsam hangi servisler etkilenir?`;
-    if (scenario === 'isolate_host') return `${$('wf-device').value} cihazını ağdan izole edersem ne olur?`;
-    if (scenario === 'firewall_rule_change') {
-      const ruleLabel = $('wf-rule').selectedOptions[0]?.textContent || $('wf-rule').value;
-      const change = $('wf-rule-change').value;
-      const changeText = change === 'disable' ? 'devre dışı bırakırsam' : change === 'deny' ? '"engelle" olarak değiştirirsem' : '"izin ver" olarak değiştirirsem';
-      return `"${ruleLabel}" (rule_id=${$('wf-rule').value}) kuralını ${changeText} hangi bağlantılar kesilir/açılır?`;
-    }
-    if (scenario === 'vulnerability_risk') return `${$('wf-cve').value} güvenlik açığını gidermezsem ne gibi riskler oluşur?` + ($('wf-device').value ? ` (cihaz: ${$('wf-device').value})` : '');
-    if (scenario === 'false_positive_safety') return `#${$('wf-event').value} numaralı olayı yanlış pozitif olarak işaretlemek güvenli mi?`;
-    return '';
+  function slRiskClass(score) {
+    if (score == null) return '';
+    if (score >= 67) return 'bad';
+    if (score >= 34) return 'warn';
+    return 'ok';
   }
 
-  function wfAskCyberGuard() {
-    const text = wfScenarioQuestionText();
-    if (!text) return;
-    cgPanelSetOpen(true);
-    cgFillPrompt(text);
+  function slBenefitLabel(level) {
+    return { high: ['Yüksek', 'ok'], medium: ['Orta', 'warn'], low: ['Düşük', 'warn'], none: ['Yok', 'muted'], unknown: ['Bilinmiyor', 'muted'] }[level] || ['—', 'muted'];
+  }
+
+  function slRenderResult(scenario, params, result) {
+    $('wf-status').hidden = true;
+    if (result.error) { toast(result.error, 'bad'); $('sl-results').hidden = true; return; }
+    slLastRun = { scenario, params, result };
+    $('sl-results').hidden = false;
+    $('sl-impact-badge').replaceChildren(chip(WF_LEVEL_CHIP[result.verdict.level]));
+    const score = result.operational_risk_score;
+    $('sl-risk-score').textContent = score == null ? 'Bilinmiyor' : String(score);
+    $('sl-risk-score').className = 'n ' + slRiskClass(score);
+    const rows = slImpactRows(result);
+    $('sl-affected-count').textContent = rows.length ? String(rows.length) : (result.dependents_count ?? 0);
+    const [benefitText, benefitTone] = slBenefitLabel(result.security_benefit?.level);
+    $('sl-sec-benefit').textContent = benefitText;
+    $('sl-sec-benefit').className = 'n ' + (benefitTone === 'bad' ? 'bad' : benefitTone === 'warn' ? 'warn' : benefitTone === 'ok' ? 'ok' : '');
+    $('sl-verdict-note').textContent = result.verdict.note || '';
+    $('sl-benefit-note').textContent = result.security_benefit?.note || '';
+    const tbody = $('sl-impact-table');
+    tbody.replaceChildren(...rows.map((r) => el('tr', {},
+      el('td', { text: r.service }), el('td', { text: r.dependency }), el('td', { text: r.impact }),
+    )));
+    $('sl-impact-table-empty').hidden = !!rows.length;
+    tbody.closest('.table-wrap').hidden = !rows.length;
+    slRenderGraph(result.graph);
+    const demoNow = slDemo;
+    $('sl-save-btn').disabled = demoNow;
+    $('sl-save-btn').title = demoNow ? 'Sandbox modunda sonuçlar kaydedilmez' : '';
+    $('sl-cyberguard-btn').disabled = demoNow;
+    $('sl-cyberguard-btn').title = demoNow ? 'Sandbox modunda CyberGuard analizi devre dışı' : '';
+    $('sl-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function slScenarioLabel(scenario, params) {
+    if (scenario === 'close_port') return `${params.device} · ${params.port}/${params.protocol} portunu kapatma`;
+    if (scenario === 'isolate_host') return `${params.device} izolasyonu`;
+    if (scenario === 'firewall_rule_change') return `Firewall kuralı #${params.rule_id} değişikliği`;
+    if (scenario === 'vulnerability_risk') return `${params.cve_id} riski`;
+    if (scenario === 'false_positive_safety') return `Olay #${params.event_id} yanlış pozitif kontrolü`;
+    return scenario;
+  }
+
+  // ---- Sandbox modunda yerel (sunucuya hiç gitmeyen) hesap — yalnızca close_port/isolate_host --
+  function slDemoCompute(scenario, payload) {
+    const byName = Object.fromEntries(SL_DEMO_DEVICES.map((d) => [d.name, d]));
+    const device = byName[payload.device];
+    if (!device) return { error: `cihaz bulunamadı: ${payload.device}` };
+    const deps = SL_DEMO_DEPS.map(([s, t, port, hard]) => ({ source: byName[SL_DEMO_DEVICES.find((d) => d.id === s).name] ? s : s, target: t, port, hard }));
+    if (scenario === 'close_port') {
+      const incoming = SL_DEMO_DEPS.filter(([s, t, port]) => SL_DEMO_DEVICES.find((d) => d.id === t).name === device.name && port === Number(payload.port));
+      const nodes = [{ id: device.id, name: device.name, ip: device.ip, status: 'target', criticality: device.criticality }];
+      const edges = [];
+      for (const [s, t] of incoming) {
+        const sd = SL_DEMO_DEVICES.find((d) => d.id === s);
+        nodes.push({ id: sd.id, name: sd.name, ip: sd.ip, status: 'affected', criticality: sd.criticality });
+        edges.push({ source: sd.id, target: device.id });
+      }
+      const level = incoming.length ? 'high' : 'low';
+      return {
+        scenario: 'close_port', device: device.name, device_criticality: device.criticality,
+        port: Number(payload.port), protocol: payload.protocol,
+        affected_manual: incoming.map(([s]) => { const sd = SL_DEMO_DEVICES.find((d) => d.id === s); return { device: sd.name, ip: sd.ip, criticality: 'hard' }; }),
+        affected_observed: [],
+        verdict: { level, note: incoming.length ? `${incoming.length} servis bu portu kullanıyor — kapatmak servis kesintisine yol açar.` : 'Bu portu kullanan bilinen bir servis yok.' },
+        operational_risk_score: incoming.length ? 80 : 15,
+        security_benefit: { level: 'medium', note: '(sandbox) basitleştirilmiş tahmin.' },
+        graph: { nodes, edges },
+      };
+    }
+    if (scenario === 'isolate_host') {
+      const incoming = SL_DEMO_DEPS.filter(([, t]) => SL_DEMO_DEVICES.find((d) => d.id === t).name === device.name);
+      const outgoing = SL_DEMO_DEPS.filter(([s]) => SL_DEMO_DEVICES.find((d) => d.id === s).name === device.name);
+      const nodes = [{ id: device.id, name: device.name, ip: device.ip, status: 'target', criticality: device.criticality }];
+      const edges = [];
+      const mk = (id) => { const sd = SL_DEMO_DEVICES.find((d) => d.id === id); return { device: sd.name, ip: sd.ip, criticality: 'hard' }; };
+      for (const [s] of incoming) { nodes.push({ id: s, name: mk(s).device, ip: mk(s).ip, status: 'affected', criticality: 'high' }); edges.push({ source: s, target: device.id }); }
+      for (const [, t] of outgoing) { nodes.push({ id: t, name: mk(t).device, ip: mk(t).ip, status: 'affected', criticality: 'high' }); edges.push({ source: device.id, target: t }); }
+      const total = incoming.length + outgoing.length;
+      return {
+        scenario: 'isolate_host', device: device.name, device_criticality: device.criticality,
+        depends_on_this: { manual: incoming.map(([s]) => mk(s)), observed: [] },
+        this_depends_on: { manual: outgoing.map(([, t]) => mk(t)), observed: [] },
+        verdict: { level: total ? 'high' : 'low', note: total ? `${total} bağımlılık kesilecek.` : 'Bilinen bağımlılığı yok.' },
+        operational_risk_score: total ? 85 : 10,
+        security_benefit: { level: 'high', note: '(sandbox) basitleştirilmiş tahmin.' },
+        graph: { nodes, edges },
+      };
+    }
+    return { error: 'Bu senaryo türü sandbox modunda henüz desteklenmiyor — gerçek moda geçin.' };
   }
 
   async function wfRunScenario(evt) {
@@ -2306,8 +2659,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     } else if (scenario === 'false_positive_safety') {
       payload.event_id = Number($('wf-event').value);
     }
+    if (slDemo) {
+      const d = slDemoCompute(scenario, payload);
+      if (d.error) { toast(d.error, 'bad'); return; }
+      slRenderResult(scenario, payload, d);
+      return;
+    }
     $('wf-status').hidden = false; $('wf-status').textContent = 'Hesaplanıyor…';
-    $('wf-result').hidden = true;
+    $('sl-results').hidden = true;
     try {
       const r = await fetch(cfg.whatifUrl, {
         method: 'POST', credentials: 'same-origin',
@@ -2315,18 +2674,304 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         body: JSON.stringify(payload),
       });
       const d = await r.json();
-      $('wf-status').hidden = true;
-      wfRenderResult(d);
+      slRenderResult(scenario, payload, d);
     } catch (err) {
       $('wf-status').hidden = true;
       toast('Senaryo çalıştırılamadı: ' + err.message, 'bad');
     }
   }
 
+  // ---- Kaydet / Karşılaştır / CyberGuard ile analiz et ------------------------------------------
+  async function slSaveScenario() {
+    if (!slLastRun || slDemo) return;
+    try {
+      const r = await fetch(cfg.whatifSaveUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        body: JSON.stringify({ ...slLastRun.params, label: slScenarioLabel(slLastRun.scenario, slLastRun.params) }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      toast('Senaryo kaydedildi.', 'ok');
+      slLoadStats(); slLoadHistory();
+    } catch (err) {
+      toast('Kaydedilemedi: ' + err.message, 'bad');
+    }
+  }
+
+  function slAddCurrentToCompare() {
+    if (!slLastRun || slDemo) return;
+    slAddToCompare({ label: slScenarioLabel(slLastRun.scenario, slLastRun.params), result: slLastRun.result });
+  }
+
+  function slAddToCompare(item) {
+    slCompareItems = [...slCompareItems.filter((it) => it.label !== item.label), item].slice(-2);
+    slRenderCompare();
+  }
+
+  function slRenderCompare() {
+    const panel = $('sl-compare-panel');
+    if (!slCompareItems.length) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const cols = slCompareItems.map((it) => el('div', { cls: 'sl-panel' },
+      el('h3', { text: it.label }),
+      el('div', { cls: 'sl-result-stats' },
+        el('div', {}, el('div', { cls: 'l', text: 'Etki düzeyi' }), chip(WF_LEVEL_CHIP[it.result.verdict.level])),
+        el('div', {}, el('div', { cls: 'l', text: 'Operasyonel risk' }), el('div', { cls: 'n ' + slRiskClass(it.result.operational_risk_score), text: it.result.operational_risk_score ?? 'Bilinmiyor' })),
+        el('div', {}, el('div', { cls: 'l', text: 'Güvenlik kazancı' }), el('div', { cls: 'n', text: slBenefitLabel(it.result.security_benefit?.level)[0] })),
+      ),
+    ));
+    $('sl-compare-body').replaceChildren(el('div', { cls: 'sl-grid', attrs: { style: `grid-template-columns: repeat(${cols.length}, 1fr)` } }, ...cols));
+  }
+
+  function slCyberGuardAnalyze() {
+    if (!slLastRun || slDemo) return;
+    const { scenario, params, result } = slLastRun;
+    // Sonuç ZATEN hesaplandı — CyberGuard'a yeniden sorulmaz, sadece YORUMLATILIR (bkz. çalışma notu).
+    const summary = JSON.stringify({ scenario, params, result }, null, 0);
+    const text = `Aşağıda Scenario Lab'de zaten hesaplanmış bir What-If simülasyon sonucu var (yeniden hesaplama YAPMA, sadece bu sonucu yorumla ve önerilerde bulun):\n\n${summary}`;
+    cgPanelSetOpen(true);
+    copilotSend(text);
+  }
+
+  // ---- İstatistikler --------------------------------------------------------------------------
+  async function slLoadStats() {
+    if (slDemo) {
+      $('sl-stat-assets').textContent = SL_DEMO_STATS.network_assets;
+      $('sl-stat-deps').textContent = SL_DEMO_STATS.dependencies;
+      $('sl-stat-saved').textContent = SL_DEMO_STATS.saved_scenarios;
+      $('sl-stat-highrisk').textContent = SL_DEMO_STATS.high_risk_scenarios;
+      $('sl-stat-highrisk-kpi').classList.toggle('attn', SL_DEMO_STATS.high_risk_scenarios > 0);
+      return;
+    }
+    try {
+      const r = await fetch(cfg.whatifStatsUrl, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      $('sl-stat-assets').textContent = d.network_assets;
+      $('sl-stat-deps').textContent = d.dependencies;
+      $('sl-stat-saved').textContent = d.saved_scenarios;
+      $('sl-stat-highrisk').textContent = d.high_risk_scenarios;
+      $('sl-stat-highrisk-kpi').classList.toggle('attn', d.high_risk_scenarios > 0);
+    } catch (err) {
+      toast('İstatistikler yüklenemedi: ' + err.message, 'bad');
+    }
+  }
+
+  // ---- Son simülasyonlar (geçmiş) -------------------------------------------------------------
+  function slHistoryRow(run, { demo } = {}) {
+    const [label, tone] = WF_LEVEL_CHIP[run.impact_level] || WF_LEVEL_CHIP.unknown;
+    const row = el('div', { cls: 'sl-history-row' },
+      el('div', { cls: 'g', text: run.label }),
+      el('div', { cls: 't', text: demo ? run.t : fmtTime(run.created_at) }),
+      chip([label, tone]),
+      el('div', {}),
+    );
+    const btns = row.lastChild;
+    if (!demo) {
+      const openBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: 'Aç' });
+      openBtn.addEventListener('click', async () => {
+        const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { credentials: 'same-origin' });
+        const d = await r.json();
+        if (!r.ok) { toast(d.error || 'Açılamadı', 'bad'); return; }
+        slRenderResult(d.result.scenario, d.params, d.result);
+      });
+      const cmpBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '⇄' });
+      cmpBtn.addEventListener('click', async () => {
+        const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { credentials: 'same-origin' });
+        const d = await r.json();
+        if (!r.ok) { toast(d.error || 'Eklenemedi', 'bad'); return; }
+        slAddToCompare({ label: d.label || run.label, result: d.result });
+      });
+      const delBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Bu kaydı silmek istiyor musunuz?')) return;
+        const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
+        if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+        slLoadHistory(); slLoadStats();
+      });
+      btns.append(openBtn, cmpBtn, delBtn);
+    }
+    return row;
+  }
+
+  async function slLoadHistory() {
+    if (slDemo) {
+      $('sl-history-count').textContent = `(${SL_DEMO_HISTORY.length})`;
+      $('sl-history-list').replaceChildren(...SL_DEMO_HISTORY.map((r) => slHistoryRow(r, { demo: true })));
+      $('sl-history-empty').hidden = true;
+      return;
+    }
+    try {
+      const r = await fetch(`${cfg.whatifHistoryUrl}?limit=20`, { credentials: 'same-origin' });
+      const d = await r.json();
+      $('sl-history-count').textContent = `(${d.results.length})`;
+      $('sl-history-list').replaceChildren(...d.results.map((run) => slHistoryRow(run)));
+      $('sl-history-empty').hidden = !!d.results.length;
+    } catch (err) {
+      toast('Geçmiş yüklenemedi: ' + err.message, 'bad');
+    }
+  }
+
+  // ---- Ağ envanteri yönetimi (cihaz/bağımlılık/firewall kuralı) — admin'e gitmeden -------------
+  function slInvDeviceRow(d) {
+    const row = el('div', { cls: 'sl-inv-row' },
+      el('span', { cls: 'g', text: `${d.name} (${d.ip_address}) — ${d.role || 'rol yok'}` }),
+      chip(SL_DEMO_IMPACT_LABEL[d.criticality] || ['—', 'muted']),
+    );
+    const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
+    del.addEventListener('click', async () => {
+      if (!confirm(`"${d.name}" cihazını silmek bağımlılıklarını ve servislerini de siler. Emin misiniz?`)) return;
+      const r = await fetch(`${cfg.devicesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
+      if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+      slLoadInventory();
+    });
+    row.append(del);
+    return row;
+  }
+
+  function slInvDependencyRow(d) {
+    const row = el('div', { cls: 'sl-inv-row' },
+      el('span', { cls: 'g', text: `${d.source_device} → ${d.target_device}` + (d.target_port ? `:${d.target_port}/${d.protocol}` : '') + (d.source === 'observed' ? ' (gözlemlenen)' : '') }),
+      chip(d.criticality === 'hard' ? ['Zorunlu', 'bad'] : ['Esnek', 'muted']),
+    );
+    const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
+    del.addEventListener('click', async () => {
+      if (!confirm('Bu bağımlılığı silmek istiyor musunuz?')) return;
+      const r = await fetch(`${cfg.dependenciesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
+      if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+      slLoadInventory();
+    });
+    row.append(del);
+    return row;
+  }
+
+  function slInvRuleRow(r) {
+    const row = el('div', { cls: 'sl-inv-row' },
+      el('span', { cls: 'g', text: `[${r.priority}] ${r.name}: ${r.source} → ${r.destination}:${r.port ?? '*'}/${r.protocol}` }),
+      chip(r.action === 'allow' ? ['İzin ver', 'ok'] : ['Engelle', 'bad']),
+      chip(r.enabled ? ['Açık', 'ok'] : ['Kapalı', 'muted']),
+    );
+    const toggle = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: r.enabled ? 'Devre dışı bırak' : 'Etkinleştir' });
+    toggle.addEventListener('click', async () => {
+      const resp = await fetch(`${cfg.firewallRulesUrl}${r.id}/`, {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        body: JSON.stringify({ enabled: !r.enabled }),
+      });
+      if (!resp.ok) { toast('Güncellenemedi', 'bad'); return; }
+      slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology();
+    });
+    const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
+    del.addEventListener('click', async () => {
+      if (!confirm(`"${r.name}" kuralını silmek istiyor musunuz?`)) return;
+      const resp = await fetch(`${cfg.firewallRulesUrl}${r.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
+      if (!resp.ok) { toast('Silinemedi', 'bad'); return; }
+      slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology();
+    });
+    row.append(toggle, del);
+    return row;
+  }
+
+  async function slLoadInventory() {
+    if (slDemo) return;
+    try {
+      const [devR, depR, ruleR] = await Promise.all([
+        fetch(cfg.devicesUrl, { credentials: 'same-origin' }),
+        fetch(cfg.dependenciesUrl, { credentials: 'same-origin' }),
+        fetch(cfg.firewallRulesUrl, { credentials: 'same-origin' }),
+      ]);
+      const [devD, depD, ruleD] = await Promise.all([devR.json(), depR.json(), ruleR.json()]);
+      $('sl-dev-list').replaceChildren(...devD.results.map(slInvDeviceRow));
+      $('sl-dev-empty').hidden = !!devD.results.length;
+      $('sl-dep-list').replaceChildren(...depD.results.map(slInvDependencyRow));
+      $('sl-dep-empty').hidden = !!depD.results.length;
+      $('sl-rule-list').replaceChildren(...ruleD.results.map(slInvRuleRow));
+      $('sl-rule-empty').hidden = !!ruleD.results.length;
+    } catch (err) {
+      toast('Envanter yüklenemedi: ' + err.message, 'bad');
+    }
+  }
+
+  async function slSubmitInvForm(url, payload, onDone) {
+    try {
+      const r = await fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok) { toast(d.error || 'Eklenemedi', 'bad'); return; }
+      onDone();
+    } catch (err) {
+      toast('Eklenemedi: ' + err.message, 'bad');
+    }
+  }
+
+  function slInitInventoryForms() {
+    $('sl-dev-add').addEventListener('submit', (e) => {
+      e.preventDefault();
+      slSubmitInvForm(cfg.devicesUrl, {
+        name: $('sl-dev-name').value.trim(), ip_address: $('sl-dev-ip').value.trim(),
+        role: $('sl-dev-role').value.trim(), criticality: $('sl-dev-crit').value,
+      }, () => { $('sl-dev-add').reset(); slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); slLoadStats(); });
+    });
+    $('sl-dep-add').addEventListener('submit', (e) => {
+      e.preventDefault();
+      slSubmitInvForm(cfg.dependenciesUrl, {
+        source_device: $('sl-dep-source').value, target_device: $('sl-dep-target').value,
+        target_port: $('sl-dep-port').value || null, protocol: $('sl-dep-protocol').value, criticality: $('sl-dep-crit').value,
+      }, () => { $('sl-dep-add').reset(); slLoadInventory(); slLoadStats(); });
+    });
+    $('sl-rule-add').addEventListener('submit', (e) => {
+      e.preventDefault();
+      slSubmitInvForm(cfg.firewallRulesUrl, {
+        name: $('sl-rule-name').value.trim(), source: $('sl-rule-source').value.trim() || 'any',
+        destination: $('sl-rule-dest').value.trim() || 'any', port: $('sl-rule-port').value || null,
+        protocol: $('sl-rule-protocol').value, action: $('sl-rule-action').value, priority: $('sl-rule-priority').value || 100,
+      }, () => { $('sl-rule-add').reset(); slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); });
+    });
+  }
+
+  // ---- Sandbox aç/kapat + sekme etkinleştirildiğinde ilk yükleme -------------------------------
+  function slApplyDemoUi() {
+    $('sl-demo-toggle').textContent = slDemo ? 'Sandbox açık' : 'Sandbox';
+    $('sl-demo-toggle').setAttribute('aria-pressed', String(slDemo));
+    $('sl-demo-toggle').classList.toggle('active', slDemo);
+    $('sl-demo-note').hidden = !slDemo;
+    $('sl-inventory').style.opacity = slDemo ? '.5' : '';
+    $('sl-inventory').style.pointerEvents = slDemo ? 'none' : '';
+    $('sl-results').hidden = true;
+    $('sl-compare-panel').hidden = true;
+    slCompareItems = []; slLastRun = null;
+    wfApplyScenarioFields();
+    wfLoadTopology();
+    slLoadStats();
+    slLoadHistory();
+  }
+
+  function slActivate() {
+    wfLoadTopology();
+    slLoadStats();
+    slLoadHistory();
+    if (!slDemo) slLoadInventory();
+  }
+
   function initWhatIf() {
     $('wf-scenario').addEventListener('change', wfApplyScenarioFields);
     $('wf-form').addEventListener('submit', wfRunScenario);
+    $('sl-save-btn').addEventListener('click', slSaveScenario);
+    $('sl-compare-btn').addEventListener('click', slAddCurrentToCompare);
+    $('sl-cyberguard-btn').addEventListener('click', slCyberGuardAnalyze);
+    $('sl-compare-clear').addEventListener('click', () => { slCompareItems = []; slRenderCompare(); });
+    $('sl-demo-toggle').addEventListener('click', () => {
+      slDemo = !slDemo;
+      try { localStorage.setItem(SL_DEMO_KEY, slDemo ? '1' : '0'); } catch {}
+      slApplyDemoUi();
+    });
+    slInitInventoryForms();
     wfApplyScenarioFields();
+    slApplyDemoUi();
   }
 
   function initCopilot() {
@@ -2650,7 +3295,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     for (const b of document.querySelectorAll('[data-soc-tab]')) b.setAttribute('aria-selected',String(b.dataset.socTab===tab));
     $('soc-title').textContent=socTitles[tab][0]; $('soc-subtitle').textContent=socTitles[tab][1];
     if (tab === 'ml' || tab === 'all') loadMl();
-    if (tab === 'scenario' || tab === 'all') wfLoadTopology();
+    if (tab === 'scenario' || tab === 'all') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
   }
   function socRefresh() {

@@ -5,8 +5,17 @@ ve hiçbiri bir LLM çağırmaz — CyberGuard (core/copilot.py) bu modülün Ç
 olarak alır ve YALNIZCA burada hesaplanan gerçek verileri yorumlar; kendi tahminini üretmez.
 
 Her fonksiyon bir dict döner: bulunamayan/ geçersiz girdi için {"error": "..."}; aksi halde
-senaryoya özgü alanlar + ortak bir "verdict" alanı ({"level": "low"|"medium"|"high"|"unknown",
-"note": "..."}) — bu, LLM olmadan da (ör. Senaryo Analizi panelinde) doğrudan gösterilebilir.
+senaryoya özgü alanlar + ortak üç alan — bu üçü, LLM olmadan da (ör. Senaryo Analizi panelinde)
+doğrudan gösterilebilir ve CyberGuard'a da aynen bu haliyle aktarılır (CyberGuard yeniden
+hesaplamaz, yalnızca yorumlar):
+
+- "verdict": {"level": "low"|"medium"|"high"|"unknown", "note": "..."}
+- "operational_risk_score": 0-100 tam sayı, _risk_score_from_level() ile verdict.level'den ve
+  gerçekten sayılmış zorunlu/etkilenen cihaz sayısından türetilir (bkz. fonksiyon docstring'i).
+  Veri yetersizse (level="unknown") None — ASLA uydurulmuş bir sayı değil.
+- "security_benefit": {"level": "low"|"medium"|"high"|"none"|"unknown", "note": "..."} — bu eylemi
+  YAPMANIN güvenlik kazancı; yalnızca gerçekten sorgulanabilen veriden (ör. mevcut firewall
+  kurallarının bu port/cihazı ne kadar geniş açtığı) hesaplanır, bilinmiyorsa "unknown" döner.
 """
 
 import ipaddress
@@ -60,6 +69,126 @@ def _matches_endpoint(pattern, ip):
         return ip == str(ipaddress.ip_address(pattern))
     except ValueError:
         return pattern == ip  # tanınmayan biçim: olduğu gibi karşılaştır
+
+
+def _risk_score_from_level(level, *, hard_count=0, affected_count=0):
+    """verdict.level'i 0-100'lük bir banda oturtur (low->15, medium->50, high->80), sonra gerçekten
+    sayılmış zorunlu (hard_count) ya da toplam etkilenen (affected_count) sayısına göre küçük bir
+    ekleme yapar — band dışına taşmaz, yalnızca bandın neresinde olduğunu netleştirir. level
+    "unknown" ise (veri yetersiz) None döner: hesaplanamayan bir şeye sayı uydurulmaz."""
+    if level == "unknown":
+        return None
+    base = {"low": 15, "medium": 50, "high": 80}[level]
+    bonus = min(15, hard_count * 5) if hard_count else min(10, affected_count * 2)
+    return min(100, base + bonus)
+
+
+def _port_exposure(device, port, protocol):
+    """Bu cihaz+port+protokole, ETKİN bir firewall kuralı HERHANGİ bir kaynaktan ("any" ya da
+    geniş bir CIDR değil, tam olarak "any") izin veriyor mu diye bakar (effective_action_for_flow
+    ile aynı öncelik/eşleşme mantığı, ama tek kaynak yerine kuralların kendi `source` alanına
+    bakar). "broad": en az bir ETKİN ALLOW kuralı source="any"; "narrow": yalnızca belirli
+    IP/CIDR'den izin veren ALLOW kuralı var; "none": hiç eşleşen ALLOW kuralı yok (varsayılan DENY
+    altında zaten kapalı)."""
+    protocol = (protocol or "tcp").lower()
+    rules = FirewallRule.objects.filter(enabled=True, protocol=protocol, action=FirewallRule.Action.ALLOW)
+    broad = narrow = False
+    for rule in rules:
+        if rule.port is not None and port is not None and rule.port != port:
+            continue
+        if not _matches_endpoint(rule.destination, device.ip_address):
+            continue
+        if (rule.source or "any").strip().lower() == "any":
+            broad = True
+        else:
+            narrow = True
+    if broad:
+        return "broad"
+    if narrow:
+        return "narrow"
+    return "none"
+
+
+_NODE_STATUS_RANK = {"unaffected": 0, "indirect": 1, "affected": 2, "target": 3}
+
+# vulnerability_risk/false_positive_safety: topolojik bir bağımlılık grafiği kavramı burada
+# anlamsız (bir CVE'nin ya da bir olayın "ağ komşuları" yok) — uydurma bir grafik yerine panelin
+# açıkça "bu senaryoda grafik yok" gösterebilmesi için sabit bir yer tutucu.
+NO_GRAPH = {"nodes": [], "edges": [], "not_applicable": True}
+
+
+def _graph_node(device, status):
+    return {"id": device.pk, "name": device.name, "ip": device.ip_address, "status": status, "criticality": device.criticality}
+
+
+def _graph_edge(source_device, target_device, *, criticality=None, dep_source=None, port=None, protocol=None, status=None):
+    edge = {"source": source_device.pk, "target": target_device.pk}
+    if criticality is not None:
+        edge["criticality"] = criticality
+    if dep_source is not None:
+        edge["dependency_source"] = dep_source
+    if port is not None:
+        edge["port"] = port
+    if protocol is not None:
+        edge["protocol"] = protocol
+    if status is not None:
+        edge["status"] = status
+    return edge
+
+
+def _add_node(nodes, device, status):
+    """Bir düğümü ekler; zaten varsa yalnızca durumunu DAHA CİDDİ olana yükseltir, asla düşürmez
+    (bir cihaz birden çok bağımlılıkla göründüğünde en kötü durumunu göstermek için)."""
+    existing = nodes.get(device.pk)
+    if existing is None or _NODE_STATUS_RANK[status] > _NODE_STATUS_RANK[existing["status"]]:
+        nodes[device.pk] = _graph_node(device, status)
+
+
+def _close_port_graph(device, deps):
+    """Kapatılan port + target cihaz altta, ona bağımlı cihazlar üstte — zorunlu bağımlılıklar
+    'affected' (kırmızıya yakın), esnek/gözlemlenen 'indirect' (daha soluk) olarak işaretlenir."""
+    nodes = {device.pk: _graph_node(device, "target")}
+    edges = []
+    for dep in deps:
+        status = "affected" if dep.criticality == Dependency.Criticality.HARD else "indirect"
+        _add_node(nodes, dep.source_device, status)
+        edges.append(_graph_edge(
+            dep.source_device, device, criticality=dep.criticality, dep_source=dep.source,
+            port=dep.target_port, protocol=dep.protocol,
+        ))
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def _isolate_host_graph(device, incoming, outgoing):
+    nodes = {device.pk: _graph_node(device, "target")}
+    edges = []
+    for dep in incoming:
+        status = "affected" if dep.criticality == Dependency.Criticality.HARD else "indirect"
+        _add_node(nodes, dep.source_device, status)
+        edges.append(_graph_edge(dep.source_device, device, criticality=dep.criticality, dep_source=dep.source, port=dep.target_port, protocol=dep.protocol))
+    for dep in outgoing:
+        status = "affected" if dep.criticality == Dependency.Criticality.HARD else "indirect"
+        _add_node(nodes, dep.target_device, status)
+        edges.append(_graph_edge(device, dep.target_device, criticality=dep.criticality, dep_source=dep.source, port=dep.target_port, protocol=dep.protocol))
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def _firewall_rule_graph(cut_deps, opened_deps):
+    """connections_cut/connections_opened'ın hesaplanmasında kullanılan GERÇEK Dependency
+    nesnelerinden kurulur (string isimlerden değil) — birden fazla farklı cihaz çifti etkilenmiş
+    olabileceğinden (kural bir IP/CIDR'e göre eşleşir, tek bir cihaza değil), tek bir 'target'
+    yerine her kesilen/açılan kenar kendi durumuyla ('cut'/'opened') işaretlenir."""
+    nodes = {}
+    edges = []
+    for dep, status in [(d, "cut") for d in cut_deps] + [(d, "opened") for d in opened_deps]:
+        node_status = "affected" if status == "cut" and dep.criticality == Dependency.Criticality.HARD else "indirect"
+        _add_node(nodes, dep.source_device, node_status)
+        _add_node(nodes, dep.target_device, node_status)
+        edges.append(_graph_edge(
+            dep.source_device, dep.target_device, criticality=dep.criticality, dep_source=dep.source,
+            port=dep.target_port, protocol=dep.protocol, status=status,
+        ))
+    return {"nodes": list(nodes.values()), "edges": edges}
 
 
 def effective_action_for_flow(source_ip, destination_ip, port, protocol="tcp", rules=None):
@@ -117,6 +246,14 @@ def close_port(device_identifier, port, protocol="tcp"):
     else:
         verdict = {"level": "low", "note": "Bilinen hiçbir cihaz bu porta bağımlı görünmüyor."}
 
+    exposure = _port_exposure(device, port, protocol)
+    if exposure == "broad":
+        benefit = {"level": "high", "note": "Bu port şu an HERHANGİ bir kaynaktan erişime açık (source=any izin veren etkin bir kural var) — kapatmak saldırı yüzeyini belirgin azaltır."}
+    elif exposure == "narrow":
+        benefit = {"level": "medium", "note": "Bu port yalnızca belirli IP/CIDR'lerden erişime açık — kapatmak sınırlı ama gerçek bir kazanç sağlar."}
+    else:
+        benefit = {"level": "low", "note": "Hiçbir etkin kural bu porta izin vermiyor (varsayılan DENY) — kapatmanın ek güvenlik kazancı sınırlı olabilir, zaten dışarıdan erişilemiyor olabilir."}
+
     return {
         "scenario": "close_port",
         "device": device.name,
@@ -129,6 +266,9 @@ def close_port(device_identifier, port, protocol="tcp"):
         "affected_count": len(manual) + len(observed),
         "hard_dependents_count": hard_count,
         "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=hard_count, affected_count=len(manual) + len(observed)),
+        "security_benefit": benefit,
+        "graph": _close_port_graph(device, deps),
     }
 
 
@@ -154,6 +294,16 @@ def isolate_host(device_identifier):
     else:
         verdict = {"level": "low", "note": "Bilinen hiçbir bağımlılık yok."}
 
+    services = list(device.services.all())
+    exposed_services = [s for s in services if _port_exposure(device, s.port, s.protocol) == "broad"]
+    if exposed_services:
+        names = ", ".join(s.name or f"{s.port}/{s.protocol}" for s in exposed_services[:5])
+        benefit = {"level": "high", "note": f"Bu cihazda HERHANGİ bir kaynaktan erişilebilen {len(exposed_services)} servis var ({names}) — izolasyon bunların tamamını kapatır."}
+    elif services:
+        benefit = {"level": "medium", "note": f"{len(services)} bilinen servisi var ama hiçbiri geniş (source=any) bir kuralla dışarıya açık görünmüyor — izolasyonun ek kazancı sınırlı olabilir."}
+    else:
+        benefit = {"level": "unknown", "note": "Bu cihazda kayıtlı servis yok — maruziyeti değerlendirecek veri yetersiz."}
+
     return {
         "scenario": "isolate_host",
         "device": device.name,
@@ -169,6 +319,9 @@ def isolate_host(device_identifier):
         "hard_dependents_count": hard_incoming,
         "hard_dependencies_count": hard_outgoing,
         "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=hard_incoming + hard_outgoing, affected_count=len(incoming) + len(outgoing)),
+        "security_benefit": benefit,
+        "graph": _isolate_host_graph(device, incoming, outgoing),
     }
 
 
@@ -208,6 +361,7 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
     skipped_without_port = Dependency.objects.filter(target_port__isnull=True).count()
 
     newly_cut, newly_opened = [], []
+    cut_deps, opened_deps = [], []
     for dep in deps_with_port:
         src_ip, dst_ip = dep.source_device.ip_address, dep.target_device.ip_address
         before, _ = effective_action_for_flow(src_ip, dst_ip, dep.target_port, dep.protocol, rules=current_rules)
@@ -221,7 +375,12 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
             "protocol": dep.protocol,
             "criticality": dep.criticality,
         }
-        (newly_cut if after == FirewallRule.Action.DENY else newly_opened).append(entry)
+        if after == FirewallRule.Action.DENY:
+            newly_cut.append(entry)
+            cut_deps.append(dep)
+        else:
+            newly_opened.append(entry)
+            opened_deps.append(dep)
 
     hard_cut = sum(1 for e in newly_cut if e["criticality"] == Dependency.Criticality.HARD)
     if hard_cut:
@@ -231,6 +390,17 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
     else:
         verdict = {"level": "low", "note": "Bilinen hiçbir bağlantı kesilmeyecek."}
 
+    tightening = disable or requested_change.get("new_action") == FirewallRule.Action.DENY
+    was_broad = (rule.source or "any").strip().lower() == "any"
+    if not tightening:
+        benefit = {"level": "none", "note": "Bu bir kısıtlamayı GEVŞETME — güvenlik kazancı yok, tam tersine saldırı yüzeyini artırabilir."}
+    elif was_broad and newly_cut:
+        benefit = {"level": "high", "note": f"Kural HERHANGİ bir kaynaktan (source=any) izin veriyordu ve bu değişiklik {len(newly_cut)} bağlantıyı gerçekten kesiyor — belirgin kazanç."}
+    elif newly_cut:
+        benefit = {"level": "medium", "note": f"Dar kapsamlı bir kuraldı ama yine de {len(newly_cut)} bağlantıyı kesiyor — gerçek, sınırlı bir kazanç."}
+    else:
+        benefit = {"level": "low", "note": "Kısıtlayıcı yönde bir değişiklik ama bilinen hiçbir bağlantıyı etkilemiyor (başka bir kural zaten aynı sonucu veriyor olabilir)."}
+
     return {
         "scenario": "change_firewall_rule",
         "rule": {"id": rule.pk, "name": rule.name, "current_action": rule.action},
@@ -239,6 +409,9 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
         "connections_opened": newly_opened,
         "edges_without_port_info_skipped": skipped_without_port,
         "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=hard_cut, affected_count=len(newly_cut)),
+        "security_benefit": benefit,
+        "graph": _firewall_rule_graph(cut_deps, opened_deps),
     }
 
 
@@ -262,6 +435,13 @@ def vulnerability_risk(cve_id, device_identifier=None):
             note += f"; bu cihaz {dependents_count} başka cihaz için bağımlılık kaynağı ve önem derecesi '{device.criticality}' — gidermemek etkiyi büyütür."
         verdict = {"level": "high", "note": note}
 
+    if cve is None:
+        benefit = {"level": "unknown", "note": "KEV'de kayıt yoksa bu açığı gidermenin önceliği hakkında burada bir veri yok — düşük öncelikli olduğu ANLAMINA GELMEZ."}
+    elif device is not None and device.criticality in (Device.Criticality.HIGH, Device.Criticality.CRITICAL) and dependents_count:
+        benefit = {"level": "high", "note": f"Aktif istismar kaydı olan bir açık, önem derecesi '{device.criticality}' ve {dependents_count} bağımlı cihazı olan bir cihazda — gidermek büyük kazanç sağlar."}
+    else:
+        benefit = {"level": "high", "note": "Aktif istismar kaydı olan bir açık — gidermek her zaman güvenlik kazancıdır."}
+
     return {
         "scenario": "vulnerability_risk",
         "cve_id": str(cve_id).strip().upper(),
@@ -271,6 +451,9 @@ def vulnerability_risk(cve_id, device_identifier=None):
         "device_criticality": device.criticality if device else None,
         "dependents_count": dependents_count,
         "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=0, affected_count=dependents_count or 0),
+        "security_benefit": benefit,
+        "graph": NO_GRAPH,
     }
 
 
@@ -312,4 +495,9 @@ def false_positive_safety(event_id):
         "target_device_criticality": device.criticality if device else None,
         "target_dependents_count": dependents_count,
         "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=0, affected_count=other_events + confirmed_incidents),
+        # Bu senaryo bir sıkılaştırma eylemi değil, bir sınıflandırma kararı — "güvenlik kazancı"
+        # kavramı burada uygulanmaz (ne kadar uydurmamak için None/none).
+        "security_benefit": {"level": "none", "note": "Bu bir eylem değil, bir sınıflandırma kararı — güvenlik kazancı kavramı burada uygulanmaz."},
+        "graph": NO_GRAPH,
     }

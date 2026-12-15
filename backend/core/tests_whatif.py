@@ -79,6 +79,47 @@ class EffectiveActionForFlowTests(TestCase):
         self.assertEqual(action, FirewallRule.Action.ALLOW)
 
 
+class RiskScoringTests(TestCase):
+    """_risk_score_from_level ve _port_exposure: açıklanabilir, deterministik yardımcılar."""
+
+    def test_unknown_level_returns_none_not_a_fabricated_number(self):
+        self.assertIsNone(whatif._risk_score_from_level("unknown"))
+
+    def test_bands_are_ordered_and_bounded(self):
+        low = whatif._risk_score_from_level("low")
+        medium = whatif._risk_score_from_level("medium")
+        high = whatif._risk_score_from_level("high")
+        self.assertLess(low, medium)
+        self.assertLess(medium, high)
+        self.assertLessEqual(high, 100)
+
+    def test_hard_count_nudges_score_up_within_bound(self):
+        base = whatif._risk_score_from_level("high")
+        bumped = whatif._risk_score_from_level("high", hard_count=10)
+        self.assertGreaterEqual(bumped, base)
+        self.assertLessEqual(bumped, 100)
+
+    def test_port_exposure_broad_when_any_source_allows(self):
+        device = Device.objects.create(name="web", ip_address="10.0.0.10")
+        FirewallRule.objects.create(
+            name="allow-web", source="any", destination="10.0.0.10", port=443, protocol="tcp",
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        self.assertEqual(whatif._port_exposure(device, 443, "tcp"), "broad")
+
+    def test_port_exposure_narrow_when_only_specific_source_allows(self):
+        device = Device.objects.create(name="db", ip_address="10.0.0.20")
+        FirewallRule.objects.create(
+            name="allow-app", source="10.0.0.10", destination="10.0.0.20", port=5432, protocol="tcp",
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        self.assertEqual(whatif._port_exposure(device, 5432, "tcp"), "narrow")
+
+    def test_port_exposure_none_when_no_allow_rule(self):
+        device = Device.objects.create(name="db", ip_address="10.0.0.20")
+        self.assertEqual(whatif._port_exposure(device, 5432, "tcp"), "none")
+
+
 class ClosePortTests(TestCase):
     def setUp(self):
         self.web = Device.objects.create(name="web-sunucu", ip_address="10.0.0.10")
@@ -109,6 +150,22 @@ class ClosePortTests(TestCase):
         self.assertEqual(result["hard_dependents_count"], 1)
         self.assertEqual(result["verdict"]["level"], "high")
         self.assertEqual(result["affected_manual"][0]["device"], "web-sunucu")
+        self.assertGreaterEqual(result["operational_risk_score"], 80)
+        self.assertIn(result["security_benefit"]["level"], ("low", "medium", "high"))
+        graph = result["graph"]
+        target_node = next(n for n in graph["nodes"] if n["name"] == "veritabani")
+        self.assertEqual(target_node["status"], "target")
+        source_node = next(n for n in graph["nodes"] if n["name"] == "web-sunucu")
+        self.assertEqual(source_node["status"], "affected")
+        self.assertEqual(len(graph["edges"]), 1)
+
+    def test_broadly_allowed_port_has_high_security_benefit(self):
+        FirewallRule.objects.create(
+            name="allow-db-any", source="any", destination="10.0.0.20", port=5432, protocol="tcp",
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        result = whatif.close_port("veritabani", 5432)
+        self.assertEqual(result["security_benefit"]["level"], "high")
 
     def test_soft_dependency_is_medium_risk(self):
         Dependency.objects.create(
@@ -162,6 +219,20 @@ class IsolateHostTests(TestCase):
         self.assertEqual(result["hard_dependents_count"], 1)
         self.assertEqual(result["verdict"]["level"], "high")
         self.assertEqual(result["depends_on_this"]["manual"][0]["device"], "web-sunucu")
+        self.assertIsNotNone(result["operational_risk_score"])
+        self.assertEqual(result["security_benefit"]["level"], "unknown")  # kayıtlı servis yok
+        graph = result["graph"]
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "veritabani")["status"], "target")
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "web-sunucu")["status"], "affected")
+
+    def test_broadly_exposed_service_has_high_security_benefit(self):
+        DeviceService.objects.create(device=self.db, port=5432, protocol="tcp", name="postgres")
+        FirewallRule.objects.create(
+            name="allow-any", source="any", destination="10.0.0.20", port=5432, protocol="tcp",
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        result = whatif.isolate_host("veritabani")
+        self.assertEqual(result["security_benefit"]["level"], "high")
 
     def test_outgoing_dependency_is_reported_too(self):
         Dependency.objects.create(
@@ -200,6 +271,18 @@ class ChangeFirewallRuleTests(TestCase):
         self.assertEqual(len(result["connections_cut"]), 1)
         self.assertEqual(result["connections_cut"][0]["target_device"], "veritabani")
         self.assertEqual(result["verdict"]["level"], "high")
+        self.assertGreaterEqual(result["operational_risk_score"], 80)
+        self.assertEqual(result["security_benefit"]["level"], "medium")  # kural "any" değil, 10.0.0.10'a özel
+        self.assertEqual(len(result["graph"]["edges"]), 1)
+        self.assertEqual(result["graph"]["edges"][0]["status"], "cut")
+
+    def test_loosening_a_rule_has_no_security_benefit(self):
+        deny_rule = FirewallRule.objects.create(
+            name="deny-db", source="any", destination="10.0.0.20", port=5432, protocol="tcp",
+            action=FirewallRule.Action.DENY, priority=5,
+        )
+        result = whatif.change_firewall_rule(deny_rule.pk, new_action="allow")
+        self.assertEqual(result["security_benefit"]["level"], "none")
 
     def test_disabling_rule_with_no_other_allow_cuts_connection(self):
         Dependency.objects.create(
@@ -250,6 +333,8 @@ class VulnerabilityRiskTests(TestCase):
         result = whatif.vulnerability_risk("CVE-2099-99999")
         self.assertFalse(result["known_exploited"])
         self.assertEqual(result["verdict"]["level"], "unknown")
+        self.assertIsNone(result["operational_risk_score"])  # veri yetersiz, sayı uydurulmaz
+        self.assertEqual(result["security_benefit"]["level"], "unknown")
 
     def test_known_exploited_cve_is_high_level(self):
         KnownExploitedVulnerability.objects.create(
@@ -260,6 +345,9 @@ class VulnerabilityRiskTests(TestCase):
         self.assertTrue(result["known_exploited"])
         self.assertEqual(result["verdict"]["level"], "high")
         self.assertIn("fidye", result["verdict"]["note"])
+        self.assertGreaterEqual(result["operational_risk_score"], 80)
+        self.assertEqual(result["security_benefit"]["level"], "high")
+        self.assertTrue(result["graph"]["not_applicable"])
 
     def test_device_dependents_are_included_when_device_given(self):
         other = Device.objects.create(name="istemci", ip_address="10.0.0.11")
@@ -290,6 +378,8 @@ class FalsePositiveSafetyTests(TestCase):
         event = self.make_event()
         result = whatif.false_positive_safety(event.pk)
         self.assertEqual(result["verdict"]["level"], "low")
+        self.assertEqual(result["security_benefit"]["level"], "none")  # bu bir eylem değil
+        self.assertTrue(result["graph"]["not_applicable"])
 
     def test_high_risk_event_is_unsafe(self):
         event = self.make_event(risk=0.95, level=Event.Level.HIGH)

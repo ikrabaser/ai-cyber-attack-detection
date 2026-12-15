@@ -13,6 +13,7 @@ from .models import (
     Incident,
     KnownExploitedVulnerability,
     MaliciousIp,
+    ScenarioRun,
 )
 
 
@@ -166,3 +167,20 @@ class FirewallRuleAdmin(admin.ModelAdmin):
     )
     list_filter = ("action", "enabled", "protocol")
     search_fields = ("name", "source", "destination")
+
+
+@admin.register(ScenarioRun)
+class ScenarioRunAdmin(admin.ModelAdmin):
+    """Yalnızca Senaryo Analizi panelinden ("Senaryoyu kaydet") yazılır — admin'den yeni kayıt
+    eklenemez/değiştirilemez, yalnızca incelenir ya da (istenirse) silinir."""
+
+    list_display = ("created_at", "scenario", "label", "impact_level", "operational_risk_score", "is_demo", "created_by")
+    list_filter = ("scenario", "impact_level", "is_demo")
+    search_fields = ("label", "created_by")
+    readonly_fields = [f.name for f in ScenarioRun._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

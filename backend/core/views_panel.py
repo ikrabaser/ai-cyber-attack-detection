@@ -22,10 +22,10 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import audit, copilot, event_filters, incident_detail, realtime, source_detail, stats, whatif
-from .models import Action, AuditLog, Device, Event, FirewallRule, Incident
+from . import audit, copilot, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from .models import Action, AuditLog, Dependency, Device, DeviceService, Event, FirewallRule, Incident, ScenarioRun
 
 log = logging.getLogger(__name__)
 
@@ -154,6 +154,12 @@ def panel(request):
             "copilotUrl": "/panel/api/copilot/",
             "topologyUrl": "/panel/api/topology/",
             "whatifUrl": "/panel/api/whatif/",
+            "whatifStatsUrl": "/panel/api/whatif/stats/",
+            "whatifSaveUrl": "/panel/api/whatif/save/",
+            "whatifHistoryUrl": "/panel/api/whatif/history/",
+            "devicesUrl": "/panel/api/topology/devices/",
+            "dependenciesUrl": "/panel/api/topology/dependencies/",
+            "firewallRulesUrl": "/panel/api/topology/firewall-rules/",
             "mode": mode,
             "cyberguardResponseAllowed": copilot.user_can_use_response_mode(request.user),
             "channels": [
@@ -297,18 +303,11 @@ def topology_view(request):
     return response
 
 
-# Senaryo adı -> core.whatif fonksiyonuna yönlendirme. Panelin yapılandırılmış formundan VE
-# CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarından AYNI motor çağrılır —
-# iki yüzey de tutarlı sonuç verir (bkz. copilot.py:_run_readonly_tool).
-WHAT_IF_SCENARIOS = {
-    "close_port": lambda p: whatif.close_port(p.get("device"), p.get("port"), p.get("protocol", "tcp")),
-    "isolate_host": lambda p: whatif.isolate_host(p.get("device")),
-    "firewall_rule_change": lambda p: whatif.change_firewall_rule(
-        p.get("rule_id"), new_action=p.get("new_action"), disable=p.get("disable", False)
-    ),
-    "vulnerability_risk": lambda p: whatif.vulnerability_risk(p.get("cve_id"), p.get("device")),
-    "false_positive_safety": lambda p: whatif.false_positive_safety(p.get("event_id")),
-}
+# Senaryo adı -> core.whatif fonksiyonuna yönlendirme (core/scenario_runs.py'de TEK yerden
+# tanımlı — "Senaryoyu kaydet" da aynı eşlemeyi kullanır, iki yerde birbirinden kopmaz). Panelin
+# yapılandırılmış formundan VE CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_*
+# araçlarından AYNI motor çağrılır — tüm yüzeyler tutarlı sonuç verir (bkz. copilot.py:_run_readonly_tool).
+WHAT_IF_SCENARIOS = scenario_runs.SCENARIO_RUNNERS
 
 
 @require_POST
@@ -337,6 +336,206 @@ def whatif_view(request):
     response = JsonResponse(result, status=status)
     response["Cache-Control"] = "no-store"
     return response
+
+
+@require_GET
+@_staff_json
+def whatif_stats_view(request):
+    """Senaryo Analizi panelinin üst istatistik şeridi için: ağ varlığı/bağımlılık/kayıtlı
+    senaryo/yüksek riskli senaryo sayıları. Demo (Sandbox) modunda kaydedilmiş koşular
+    (is_demo=True) gerçek ortam istatistiklerine KARIŞTIRILMAZ, hariç tutulur."""
+    real_runs = ScenarioRun.objects.filter(is_demo=False)
+    response = JsonResponse({
+        "network_assets": Device.objects.count(),
+        "dependencies": Dependency.objects.count(),
+        "saved_scenarios": real_runs.count(),
+        "high_risk_scenarios": real_runs.filter(impact_level=ScenarioRun.Impact.HIGH).count(),
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_POST
+@_staff_json
+def whatif_save_view(request):
+    """"Senaryoyu kaydet": İSTEMCİDEN gelen bir sonucu OLDUĞU GİBİ güvenip kaydetmez — aynı
+    senaryo+girdiyi core.whatif üzerinden burada YENİDEN çalıştırır (run_and_save), öyle saklar.
+    Bu, kaydedilen her ScenarioRun'ın gerçekten core.whatif'in ürettiği bir sonuç olmasını garanti
+    eder (sahte/değiştirilmiş bir sonucun veritabanına sızmasını engeller)."""
+    try:
+        payload = json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+    try:
+        run = scenario_runs.run_and_save(
+            payload.get("scenario"), payload, label=payload.get("label"),
+            created_by=f"user:{request.user.pk}",
+        )
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    audit.record(f"user:{request.user.pk}", "whatif_scenario_saved", str(run.pk), "ok", scenario=run.scenario)
+    return JsonResponse(scenario_runs.serialize_full(run), status=201)
+
+
+@require_GET
+@_staff_json
+def whatif_history_view(request):
+    """Son simülasyonlar listesi. Demo koşuları varsayılan olarak listelenmez (?is_demo=true ile
+    görülebilir) — gerçek ortam geçmişiyle KARIŞTIRILMAMASI için."""
+    show_demo = request.GET.get("is_demo", "").lower() == "true"
+    try:
+        limit = min(100, max(1, int(request.GET.get("limit", 20))))
+    except ValueError:
+        return JsonResponse({"error": "geçersiz limit"}, status=400)
+    qs = ScenarioRun.objects.filter(is_demo=show_demo).order_by("-created_at")[:limit]
+    response = JsonResponse({"results": [scenario_runs.serialize_brief(r) for r in qs]})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_http_methods(["GET", "DELETE"])
+@_staff_json
+def whatif_history_detail_view(request, run_id):
+    """Tek bir kaydın tam ayrıntısı (Karşılaştır/tekrar açma için) ya da silinmesi."""
+    run = ScenarioRun.objects.filter(pk=run_id).first()
+    if run is None:
+        return JsonResponse({"error": "kayıt bulunamadı"}, status=404)
+    if request.method == "DELETE":
+        run.delete()
+        return JsonResponse({"ok": True})
+    return JsonResponse(scenario_runs.serialize_full(run))
+
+
+# ---- Topoloji CRUD: admin'e gitmeden panelden cihaz/servis/bağımlılık/kural yönetimi ----------
+
+def _json_body(request):
+    try:
+        return json.loads(request.body or b"{}"), None
+    except json.JSONDecodeError:
+        return None, JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+
+
+@require_http_methods(["GET", "POST"])
+@_staff_json
+def devices_view(request):
+    if request.method == "GET":
+        return JsonResponse({"results": [topology.serialize_device(d) for d in Device.objects.order_by("name")]})
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        device = topology.create_device(payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_device(device), status=201)
+
+
+@require_http_methods(["GET", "PATCH", "DELETE"])
+@_staff_json
+def device_detail_view(request, device_id):
+    device = Device.objects.filter(pk=device_id).first()
+    if device is None:
+        return JsonResponse({"error": "cihaz bulunamadı"}, status=404)
+    if request.method == "GET":
+        return JsonResponse(topology.serialize_device(device))
+    if request.method == "DELETE":
+        device.delete()
+        return JsonResponse({"ok": True})
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        device = topology.update_device(device, payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_device(device))
+
+
+@require_POST
+@_staff_json
+def device_services_view(request, device_id):
+    device = Device.objects.filter(pk=device_id).first()
+    if device is None:
+        return JsonResponse({"error": "cihaz bulunamadı"}, status=404)
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        service = topology.create_device_service(device, payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_device_service(service), status=201)
+
+
+@require_http_methods(["DELETE"])
+@_staff_json
+def device_service_detail_view(request, device_id, service_id):
+    deleted, _ = DeviceService.objects.filter(pk=service_id, device_id=device_id).delete()
+    if not deleted:
+        return JsonResponse({"error": "servis bulunamadı"}, status=404)
+    return JsonResponse({"ok": True})
+
+
+@require_http_methods(["GET", "POST"])
+@_staff_json
+def dependencies_view(request):
+    if request.method == "GET":
+        qs = Dependency.objects.select_related("source_device", "target_device").order_by("source_device__name")
+        return JsonResponse({"results": [topology.serialize_dependency(d) for d in qs]})
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        dep = topology.create_dependency(payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_dependency(dep), status=201)
+
+
+@require_http_methods(["DELETE"])
+@_staff_json
+def dependency_detail_view(request, dependency_id):
+    deleted, _ = Dependency.objects.filter(pk=dependency_id).delete()
+    if not deleted:
+        return JsonResponse({"error": "bağımlılık bulunamadı"}, status=404)
+    return JsonResponse({"ok": True})
+
+
+@require_http_methods(["GET", "POST"])
+@_staff_json
+def firewall_rules_view(request):
+    if request.method == "GET":
+        qs = FirewallRule.objects.order_by("priority", "id")
+        return JsonResponse({"results": [topology.serialize_firewall_rule(r) for r in qs]})
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        rule = topology.create_firewall_rule(payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_firewall_rule(rule), status=201)
+
+
+@require_http_methods(["GET", "PATCH", "DELETE"])
+@_staff_json
+def firewall_rule_detail_view(request, rule_id):
+    rule = FirewallRule.objects.filter(pk=rule_id).first()
+    if rule is None:
+        return JsonResponse({"error": "kural bulunamadı"}, status=404)
+    if request.method == "GET":
+        return JsonResponse(topology.serialize_firewall_rule(rule))
+    if request.method == "DELETE":
+        rule.delete()
+        return JsonResponse({"ok": True})
+    payload, err = _json_body(request)
+    if err:
+        return err
+    try:
+        rule = topology.update_firewall_rule(rule, payload)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(topology.serialize_firewall_rule(rule))
 
 
 COPILOT_MAX_MESSAGE_CHARS = 2000

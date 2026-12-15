@@ -185,25 +185,60 @@ motoru (`core/whatif.py`) çalıştırabiliyor. Beş senaryo:
 5. **Bir alarmı yanlış pozitif işaretlemek güvenli mi?** (`false_positive_safety`) — aynı kaynaktan
    başka olay/onaylanmış incident var mı, hedef cihaz ne kadar kritik, buna bakar.
 
-**Veri modeli (`core/models.py`): `Device`, `DeviceService`, `Dependency`, `FirewallRule`.**
+**Veri modeli (`core/models.py`): `Device`, `DeviceService`, `Dependency`, `FirewallRule`, `ScenarioRun`.**
 Bu proje için gerçek bir ağ keşif/izleme altyapısı yok, bu yüzden hibrit bir yaklaşım kullanıldı:
 
-- **Elle girilen (`Dependency.Source.MANUAL`)** kayıtlar admin panelinden girilir — güvenilir temel
-  gerçek. `Device`/`DeviceService`/`FirewallRule` de yalnızca admin'den yönetilir.
+- **Elle girilen (`Dependency.Source.MANUAL`)** kayıtlar — güvenilir temel gerçek. `Device`/
+  `DeviceService`/`FirewallRule`/`Dependency` artık Django Admin'e gitmeden, panelin **Scenario Lab**
+  sekmesindeki "Ağ envanteri yönetimi" bölümünden de eklenip silinebiliyor (admin da hâlâ çalışır).
 - **Gözlemlenen (`Dependency.Source.OBSERVED`)** kayıtlar `core/topology.py:refresh_observed_dependencies()`
   tarafından `Event` geçmişinden (son 30 gün, saatlik periyodik görev) otomatik çıkarılır — ama bu
   yalnızca sensörün şüpheli/saldırı olarak işaretlediği trafiği yansıtır (tam bir "normal trafik"
   logu tutulmuyor), bu yüzden OBSERVED kayıtlar panelde ve CyberGuard yanıtlarında her zaman
   "doğrulanmamış" olarak ayrıca işaretlenir ve MANUAL kayıtlarla asla karıştırılmaz.
+- **`ScenarioRun`**: panelden "Senaryoyu kaydet" ile saklanan bir simülasyon kaydı — kaydederken
+  istemciden gelen sonuca GÜVENİLMEZ, aynı senaryo `core/scenario_runs.py:run_and_save()` üzerinden
+  sunucuda YENİDEN çalıştırılır ve öyle saklanır. `is_demo=True` olanlar (Sandbox modunda "kaydedilen"
+  hiçbir şey yoktur, bkz. aşağı) gerçek ortam istatistikleriyle asla karışmaz.
 
-**İki erişim yüzeyi de aynı motoru kullanır** (tutarlı sonuç verirler):
+**Açıklanabilir skorlama ve ağ etkisi grafiği (`core/whatif.py`)**: beş senaryo fonksiyonunun her biri
+artık üç ek alan daha döndürür — hiçbiri AI'a bırakılmaz, tamamı zaten sorgulanmış yapılandırılmış
+veriden türetilir:
+- `operational_risk_score` (0-100): verdict düzeyine ve etkilenen/zorunlu bağımlılık sayısına göre
+  hesaplanan bir bant + bonus; veri yetersizse (`level == "unknown"`) uydurma bir sayı yerine `null`
+  döner.
+- `security_benefit`: eylemin güvenliği gerçekten artırıp artırmadığı (ör. bir kuralı gevşetmek hiçbir
+  zaman güvenlik kazancı SAYILMAZ; bir CVE KEV'de değilse "bilinmiyor" döner, asla "düşük" değil).
+- `graph`: doğrudan/dolaylı etkilenen cihazları ve aralarındaki kenarları (`nodes`/`edges`, durum
+  etiketli: `unaffected`/`indirect`/`affected`/`target`) taşıyan sparse bir yapı — panelin
+  "Ağ etkisi" görselleştirmesi bunu kullanır. Topolojik bir kavramı olmayan senaryolarda (açık/olay
+  bazlı: `vulnerability_risk`, `false_positive_safety`) `graph.not_applicable: true` döner — uydurma
+  bir grafik yerine.
+
+**Üç erişim yüzeyi de aynı motoru kullanır** (tutarlı sonuç verirler):
 - **CyberGuard sohbeti**: `simulate_what_if_close_port`, `simulate_what_if_isolate_host`,
   `simulate_what_if_firewall_rule_change`, `assess_what_if_vulnerability_risk`,
   `assess_what_if_false_positive_safety` araçları (Analist ve Müdahale modunda, salt okunur).
-- **Senaryo Analizi paneli** (panel sekmesi): yapılandırılmış form — cihaz/port/kural seçilir,
-  `GET /panel/api/topology/` dropdown verisini, `POST /panel/api/whatif/` sonucu döner. Sonuç
-  ekranındaki "CyberGuard'a sor" düğmesi, aynı soruyu doğal dilde CyberGuard sohbetine taşır (yalnızca
-  giriş kutusunu doldurur, otomatik göndermez — gönderme kararı her zaman analistte kalır).
+- **Scenario Lab paneli** (panel sekmesi, eski "Senaryo Analizi" formunun yerini aldı): senaryoya özel
+  istatistik şeridi (ağ varlığı/bağımlılık/kayıtlı+yüksek riskli senaryo sayısı), sol tarafta
+  yapılandırma formu, sağda interaktif ağ etkisi grafiği; sonuç kartında operasyonel risk/güvenlik
+  kazancı/etkilenen servis tablosu, **Senaryoyu kaydet** (`POST /panel/api/whatif/save/`),
+  **Karşılaştırmaya ekle** (iki kayıt yan yana) ve geçmiş simülasyonlar listesi
+  (`GET /panel/api/whatif/history/`). "CyberGuard ile analiz et" düğmesi artık ZATEN hesaplanmış
+  sonucu doğrudan sohbete gönderir (yeniden hesaplatmaz, yalnızca yorumlatır) — gönderme her zaman bu
+  tek tıkla olur, analist metni elle düzenlemez ama her zaman kendi kararıyla tıklar.
+- **Sandbox modu** (panelde sağ üstteki düğme): tamamen istemci tarafında, sabit/kurgusal bir demo ağı
+  üzerinde `close_port`/`isolate_host` senaryolarını gösterir — gerçek `Device`/`Dependency`/
+  `FirewallRule` verisine HİÇ dokunmaz, sunucuya istek atmaz, hiçbir şey kaydedilmez; istatistikler ve
+  "son simülasyonlar" de sabit örnek değerlerdir (gerçek ortam sayılarıyla karışmasın diye).
+
+**Yeni API uçları** (tümü `is_staff` gerektirir, bkz. `core/views_panel.py`):
+`GET /panel/api/whatif/stats/`, `POST /panel/api/whatif/save/`, `GET /panel/api/whatif/history/`,
+`GET|DELETE /panel/api/whatif/history/<id>/`, `GET|POST /panel/api/topology/devices/`,
+`GET|PATCH|DELETE /panel/api/topology/devices/<id>/`, `POST /panel/api/topology/devices/<id>/services/`,
+`DELETE /panel/api/topology/devices/<id>/services/<id>/`, `GET|POST /panel/api/topology/dependencies/`,
+`DELETE /panel/api/topology/dependencies/<id>/`, `GET|POST /panel/api/topology/firewall-rules/`,
+`GET|PATCH|DELETE /panel/api/topology/firewall-rules/<id>/`.
 
 ### Incident (olay yönetimi)
 

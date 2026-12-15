@@ -374,3 +374,44 @@ class FirewallRule(models.Model):
     def __str__(self):
         port = self.port if self.port is not None else "*"
         return f"[{self.priority}] {self.source}->{self.destination}:{port}/{self.protocol} {self.action}"
+
+
+class ScenarioRun(models.Model):
+    """Senaryo Analizi (What-If) panelindeki "Senaryoyu kaydet" ile saklanan bir simülasyon kaydı.
+    Girdi (`params`) ve SONUÇ (`result`, core.whatif'in döndürdüğü sözlüğün aynısı) olduğu gibi
+    saklanır — yeniden hesaplanmaz; "Son simülasyonlar" listesi ve Karşılaştır (Compare) özelliği
+    bunun üzerinden çalışır. `operational_risk_score`/`impact_level` sorgulanabilir (istatistik,
+    filtreleme) olsun diye `result`'tan ayrıca kopyalanır.
+
+    is_demo=True: panelin Sandbox/Demo modunda çalışırken kaydedilmiş olur (demo verisi istemci
+    tarafında üretilir, gerçek Device/Dependency/FirewallRule'a hiç dokunmaz) — gerçek ortam
+    istatistikleriyle (ör. "Kayıtlı senaryolar" sayacı) KARIŞTIRILMAMASI için ayrı tutulur."""
+
+    class Scenario(models.TextChoices):
+        CLOSE_PORT = "close_port", "Port kapatma"
+        ISOLATE_HOST = "isolate_host", "Cihaz izolasyonu"
+        FIREWALL_RULE_CHANGE = "firewall_rule_change", "Firewall kuralı değişikliği"
+        VULNERABILITY_RISK = "vulnerability_risk", "Güvenlik açığı riski"
+        FALSE_POSITIVE_SAFETY = "false_positive_safety", "Yanlış pozitif güvenliği"
+
+    class Impact(models.TextChoices):
+        LOW = "low", "Düşük"
+        MEDIUM = "medium", "Orta"
+        HIGH = "high", "Yüksek"
+        UNKNOWN = "unknown", "Bilinmiyor"
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    created_by = models.CharField(max_length=128, blank=True)
+    scenario = models.CharField(max_length=32, choices=Scenario.choices)
+    label = models.CharField(max_length=200, blank=True, help_text="Boşsa girdiden otomatik üretilir")
+    params = models.JSONField(default=dict)
+    result = models.JSONField(default=dict)
+    impact_level = models.CharField(max_length=8, choices=Impact.choices, default=Impact.UNKNOWN)
+    operational_risk_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    is_demo = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_scenario_display()} · {self.created_at:%Y-%m-%d %H:%M} · {self.impact_level}"

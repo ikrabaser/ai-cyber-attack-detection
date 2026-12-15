@@ -12,11 +12,195 @@ import ipaddress
 from collections import Counter
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Dependency, Device, Event
+from .models import Dependency, Device, DeviceService, FirewallRule, Event
 
 DEFAULT_OBSERVATION_WINDOW_DAYS = 30
+
+
+# ---- Senaryo Analizi panelinden CRUD: cihaz/servis/bağımlılık/firewall kuralı ----------------
+# Panel artık (Django admin'e gitmeden) bu kayıtları yönetebiliyor — mantık burada toplanır,
+# core/views_panel.py yalnızca HTTP katmanı (ayrıştırma + durum kodu) olarak kalır. Her "create_*"/
+# "update_*" fonksiyonu geçersiz girdide ValueError fırlatır (çağıran 400'e çevirir); modelin kendi
+# UniqueConstraint/alan doğrulamaları full_clean() ile de tetiklenir (ValidationError -> ValueError).
+
+
+def _run_full_clean(instance):
+    try:
+        instance.full_clean()
+    except ValidationError as exc:
+        raise ValueError("; ".join(f"{f}: {', '.join(m)}" for f, m in exc.message_dict.items())) from exc
+
+
+def serialize_device(device):
+    return {
+        "id": device.pk,
+        "name": device.name,
+        "ip_address": device.ip_address,
+        "role": device.role,
+        "criticality": device.criticality,
+        "description": device.description,
+        "services": [serialize_device_service(s) for s in device.services.all()],
+    }
+
+
+def serialize_device_service(service):
+    return {"id": service.pk, "device_id": service.device_id, "port": service.port, "protocol": service.protocol, "name": service.name}
+
+
+def create_device(payload):
+    name = str(payload.get("name") or "").strip()
+    ip_address = str(payload.get("ip_address") or "").strip()
+    if not name:
+        raise ValueError("name zorunlu")
+    if not ip_address:
+        raise ValueError("ip_address zorunlu")
+    device = Device(
+        name=name, ip_address=ip_address,
+        role=str(payload.get("role") or "").strip(),
+        criticality=payload.get("criticality") or Device.Criticality.MEDIUM,
+        description=str(payload.get("description") or "").strip(),
+    )
+    _run_full_clean(device)
+    device.save()
+    return device
+
+
+def update_device(device, payload):
+    for field in ("name", "ip_address", "role", "description"):
+        if field in payload:
+            setattr(device, field, str(payload[field] or "").strip())
+    if "criticality" in payload:
+        device.criticality = payload["criticality"]
+    _run_full_clean(device)
+    device.save()
+    return device
+
+
+def create_device_service(device, payload):
+    try:
+        port = int(payload.get("port"))
+    except (TypeError, ValueError):
+        raise ValueError("geçersiz port")
+    service = DeviceService(
+        device=device, port=port,
+        protocol=str(payload.get("protocol") or "tcp").strip().lower(),
+        name=str(payload.get("name") or "").strip(),
+    )
+    _run_full_clean(service)
+    service.save()
+    return service
+
+
+def serialize_dependency(dep):
+    return {
+        "id": dep.pk,
+        "source_device": dep.source_device.name,
+        "source_device_id": dep.source_device_id,
+        "target_device": dep.target_device.name,
+        "target_device_id": dep.target_device_id,
+        "target_port": dep.target_port,
+        "protocol": dep.protocol,
+        "criticality": dep.criticality,
+        "source": dep.source,
+        "description": dep.description,
+        "observation_count": dep.observation_count,
+        "last_observed_at": dep.last_observed_at.isoformat() if dep.last_observed_at else None,
+    }
+
+
+def create_dependency(payload):
+    source_device = resolve_device(payload.get("source_device"))
+    target_device = resolve_device(payload.get("target_device"))
+    if source_device is None:
+        raise ValueError(f"kaynak cihaz bulunamadı: {payload.get('source_device')!r}")
+    if target_device is None:
+        raise ValueError(f"hedef cihaz bulunamadı: {payload.get('target_device')!r}")
+    target_port = payload.get("target_port")
+    if target_port not in (None, ""):
+        try:
+            target_port = int(target_port)
+        except (TypeError, ValueError):
+            raise ValueError("geçersiz target_port")
+    else:
+        target_port = None
+    dep = Dependency(
+        source_device=source_device, target_device=target_device, target_port=target_port,
+        protocol=str(payload.get("protocol") or "tcp").strip().lower(),
+        criticality=payload.get("criticality") or Dependency.Criticality.HARD,
+        # Panelden elle eklenen bir bağımlılık her zaman MANUAL'dır — OBSERVED yalnızca
+        # refresh_observed_dependencies() tarafından üretilir, burada asla set edilmez.
+        source=Dependency.Source.MANUAL,
+        description=str(payload.get("description") or "").strip(),
+    )
+    _run_full_clean(dep)
+    dep.save()
+    return dep
+
+
+def serialize_firewall_rule(rule):
+    return {
+        "id": rule.pk, "name": rule.name, "source": rule.source, "destination": rule.destination,
+        "port": rule.port, "protocol": rule.protocol, "action": rule.action,
+        "priority": rule.priority, "enabled": rule.enabled, "description": rule.description,
+    }
+
+
+def create_firewall_rule(payload):
+    name = str(payload.get("name") or "").strip()
+    if not name:
+        raise ValueError("name zorunlu")
+    port = payload.get("port")
+    if port not in (None, ""):
+        try:
+            port = int(port)
+        except (TypeError, ValueError):
+            raise ValueError("geçersiz port")
+    else:
+        port = None
+    rule = FirewallRule(
+        name=name,
+        source=str(payload.get("source") or "any").strip(),
+        destination=str(payload.get("destination") or "any").strip(),
+        port=port,
+        protocol=str(payload.get("protocol") or "tcp").strip().lower(),
+        action=payload.get("action") or FirewallRule.Action.ALLOW,
+        priority=int(payload.get("priority") or 100),
+        enabled=bool(payload.get("enabled", True)),
+        description=str(payload.get("description") or "").strip(),
+    )
+    _run_full_clean(rule)
+    rule.save()
+    return rule
+
+
+def update_firewall_rule(rule, payload):
+    for field in ("name", "source", "destination", "protocol", "description"):
+        if field in payload:
+            setattr(rule, field, str(payload[field] or "").strip())
+    if "port" in payload:
+        port = payload["port"]
+        if port in (None, ""):
+            rule.port = None
+        else:
+            try:
+                rule.port = int(port)
+            except (TypeError, ValueError):
+                raise ValueError("geçersiz port")
+    if "action" in payload:
+        rule.action = payload["action"]
+    if "priority" in payload:
+        try:
+            rule.priority = int(payload["priority"])
+        except (TypeError, ValueError):
+            raise ValueError("geçersiz priority")
+    if "enabled" in payload:
+        rule.enabled = bool(payload["enabled"])
+    _run_full_clean(rule)
+    rule.save()
+    return rule
 
 
 def _normalize_ip(raw):
