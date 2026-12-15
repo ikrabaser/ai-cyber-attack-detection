@@ -24,8 +24,11 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import audit, copilot, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
-from .models import Action, AuditLog, Dependency, Device, DeviceService, Event, FirewallRule, Incident, ScenarioRun
+from . import audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from .models import (
+    Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
+    Incident, ScenarioRun,
+)
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +155,7 @@ def panel(request):
             "incidentUrl": "/panel/api/incident/",
             "mlUrl": "/panel/api/ml/",
             "copilotUrl": "/panel/api/copilot/",
+            "copilotConversationsUrl": "/panel/api/copilot/conversations/",
             "topologyUrl": "/panel/api/topology/",
             "whatifUrl": "/panel/api/whatif/",
             "whatifStatsUrl": "/panel/api/whatif/stats/",
@@ -590,6 +594,7 @@ def copilot_view(request):
             {"error": f"mesaj en fazla {COPILOT_MAX_MESSAGE_CHARS} karakter olabilir"}, status=400
         )
     history = _clean_copilot_history(payload.get("history"))
+    conversation_id = payload.get("conversation_id")
 
     mode = str(payload.get("mode", copilot.DEFAULT_MODE))
     if mode not in copilot.VALID_MODES:
@@ -608,10 +613,27 @@ def copilot_view(request):
 
     def _stream():
         tool_names = []
+        assistant_chunks = []
         try:
             for event in agent.reply_stream(history, message, mode=mode, user=user):
                 if event.get("type") == "tool_call":
                     tool_names.append(event.get("name"))
+                elif event.get("type") == "delta":
+                    assistant_chunks.append(event.get("text", ""))
+                elif event.get("type") == "done":
+                    # Sohbeti otomatik sakla (bkz. core.copilot_conversations) — elle "kaydet" yok;
+                    # bu adım başarısız olursa kullanıcıya görünen sohbet akışını BOZMAZ, yalnızca
+                    # loglanır (bkz. module docstring: "sohbetler kaybolmasın" ile "sohbet akışı
+                    # kesilmesin" ayrı endişelerdir).
+                    try:
+                        conv = copilot_conversations.append_turn(
+                            conversation_id, user_message=message,
+                            assistant_text="".join(assistant_chunks),
+                            mode=event.get("mode", mode), created_by=f"user:{user.pk}",
+                        )
+                        event = dict(event, conversation_id=conv.pk)
+                    except Exception:  # noqa: BLE001 - kayıt hatası sohbeti kesmemeli
+                        log.exception("CyberGuard sohbeti kaydedilemedi")
                 yield _sse_event(event)
             audit.record(f"user:{user.pk}", "cyberguard_chat", "", "ok",
                          mode=mode, tool_calls=tool_names)
@@ -626,3 +648,45 @@ def copilot_view(request):
     response["Cache-Control"] = "no-store"
     response["X-Accel-Buffering"] = "no"  # ileride bir nginx/proxy eklenirse arabelleklemeyi kapatır
     return response
+
+
+# ---- CyberGuard "Sohbetler": sohbet geçmişi kaybolmasın diye (bkz. core.copilot_conversations) --
+
+@require_http_methods(["GET", "POST"])
+@_staff_json
+def copilot_conversations_view(request):
+    """GET: geçmiş sohbetlerin kısa listesi (en son güncellenen önce). POST: boş, yeni bir sohbet
+    açar — panelde "+ Yeni sohbet" bunu çağırır; ilk mesaj gönderildiğinde copilot_view zaten
+    otomatik bir sohbet oluşturduğundan bu uç yalnızca kullanıcı AÇIKÇA yeni bir sohbete geçmek
+    istediğinde kullanılır (devam eden sohbetle karışmasın diye)."""
+    if request.method == "GET":
+        try:
+            limit = min(100, max(1, int(request.GET.get("limit", 30))))
+        except ValueError:
+            return JsonResponse({"error": "geçersiz limit"}, status=400)
+        qs = CopilotConversation.objects.order_by("-updated_at")[:limit]
+        return JsonResponse({"results": [copilot_conversations.serialize_brief(c) for c in qs]})
+    conv = CopilotConversation.objects.create(created_by=f"user:{request.user.pk}")
+    return JsonResponse(copilot_conversations.serialize_full(conv), status=201)
+
+
+@require_http_methods(["GET", "PATCH", "DELETE"])
+@_staff_json
+def copilot_conversation_detail_view(request, conversation_id):
+    """GET: tam mesaj geçmişi (panel yeniden açıldığında/seçildiğinde sohbeti geri yükler).
+    PATCH: yalnızca başlık yeniden adlandırılabilir. DELETE: sohbeti siler."""
+    conv = CopilotConversation.objects.filter(pk=conversation_id).first()
+    if conv is None:
+        return JsonResponse({"error": "sohbet bulunamadı"}, status=404)
+    if request.method == "DELETE":
+        conv.delete()
+        return JsonResponse({"ok": True})
+    if request.method == "GET":
+        return JsonResponse(copilot_conversations.serialize_full(conv))
+    payload, err = _json_body(request)
+    if err:
+        return err
+    if "title" in payload:
+        conv.title = str(payload["title"]).strip()[:200]
+        conv.save(update_fields=["title", "updated_at"])
+    return JsonResponse(copilot_conversations.serialize_full(conv))

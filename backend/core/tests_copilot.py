@@ -424,7 +424,8 @@ class CopilotViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         deltas = "".join(e["text"] for e in events if e["type"] == "delta")
         self.assertEqual(deltas, "Açık olay yok.")
-        self.assertEqual(events[-1], {"type": "done", "mode": "analyst"})
+        self.assertEqual(events[-1]["mode"], "analyst")
+        self.assertIn("conversation_id", events[-1])  # otomatik sohbet kaydı (bkz. CopilotConversationAutoSaveTests)
         args, kwargs = fake_agent.reply_stream.call_args
         self.assertEqual(args, ([], "Saldırı var mı?"))
         self.assertEqual(kwargs["mode"], "analyst")

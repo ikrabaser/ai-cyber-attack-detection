@@ -415,3 +415,25 @@ class ScenarioRun(models.Model):
 
     def __str__(self):
         return f"{self.get_scenario_display()} · {self.created_at:%Y-%m-%d %H:%M} · {self.impact_level}"
+
+
+class CopilotConversation(models.Model):
+    """CyberGuard sohbet panelindeki bir konuşmanın saklanmış hâli. Elle bir "kaydet" adımı YOKTUR
+    — panel her turun (kullanıcı mesajı + asistan yanıtı) sonunda burayı otomatik oluşturur/günceller
+    (bkz. core/copilot_conversations.py:append_turn, views_panel.copilot_view), bu yüzden bir sohbet
+    ilk mesajdan itibaren kaybolmaz. `messages`, panelin zaten kullandığı
+    [{"role": "user"|"assistant", "content": str}, ...] biçiminin aynısıdır (bkz. core.copilot) —
+    ayrı bir şema icat edilmez."""
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+    created_by = models.CharField(max_length=128, blank=True)
+    mode = models.CharField(max_length=16, blank=True, help_text="Son kullanılan çalışma modu (advisor/analyst/response)")
+    title = models.CharField(max_length=200, blank=True, help_text="Boşsa ilk mesajdan otomatik üretilir")
+    messages = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.title or f"Sohbet #{self.pk}"

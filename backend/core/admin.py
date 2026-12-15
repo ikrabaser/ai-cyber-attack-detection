@@ -4,6 +4,7 @@ from .models import (
     Action,
     AnalysisRun,
     AuditLog,
+    CopilotConversation,
     Dependency,
     Device,
     DeviceService,
@@ -178,6 +179,23 @@ class ScenarioRunAdmin(admin.ModelAdmin):
     list_filter = ("scenario", "impact_level", "is_demo")
     search_fields = ("label", "created_by")
     readonly_fields = [f.name for f in ScenarioRun._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CopilotConversation)
+class CopilotConversationAdmin(admin.ModelAdmin):
+    """Yalnızca CyberGuard panelinden (her sohbet turu sonunda otomatik) yazılır — admin'den
+    yeni kayıt eklenemez/değiştirilemez, yalnızca incelenir ya da (istenirse) silinir."""
+
+    list_display = ("updated_at", "title", "mode", "created_by", "created_at")
+    list_filter = ("mode",)
+    search_fields = ("title", "created_by")
+    readonly_fields = [f.name for f in CopilotConversation._meta.fields]
 
     def has_add_permission(self, request):
         return False

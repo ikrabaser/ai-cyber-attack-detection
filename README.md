@@ -152,6 +152,17 @@ içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
   `CopilotAgent.reply` içinde ayrı ayrı doğrulanır (defense in depth); ikinci kontrol
   başarısız olursa sessizce Analist'e düşülür, asla Müdahale'ye yükseltilmez.
 
+**Sohbetler (kalıcı geçmiş)**: her sohbet turu (kullanıcı mesajı + asistan yanıtı) sunucu
+tarafında otomatik olarak bir `CopilotConversation`'a yazılır (`core/copilot_conversations.py`,
+`core/models.py`) — elle bir "kaydet" adımı yoktur. Panelde "Sohbetler" açılır listesi geçmiş
+sohbetleri (başlık ilk mesajdan otomatik üretilir, en son güncellenen üstte) gösterir; bir
+sohbete tıklamak onu geri yükler, "+ Yeni sohbet" yeni bir kayıt başlatır, ✕ siler. Aktif sohbetin
+kimliği tarayıcıda (`localStorage`) tutulur, bu yüzden sayfa yenilense/panel kapatılsa bile aynı
+sohbete otomatik devam edilir. Uçlar: `GET/POST /panel/api/copilot/conversations/`,
+`GET/PATCH/DELETE /panel/api/copilot/conversations/<id>/` (hepsi staff-only). Kayıt başarısız
+olursa (ör. DB sorunu) sohbet akışının kendisi KESİLMEZ, yalnızca o tur loglanır ve saklanmamış
+olur — "sohbetler kaybolmasın" ile "sohbet akışı kesilmesin" bilinçli olarak ayrı tutulur.
+
 Güvenlik katmanları:
 - CyberGuard'dan (`proposed_by="cyberguard"`) gelen her öneri, kademe (`AUTO_REMEDIATION_MODE`)
   ne olursa olsun HER ZAMAN insan onayı bekler — otomatik `enforce` kademesi yalnızca sensör

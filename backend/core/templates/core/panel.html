@@ -250,6 +250,13 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .cg-prompt-toggle{width:100%;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:8px 0;cursor:pointer}
 .cg-prompt-toggle:hover{color:var(--text)}
 .cg-prompts-float{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;max-height:160px;overflow-y:auto;border-bottom:1px solid var(--line)}
+.cg-conv-list{flex:none;display:flex;flex-direction:column;gap:2px;padding:8px 16px;max-height:220px;overflow-y:auto;border-bottom:1px solid var(--line)}
+.cg-conv-list-head{display:flex;justify-content:flex-end;padding-bottom:6px}
+.cg-conv-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 4px;border-radius:5px;cursor:pointer;font-size:12px}
+.cg-conv-row:hover{background:var(--panel-2)}
+.cg-conv-row.active{background:var(--panel-2);outline:1px solid var(--info)}
+.cg-conv-row .g{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cg-conv-row .t{color:var(--muted);font-size:11px;white-space:nowrap}
 .cg-prompt-group-label{width:100%;font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:4px}
 .cg-prompt-group-label:first-child{margin-top:0}
 .cg-prompt-btn{border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:11.5px;padding:5px 10px;border-radius:999px;cursor:pointer}
@@ -885,6 +892,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <button type="button" id="cg-prompt-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-prompts">Hazır sorular ▾</button>
     </div>
     <div id="cg-prompts" class="cg-prompts-float" aria-label="Hazır sorular" hidden></div>
+    <div class="cg-prompt-toggle-row" id="cg-conv-toggle-row">
+      <button type="button" id="cg-conv-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-conv-list">Sohbetler ▾</button>
+    </div>
+    <div id="cg-conv-list" class="cg-conv-list" aria-label="Kayıtlı sohbetler" hidden>
+      <div class="cg-conv-list-head">
+        <button type="button" id="cg-conv-new" class="btn small">+ Yeni sohbet</button>
+      </div>
+      <div id="cg-conv-items"></div>
+      <div class="empty" id="cg-conv-empty" hidden>Henüz kayıtlı sohbet yok.</div>
+    </div>
     <div class="cg-panel-main">
       <div class="cg-panel-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></div>
       <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
@@ -2257,10 +2274,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   // ---- CyberGuard (sohbet, salt okunur) --------------------------------------
-  // Sohbet geçmişi yalnızca bu sayfa açıkken bellekte tutulur (sayfa yenilenince kaybolur);
-  // her istekte sunucuya tekrar gönderilir, ayrıca saklanmaz (bkz. copilot.py docstring'i).
+  // copilotHistory yalnızca bu SAYFA açıkken bellekte tutulur ve her istekte modele tekrar
+  // gönderilir (bkz. copilot.py docstring'i) — ama sohbetin kendisi artık KAYBOLMAZ: her tur
+  // sonunda sunucu tarafında bir CopilotConversation'a otomatik yazılır (bkz.
+  // core/copilot_conversations.py, views_panel.copilot_view), kimliği (cgConversationId)
+  // localStorage'da tutulur ve panel her açıldığında/sayfa yenilendiğinde sohbet geri yüklenir.
   let copilotHistory = [];
   let copilotBusy = false;
+  const CG_CONV_KEY = 'cg-conversation-id';
+  let cgConversationId = null;
+  try {
+    const savedConvId = localStorage.getItem(CG_CONV_KEY);
+    cgConversationId = savedConvId ? Number(savedConvId) : null;
+  } catch {}
   const CG_OPMODE_KEY = 'cg-opmode';
   const CG_OPMODE_LABELS = { advisor: 'Danışman', analyst: 'Analist', response: 'Müdahale' };
   let cgOpMode = 'analyst';
@@ -2337,7 +2363,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-CSRFToken': copilotCsrfToken() },
-        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode }),
+        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, conversation_id: cgConversationId }),
       });
       const contentType = r.headers.get('Content-Type') || '';
       if (!contentType.includes('text/event-stream')) {
@@ -2372,6 +2398,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
             bubble.setTrace(trace);
           } else if (evt.type === 'done') {
             finalMode = evt.mode;
+            if (evt.conversation_id) cgSaveConversationId(evt.conversation_id);
           } else if (evt.type === 'error') {
             throw new Error(evt.error || 'asistan şu anda yanıt veremedi');
           }
@@ -2387,6 +2414,83 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       copilotBusy = false;
       $('copilot-send').disabled = false;
     }
+  }
+
+  // ---- CyberGuard "Sohbetler": kayıtlı sohbetleri listele/aç/sil, yeni sohbete geç --------------
+  function cgSaveConversationId(id) {
+    cgConversationId = id || null;
+    try {
+      if (cgConversationId) localStorage.setItem(CG_CONV_KEY, String(cgConversationId));
+      else localStorage.removeItem(CG_CONV_KEY);
+    } catch {}
+  }
+
+  function cgClearLog() {
+    $('copilot-log').replaceChildren(
+      el('div', { cls: 'copilot-msg copilot-msg-bot' },
+        el('div', { cls: 'copilot-bubble', text: 'Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler).' })),
+    );
+  }
+
+  function cgNewConversation() {
+    cgSaveConversationId(null);
+    copilotHistory = [];
+    cgClearLog();
+    cgConvListSetOpen(false);
+  }
+
+  async function cgLoadConversation(id) {
+    try {
+      const r = await fetch(`${cfg.copilotConversationsUrl}${id}/`, { credentials: 'same-origin' });
+      const d = await r.json();
+      if (!r.ok) { toast(d.error || 'Sohbet açılamadı', 'bad'); return; }
+      copilotHistory = d.messages.map((m) => ({ role: m.role, content: m.content }));
+      $('copilot-log').replaceChildren();
+      for (const m of d.messages) copilotAppend(m.role, m.content);
+      cgSaveConversationId(d.id);
+      cgConvListSetOpen(false);
+    } catch (err) {
+      toast('Sohbet açılamadı: ' + err.message, 'bad');
+    }
+  }
+
+  function cgConvRow(conv) {
+    const row = el('div', { cls: 'cg-conv-row' + (conv.id === cgConversationId ? ' active' : '') },
+      el('span', { cls: 'g', title: conv.title, text: conv.title }),
+      el('span', { cls: 't', text: fmtTime(conv.updated_at) }),
+    );
+    row.addEventListener('click', () => cgLoadConversation(conv.id));
+    const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm(`"${conv.title}" sohbetini silmek istiyor musunuz?`)) return;
+      const r = await fetch(`${cfg.copilotConversationsUrl}${conv.id}/`, {
+        method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() },
+      });
+      if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+      if (conv.id === cgConversationId) cgNewConversation();
+      cgLoadConversationsList();
+    });
+    row.append(del);
+    return row;
+  }
+
+  async function cgLoadConversationsList() {
+    try {
+      const r = await fetch(`${cfg.copilotConversationsUrl}?limit=30`, { credentials: 'same-origin' });
+      const d = await r.json();
+      $('cg-conv-items').replaceChildren(...d.results.map(cgConvRow));
+      $('cg-conv-empty').hidden = !!d.results.length;
+    } catch (err) {
+      toast('Sohbetler yüklenemedi: ' + err.message, 'bad');
+    }
+  }
+
+  function cgConvListSetOpen(open) {
+    $('cg-conv-list').hidden = !open;
+    $('cg-conv-toggle').setAttribute('aria-expanded', String(open));
+    $('cg-conv-toggle').textContent = open ? 'Sohbetler ▴' : 'Sohbetler ▾';
+    if (open) cgLoadConversationsList();
   }
 
   // ---- Scenario Lab (Senaryo Analizi / What-If) ------------------------------------------------
@@ -3013,6 +3117,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('cg-panel-close').addEventListener('click', () => cgPanelSetOpen(false));
     $('cg-backdrop').addEventListener('click', () => cgPanelSetOpen(false));
     $('cg-prompt-toggle').addEventListener('click', () => cgPromptsSetOpen($('cg-prompts').hidden));
+    $('cg-conv-toggle').addEventListener('click', () => cgConvListSetOpen($('cg-conv-list').hidden));
+    $('cg-conv-new').addEventListener('click', () => cgNewConversation());
     $('cg-mode-small').addEventListener('click', () => cgApplyMode('small'));
     $('cg-mode-dock').addEventListener('click', () => cgApplyMode('dock'));
     $('cg-mode-full').addEventListener('click', () => cgApplyMode('full'));
@@ -3094,6 +3200,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     if (open) {
       renderCgContext();
       $('copilot-input').focus();
+      // Sayfa yenilendikten sonra panel ilk açıldığında, daha önce kaydedilmiş bir sohbet varsa
+      // (localStorage'daki cgConversationId) geri yükle — copilotHistory boşsa bu sayfa
+      // yüklemesinde henüz hiçbir şey açılmamış demektir, tekrar tekrar yüklenmesin diye kontrol edilir.
+      if (cgConversationId && copilotHistory.length === 0) cgLoadConversation(cgConversationId);
     }
   }
 
