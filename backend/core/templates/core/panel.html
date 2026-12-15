@@ -730,7 +730,26 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           <form class="sl-inv-add" id="sl-dev-add" autocomplete="off">
             <input type="text" id="sl-dev-name" placeholder="ad (ör. web-sunucu-02)" required>
             <input type="text" id="sl-dev-ip" placeholder="IP adresi" required>
-            <input type="text" id="sl-dev-role" placeholder="rol (ör. web sunucu)">
+            <select id="sl-dev-role">
+              <option value="">— rol (opsiyonel) —</option>
+              <option value="web sunucu">web sunucu</option>
+              <option value="API sunucu">API sunucu</option>
+              <option value="veritabanı sunucu">veritabanı sunucu</option>
+              <option value="dosya sunucu">dosya sunucu</option>
+              <option value="DNS sunucu">DNS sunucu</option>
+              <option value="mail sunucu">mail sunucu</option>
+              <option value="güvenlik duvarı (firewall)">güvenlik duvarı (firewall)</option>
+              <option value="yük dengeleyici">yük dengeleyici</option>
+              <option value="izleme / loglama sunucu">izleme / loglama sunucu</option>
+              <option value="yedekleme sunucu">yedekleme sunucu</option>
+              <option value="proxy sunucu">proxy sunucu</option>
+              <option value="VPN ağ geçidi">VPN ağ geçidi</option>
+              <option value="kimlik doğrulama sunucu">kimlik doğrulama sunucu</option>
+              <option value="sensör">sensör</option>
+              <option value="istemci / iş istasyonu">istemci / iş istasyonu</option>
+              <option value="__custom__">Diğer (elle yaz)…</option>
+            </select>
+            <input type="text" id="sl-dev-role-custom" placeholder="rol yaz…" hidden>
             <select id="sl-dev-crit">
               <option value="low">Düşük</option>
               <option value="medium" selected>Orta</option>
@@ -2909,12 +2928,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function slInitInventoryForms() {
+    $('sl-dev-role').addEventListener('change', () => {
+      const isCustom = $('sl-dev-role').value === '__custom__';
+      $('sl-dev-role-custom').hidden = !isCustom;
+      if (isCustom) $('sl-dev-role-custom').focus();
+    });
     $('sl-dev-add').addEventListener('submit', (e) => {
       e.preventDefault();
+      const roleSel = $('sl-dev-role').value;
+      const role = roleSel === '__custom__' ? $('sl-dev-role-custom').value.trim() : roleSel;
       slSubmitInvForm(cfg.devicesUrl, {
         name: $('sl-dev-name').value.trim(), ip_address: $('sl-dev-ip').value.trim(),
-        role: $('sl-dev-role').value.trim(), criticality: $('sl-dev-crit').value,
-      }, () => { $('sl-dev-add').reset(); slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); slLoadStats(); });
+        role: role, criticality: $('sl-dev-crit').value,
+      }, () => { $('sl-dev-add').reset(); $('sl-dev-role-custom').hidden = true; slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); slLoadStats(); });
     });
     $('sl-dep-add').addEventListener('submit', (e) => {
       e.preventDefault();
