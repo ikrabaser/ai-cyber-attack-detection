@@ -13,7 +13,7 @@ from django.test import Client, TestCase, override_settings
 
 from . import copilot
 from .copilot import COPILOT_TOOLS, CopilotAgent
-from .models import Action, AuditLog, Event
+from .models import Action, AuditLog, Dependency, Device, Event, FirewallRule
 
 User = get_user_model()
 
@@ -105,6 +105,15 @@ class CopilotToolsTests(TestCase):
         self.assertIn("get_security_report", names)
         self.assertIn("get_traffic_anomalies", names)
         self.assertIn("search_incident_history", names)
+
+    def test_what_if_tools_are_offered(self):
+        """What-If Analizi araçları (bkz. core/whatif.py) salt okunur modlarda sunulur."""
+        names = {t["name"] for t in COPILOT_TOOLS}
+        self.assertIn("simulate_what_if_close_port", names)
+        self.assertIn("simulate_what_if_isolate_host", names)
+        self.assertIn("simulate_what_if_firewall_rule_change", names)
+        self.assertIn("assess_what_if_vulnerability_risk", names)
+        self.assertIn("assess_what_if_false_positive_safety", names)
 
     def test_no_tool_in_any_mode_grants_shell_or_raw_db_access(self):
         """Kilitli kapı: hiçbir modda (gelecekte de) shell/SQL benzeri bir araç eklenmemeli.
@@ -226,6 +235,73 @@ class CopilotResponseModeTests(TestCase):
         sent_tools = client.messages.stream.call_args.kwargs["tools"]
         names = {t["name"] for t in sent_tools}
         self.assertNotIn("propose_action", names)  # Analist'e düşüldü
+
+
+class CopilotWhatIfToolDispatchTests(TestCase):
+    """_run_readonly_tool -> core.whatif kablolaması; gerçek DB fixture'larıyla uçtan uca
+    (whatif.py'nin kendi mantığı core.tests_whatif'te zaten ayrıntılı test edildi, burada yalnızca
+    doğru fonksiyona doğru argümanlarla yönlendiğini doğruluyoruz)."""
+
+    def setUp(self):
+        self.web = Device.objects.create(name="web-sunucu", ip_address="10.0.0.10")
+        self.db = Device.objects.create(name="veritabani", ip_address="10.0.0.20")
+
+    def test_simulate_what_if_close_port(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.db, target_port=5432, protocol="tcp",
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_close_port", {"device": "veritabani", "port": 5432}
+        )
+        self.assertEqual(result["scenario"], "close_port")
+        self.assertEqual(result["verdict"]["level"], "high")
+
+    def test_simulate_what_if_isolate_host(self):
+        result = copilot._run_readonly_tool("simulate_what_if_isolate_host", {"device": "web-sunucu"})
+        self.assertEqual(result["scenario"], "isolate_host")
+
+    def test_simulate_what_if_firewall_rule_change(self):
+        rule = FirewallRule.objects.create(
+            name="allow-db", source="10.0.0.10", destination="10.0.0.20", port=5432,
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_firewall_rule_change", {"rule_id": rule.pk, "new_action": "deny"}
+        )
+        self.assertEqual(result["scenario"], "change_firewall_rule")
+
+    def test_simulate_what_if_firewall_rule_change_with_disable(self):
+        rule = FirewallRule.objects.create(
+            name="allow-db", source="10.0.0.10", destination="10.0.0.20", port=5432,
+            action=FirewallRule.Action.ALLOW, priority=10,
+        )
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_firewall_rule_change", {"rule_id": rule.pk, "disable": True}
+        )
+        self.assertEqual(result["scenario"], "change_firewall_rule")
+
+    def test_assess_what_if_vulnerability_risk(self):
+        result = copilot._run_readonly_tool(
+            "assess_what_if_vulnerability_risk", {"cve_id": "CVE-2099-1", "device": "web-sunucu"}
+        )
+        self.assertEqual(result["scenario"], "vulnerability_risk")
+
+    def test_assess_what_if_false_positive_safety(self):
+        event = Event.objects.create(
+            source_ip="203.0.113.5", target_host="10.0.0.10", attack_type="port_scan",
+            risk_score=0.2, risk_level=Event.Level.LOW,
+        )
+        result = copilot._run_readonly_tool(
+            "assess_what_if_false_positive_safety", {"event_id": event.pk}
+        )
+        self.assertEqual(result["scenario"], "false_positive_safety")
+
+    def test_unknown_device_surfaces_as_error_dict_not_exception(self):
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_close_port", {"device": "yok-boyle-bir-cihaz", "port": 80}
+        )
+        self.assertIn("error", result)
 
 
 class CopilotAgentReplyTests(TestCase):

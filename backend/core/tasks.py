@@ -1,7 +1,7 @@
 from django.utils import timezone
 from procrastinate.contrib.django import app
 
-from . import actions, audit, incidents, realtime, threat_feeds
+from . import actions, audit, incidents, realtime, threat_feeds, topology
 from .agent import get_agent
 from .models import AnalysisRun, Event, Incident
 
@@ -86,3 +86,11 @@ def refresh_threat_intel_feeds(timestamp):
     """Günde bir: CISA KEV, FIRST.org EPSS ve abuse.ch Feodo Tracker'ı günceller (bkz.
     threat_feeds.py). Canlı alarm yolunda değildir; yalnızca bu görev dış ağa çıkar."""
     return threat_feeds.refresh_all()
+
+
+@app.periodic(cron="42 * * * *")
+@app.task(queue="maintenance")
+def refresh_observed_topology(timestamp):
+    """Saatte bir: What-If Analizi'nin OBSERVED bağımlılık kenarlarını Event geçmişinden yeniden
+    üretir (bkz. topology.py). MANUAL (elle girilmiş) kayıtlara dokunmaz; dış ağa çıkmaz."""
+    return topology.refresh_observed_dependencies()

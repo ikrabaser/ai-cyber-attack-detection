@@ -168,6 +168,43 @@ Güvenlik katmanları:
 - Terminale ya da veritabanına doğrudan erişim hiçbir modda yoktur; tek yazma yolu
   `propose_action`, o da politika katmanından (`core/actions.py`) geçer.
 
+#### Senaryo Analizi (What-If): tahmin değil, hesaplama
+
+Sistem artık yalnızca bir sohbet botu değil — gerçek bir değişiklik yapmadan ÖNCE, bilinen ağ
+topolojisi/cihaz bağımlılıkları/firewall kuralları üzerinden deterministik, LLM'siz bir analiz
+motoru (`core/whatif.py`) çalıştırabiliyor. Beş senaryo:
+
+1. **Bir portu kapatırsam?** (`close_port`) — o porta bağımlı cihazları ve kritikliklerini listeler.
+2. **Bir cihazı izole edersem?** (`isolate_host`) — hem ona bağımlı olanları hem onun bağımlı
+   olduklarını (iki yönlü) listeler.
+3. **Bir firewall kuralını değiştirirsem/devre dışı bırakırsam?** (`firewall_rule_change`) — kuralın
+   ÖNCESİ/SONRASI haliyle tüm bilinen bağımlılıkları yeniden değerlendirir, hangi bağlantıların
+   kesileceğini/açılacağını raporlar.
+4. **Bir açığı gidermezsem?** (`vulnerability_risk`) — mevcut KEV/EPSS sorgusunu (`agent_tools.lookup_cve`)
+   kullanır, varsa hedef cihazın kritikliği ve bağımlı sayısıyla zenginleştirir.
+5. **Bir alarmı yanlış pozitif işaretlemek güvenli mi?** (`false_positive_safety`) — aynı kaynaktan
+   başka olay/onaylanmış incident var mı, hedef cihaz ne kadar kritik, buna bakar.
+
+**Veri modeli (`core/models.py`): `Device`, `DeviceService`, `Dependency`, `FirewallRule`.**
+Bu proje için gerçek bir ağ keşif/izleme altyapısı yok, bu yüzden hibrit bir yaklaşım kullanıldı:
+
+- **Elle girilen (`Dependency.Source.MANUAL`)** kayıtlar admin panelinden girilir — güvenilir temel
+  gerçek. `Device`/`DeviceService`/`FirewallRule` de yalnızca admin'den yönetilir.
+- **Gözlemlenen (`Dependency.Source.OBSERVED`)** kayıtlar `core/topology.py:refresh_observed_dependencies()`
+  tarafından `Event` geçmişinden (son 30 gün, saatlik periyodik görev) otomatik çıkarılır — ama bu
+  yalnızca sensörün şüpheli/saldırı olarak işaretlediği trafiği yansıtır (tam bir "normal trafik"
+  logu tutulmuyor), bu yüzden OBSERVED kayıtlar panelde ve CyberGuard yanıtlarında her zaman
+  "doğrulanmamış" olarak ayrıca işaretlenir ve MANUAL kayıtlarla asla karıştırılmaz.
+
+**İki erişim yüzeyi de aynı motoru kullanır** (tutarlı sonuç verirler):
+- **CyberGuard sohbeti**: `simulate_what_if_close_port`, `simulate_what_if_isolate_host`,
+  `simulate_what_if_firewall_rule_change`, `assess_what_if_vulnerability_risk`,
+  `assess_what_if_false_positive_safety` araçları (Analist ve Müdahale modunda, salt okunur).
+- **Senaryo Analizi paneli** (panel sekmesi): yapılandırılmış form — cihaz/port/kural seçilir,
+  `GET /panel/api/topology/` dropdown verisini, `POST /panel/api/whatif/` sonucu döner. Sonuç
+  ekranındaki "CyberGuard'a sor" düğmesi, aynı soruyu doğal dilde CyberGuard sohbetine taşır (yalnızca
+  giriş kutusunu doldurur, otomatik göndermez — gönderme kararı her zaman analistte kalır).
+
 ### Incident (olay yönetimi)
 
 Sensör aynı saldırgan için her 10 saniyelik pencerede yeni olay üretir. Bu olaylar tek bir **incident** altında toplanır

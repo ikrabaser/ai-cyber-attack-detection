@@ -4,8 +4,12 @@ from .models import (
     Action,
     AnalysisRun,
     AuditLog,
+    Dependency,
+    Device,
+    DeviceService,
     EpssScore,
     Event,
+    FirewallRule,
     Incident,
     KnownExploitedVulnerability,
     MaliciousIp,
@@ -122,3 +126,43 @@ class MaliciousIpAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+# Aşağıdaki dört model What-If Analizi'nin (bkz. core/topology.py, core/whatif.py) veri temelidir.
+# Device/DeviceService/FirewallRule tamamen elle girilir (gerçek bir ağ keşfi yoktur — bu, kullanıcının
+# kendi laboratuvar ağının bilinen gerçeği). Dependency hem elle girilebilir HEM DE Event geçmişinden
+# otomatik üretilir (source=observed, bkz. refresh_observed_dependencies) — otomatik üretilenler de
+# admin'den düzenlenebilir/silinebilir (ör. gürültülü/yanlış bir çıkarımı elemek için).
+
+
+class DeviceServiceInline(admin.TabularInline):
+    model = DeviceService
+    extra = 1
+
+
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    list_display = ("name", "ip_address", "role", "criticality")
+    list_filter = ("criticality",)
+    search_fields = ("name", "ip_address", "role")
+    inlines = [DeviceServiceInline]
+
+
+@admin.register(Dependency)
+class DependencyAdmin(admin.ModelAdmin):
+    list_display = (
+        "source_device", "target_device", "target_port", "protocol",
+        "criticality", "source", "observation_count", "last_observed_at",
+    )
+    list_filter = ("source", "criticality", "protocol")
+    search_fields = ("source_device__name", "target_device__name")
+    autocomplete_fields = ("source_device", "target_device")
+
+
+@admin.register(FirewallRule)
+class FirewallRuleAdmin(admin.ModelAdmin):
+    list_display = (
+        "priority", "name", "source", "destination", "port", "protocol", "action", "enabled",
+    )
+    list_filter = ("action", "enabled", "protocol")
+    search_fields = ("name", "source", "destination")

@@ -249,3 +249,128 @@ class MaliciousIp(models.Model):
 
     def __str__(self):
         return f"{self.ip_address} ({self.malware})"
+
+
+class Device(models.Model):
+    """What-If Analizi için ağdaki bir cihaz/host (bkz. core/topology.py, core/whatif.py).
+
+    Elle girilir (admin panelinden) — sistemde gerçek bir ağ keşfi/envanteri yoktur; bu, kullanıcının
+    kendi laboratuvar ağının BİLİNEN gerçeği olarak kabul edilir. Bağımlılıklar (Dependency) ayrıca
+    Event geçmişinden otomatik da çıkarılabilir (bkz. core/topology.refresh_observed_dependencies),
+    ama cihaz envanterinin kendisi her zaman elle girilir."""
+
+    class Criticality(models.TextChoices):
+        LOW = "low", "Düşük"
+        MEDIUM = "medium", "Orta"
+        HIGH = "high", "Yüksek"
+        CRITICAL = "critical", "Kritik"
+
+    name = models.CharField(max_length=128, unique=True)
+    ip_address = models.GenericIPAddressField(unique=True)
+    role = models.CharField(max_length=64, blank=True, help_text="ör. web sunucu, veritabanı, sensör")
+    criticality = models.CharField(max_length=8, choices=Criticality.choices, default=Criticality.MEDIUM)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.ip_address})"
+
+
+class DeviceService(models.Model):
+    """Bir cihazda çalışan, başka cihazların bağımlı olabileceği bir servis (ör. 5432/tcp postgres)."""
+
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="services")
+    port = models.PositiveIntegerField()
+    protocol = models.CharField(max_length=8, default="tcp")
+    name = models.CharField(max_length=64, blank=True, help_text="ör. postgres, ssh, http")
+
+    class Meta:
+        ordering = ["device__name", "port"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["device", "port", "protocol"], name="unique_device_port_protocol"
+            ),
+        ]
+
+    def __str__(self):
+        label = f" {self.name}" if self.name else ""
+        return f"{self.device.name}:{self.port}/{self.protocol}{label}"
+
+
+class Dependency(models.Model):
+    """source_device, target_device'ın (varsa belirli bir port/servisteki) hizmetine bağımlıdır
+    (ör. web sunucu -> veritabanı:5432). What-If motoru bir port kapatılırsa/host izole edilirse
+    hangi cihazların etkileneceğini bu grafiği gezerek bulur (bkz. core/whatif.py).
+
+    source=MANUAL: admin'den elle girilmiş, güvenilir bağımlılık.
+    source=OBSERVED: core.topology.refresh_observed_dependencies() tarafından mevcut Event
+    kayıtlarından (sensörün gözlemlediği trafik) otomatik çıkarılmış, DOĞRULANMAMIŞ bağımlılık —
+    yalnızca bu projedeki saldırı/anomali olarak işaretlenmiş trafiği yansıtır (sensör normal
+    trafiğin tam günlüğünü tutmaz), bu yüzden what-if sonuçlarında MANUAL'dan ayrı ve daha
+    düşük güvenilirlikte sunulur."""
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Elle girildi"
+        OBSERVED = "observed", "Gözlemlendi (doğrulanmamış)"
+
+    class Criticality(models.TextChoices):
+        SOFT = "soft", "Esnek (alternatifi var)"
+        HARD = "hard", "Zorunlu (alternatifsiz)"
+
+    source_device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="depends_on")
+    target_device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="depended_on_by")
+    target_port = models.PositiveIntegerField(null=True, blank=True, help_text="Boşsa cihazın tamamı")
+    protocol = models.CharField(max_length=8, default="tcp")
+    criticality = models.CharField(max_length=8, choices=Criticality.choices, default=Criticality.HARD)
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.MANUAL)
+    description = models.TextField(blank=True)
+    # Yalnızca source=OBSERVED için anlamlı: kaç kez gözlemlendi, en son ne zaman.
+    observation_count = models.PositiveIntegerField(default=0)
+    last_observed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["source_device__name", "target_device__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_device", "target_device", "target_port", "protocol", "source"],
+                name="unique_dependency_edge",
+            ),
+        ]
+
+    def __str__(self):
+        port = f":{self.target_port}" if self.target_port else ""
+        return f"{self.source_device.name} -> {self.target_device.name}{port} [{self.source}]"
+
+
+class FirewallRule(models.Model):
+    """Mevcut (varsayılan) firewall politikasının elle girilmiş, statik bir temsili — What-If
+    motorunun "bu kuralı değiştirirsem hangi bağlantılar kesilir?" sorusunu cevaplaması için.
+    core.actions.Action'daki dinamik block_ip/isolate_host önerilerinden FARKLI bir şeydir: bu,
+    CyberGuard'ın önerdiği değil, ağda zaten var olan statik kuralların envanteridir.
+
+    Değerlendirme: priority küçükten büyüğe sıralı gezilir, source/destination/port/protocol ile
+    eşleşen İLK etkin (enabled) kural kazanır (gerçek firewall'lardaki gibi). Eşleşen kural yoksa
+    varsayılan DENY kabul edilir — whitelist modeli (bkz. core/whatif.py:effective_action_for_flow)."""
+
+    class Action(models.TextChoices):
+        ALLOW = "allow", "İzin ver"
+        DENY = "deny", "Engelle"
+
+    name = models.CharField(max_length=128)
+    source = models.CharField(max_length=64, default="any", help_text="IP/CIDR ya da 'any'")
+    destination = models.CharField(max_length=64, default="any", help_text="IP/CIDR ya da 'any'")
+    port = models.PositiveIntegerField(null=True, blank=True, help_text="Boşsa tüm portlar")
+    protocol = models.CharField(max_length=8, default="tcp")
+    action = models.CharField(max_length=8, choices=Action.choices, default=Action.ALLOW)
+    priority = models.PositiveIntegerField(default=100, help_text="Küçük sayı önce değerlendirilir")
+    enabled = models.BooleanField(default=True)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["priority", "id"]
+
+    def __str__(self):
+        port = self.port if self.port is not None else "*"
+        return f"[{self.priority}] {self.source}->{self.destination}:{port}/{self.protocol} {self.action}"

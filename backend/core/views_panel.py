@@ -24,8 +24,8 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
-from . import audit, copilot, event_filters, incident_detail, realtime, source_detail, stats
-from .models import Action, AuditLog, Event, Incident
+from . import audit, copilot, event_filters, incident_detail, realtime, source_detail, stats, whatif
+from .models import Action, AuditLog, Device, Event, FirewallRule, Incident
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +152,8 @@ def panel(request):
             "incidentUrl": "/panel/api/incident/",
             "mlUrl": "/panel/api/ml/",
             "copilotUrl": "/panel/api/copilot/",
+            "topologyUrl": "/panel/api/topology/",
+            "whatifUrl": "/panel/api/whatif/",
             "mode": mode,
             "cyberguardResponseAllowed": copilot.user_can_use_response_mode(request.user),
             "channels": [
@@ -268,6 +270,71 @@ def incident_view(request):
     except incident_detail.IncidentNotFound as exc:
         return JsonResponse({"error": str(exc)}, status=404)
     response = JsonResponse(data)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_staff_json
+def topology_view(request):
+    """Senaryo Analizi panelinin dropdown'ları için: bilinen cihazlar ve firewall kuralları (bkz.
+    core/models.py: Device, FirewallRule — elle girilir, admin'den düzenlenir). Salt okunur envanter
+    listesi; CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarıyla AYNI veriye
+    bakar (bkz. core/whatif.py)."""
+    devices = [
+        {"id": d.pk, "name": d.name, "ip": d.ip_address, "criticality": d.criticality, "role": d.role}
+        for d in Device.objects.order_by("name")
+    ]
+    rules = [
+        {
+            "id": r.pk, "name": r.name, "source": r.source, "destination": r.destination,
+            "port": r.port, "protocol": r.protocol, "action": r.action, "enabled": r.enabled,
+        }
+        for r in FirewallRule.objects.order_by("priority", "id")
+    ]
+    response = JsonResponse({"devices": devices, "firewall_rules": rules})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+# Senaryo adı -> core.whatif fonksiyonuna yönlendirme. Panelin yapılandırılmış formundan VE
+# CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarından AYNI motor çağrılır —
+# iki yüzey de tutarlı sonuç verir (bkz. copilot.py:_run_readonly_tool).
+WHAT_IF_SCENARIOS = {
+    "close_port": lambda p: whatif.close_port(p.get("device"), p.get("port"), p.get("protocol", "tcp")),
+    "isolate_host": lambda p: whatif.isolate_host(p.get("device")),
+    "firewall_rule_change": lambda p: whatif.change_firewall_rule(
+        p.get("rule_id"), new_action=p.get("new_action"), disable=p.get("disable", False)
+    ),
+    "vulnerability_risk": lambda p: whatif.vulnerability_risk(p.get("cve_id"), p.get("device")),
+    "false_positive_safety": lambda p: whatif.false_positive_safety(p.get("event_id")),
+}
+
+
+@require_POST
+@_staff_json
+def whatif_view(request):
+    """Senaryo Analizi: yapılandırılmış girdiyle (host/port/kural seç) bir What-If senaryosunu
+    SİSTEMDE HİÇBİR ŞEY DEĞİŞTİRMEDEN, anında ve LLM'siz hesaplar (bkz. core/whatif.py). Sonucu
+    isterse kullanıcı ayrıca CyberGuard sohbetine de taşıyıp yorumlatabilir (panel.html)."""
+    try:
+        payload = json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+
+    scenario = payload.get("scenario")
+    handler = WHAT_IF_SCENARIOS.get(scenario)
+    if handler is None:
+        return JsonResponse({"error": f"geçersiz senaryo: {scenario}"}, status=400)
+
+    result = handler(payload)
+    status = 400 if "error" in result else 200
+    if status == 200:
+        audit.record(
+            f"user:{request.user.pk}", "whatif_analysis", scenario, "ok",
+            **{k: v for k, v in payload.items() if k != "scenario"},
+        )
+    response = JsonResponse(result, status=status)
     response["Cache-Control"] = "no-store"
     return response
 
