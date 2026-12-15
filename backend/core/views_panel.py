@@ -24,7 +24,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
-from . import copilot, event_filters, incident_detail, realtime, source_detail, stats
+from . import audit, copilot, event_filters, incident_detail, realtime, source_detail, stats
 from .models import Action, AuditLog, Event, Incident
 
 log = logging.getLogger(__name__)
@@ -153,6 +153,7 @@ def panel(request):
             "mlUrl": "/panel/api/ml/",
             "copilotUrl": "/panel/api/copilot/",
             "mode": mode,
+            "cyberguardResponseAllowed": copilot.user_can_use_response_mode(request.user),
             "channels": [
                 realtime.CHANNEL_FEED,
                 realtime.CHANNEL_ACTIONS,
@@ -294,9 +295,11 @@ def _clean_copilot_history(raw):
 @require_POST
 @_staff_json
 def copilot_view(request):
-    """CyberGuard sohbeti: panel verisini SALT OKUNUR sorgulayan çok turlu bir sohbet.
-    Eylem önermez/uygulamaz (bkz. copilot.py docstring'i). CSRF korumalıdır (bkz. panel.html'de
-    {% csrf_token %} ve istek başlığındaki X-CSRFToken)."""
+    """CyberGuard sohbeti: panel verisini sorgulayan çok turlu bir sohbet. Üç mod destekler (bkz.
+    copilot.Mode); Müdahale modu yalnızca `core.use_cyberguard_response` iznine sahip kullanıcılar
+    içindir — izin burada (istek seviyesinde) VE copilot.CopilotAgent.reply içinde (defense in
+    depth) ayrı ayrı doğrulanır. CSRF korumalıdır (bkz. panel.html'de {% csrf_token %} ve istek
+    başlığındaki X-CSRFToken)."""
     try:
         payload = json.loads(request.body or b"{}")
     except json.JSONDecodeError:
@@ -311,17 +314,28 @@ def copilot_view(request):
         )
     history = _clean_copilot_history(payload.get("history"))
 
+    mode = str(payload.get("mode", copilot.DEFAULT_MODE))
+    if mode not in copilot.VALID_MODES:
+        return JsonResponse({"error": f"geçersiz mod: {mode}"}, status=400)
+    if mode == copilot.Mode.RESPONSE and not copilot.user_can_use_response_mode(request.user):
+        audit.record(f"user:{request.user.pk}", "cyberguard_response_mode_denied", "",
+                     "refused", requested_mode=mode)
+        return JsonResponse({"error": "Müdahale modunu kullanma yetkin yok"}, status=403)
+
     try:
         agent = copilot.get_copilot()
     except ImproperlyConfigured as exc:
         return JsonResponse({"error": str(exc)}, status=503)
 
     try:
-        reply_text, trace = agent.reply(history, message)
+        reply_text, trace = agent.reply(history, message, mode=mode, user=request.user)
     except Exception:  # noqa: BLE001 - Anthropic API hatası sohbeti çökertmemeli
         log.exception("CyberGuard yanıt üretemedi")
         return JsonResponse({"error": "asistan şu anda yanıt veremedi, az sonra tekrar dene"}, status=502)
 
-    response = JsonResponse({"reply": reply_text, "trace": trace})
+    audit.record(f"user:{request.user.pk}", "cyberguard_chat", "", "ok",
+                 mode=mode, tool_calls=[t["name"] for t in trace if t.get("type") == "tool_call"])
+
+    response = JsonResponse({"reply": reply_text, "trace": trace, "mode": mode})
     response["Cache-Control"] = "no-store"
     return response

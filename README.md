@@ -129,6 +129,39 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
 - İsteğe bağlı ortam değişkenleri: `RT_SESSION_TTL_SECONDS` (varsayılan 300; oturum iptalinin
   bağlantıyı kapatma süresi), `RT_PUBLIC_PORT` (8001), `RT_WS_URL` (boşsa sayfanın ana makine adından türetilir).
 
+### CyberGuard (sohbet tabanlı güvenlik asistanı)
+
+Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Üç
+çalışma modu vardır (panel içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
+
+- **Danışman**: hiçbir panel aracı yok, yalnızca genel güvenlik bilgisi/tavsiye verir — canlı
+  veriye hiç dokunmaz.
+- **Analist**: açık incident'ler, olaylar, kaynak IP geçmişi, CVE/KEV/EPSS, özet rapor, trafik
+  anomalisi ve geçmiş incident araması gibi salt okunur panel sorguları yapar. Eylem öneremez.
+- **Müdahale**: Analist'in araçlarının yanında `propose_action` da kullanabilir (güvenlik önerisi
+  oluşturabilir). Yalnızca `core.use_cyberguard_response` Django iznine sahip kullanıcılar için —
+  izin yoksa istek backend'de 403 döner (süperüser hesaplar otomatik yetkilidir; diğerleri için
+  admin panelinden `Action` modeli altındaki "Can use CyberGuard Müdahale modunu kullanabilir"
+  iznini kullanıcıya ver). İzin hem istek seviyesinde (`views_panel.copilot_view`) hem de
+  `CopilotAgent.reply` içinde ayrı ayrı doğrulanır (defense in depth); ikinci kontrol
+  başarısız olursa sessizce Analist'e düşülür, asla Müdahale'ye yükseltilmez.
+
+Güvenlik katmanları:
+- CyberGuard'dan (`proposed_by="cyberguard"`) gelen her öneri, kademe (`AUTO_REMEDIATION_MODE`)
+  ne olursa olsun HER ZAMAN insan onayı bekler — otomatik `enforce` kademesi yalnızca sensör
+  tetiklemeli özerk ajana (`claude-agent`/`rule-agent`) özeldir. Onay, panelin var olan
+  Onayla/Reddet akışıyla aynıdır; CyberGuard için ayrı bir onay mekanizması yoktur.
+- Her sohbet turu, mod geçişleri, yetkisiz Müdahale denemeleri ve her öneri `AuditLog`'a yazılır
+  (`core/audit.py`).
+- `core/injection_guard.py`: araçlardan dönen her sonuç modele gönderilmeden önce (1) hassas veri
+  (şifre/token/API anahtarı benzeri örüntüler) ayıklanır, (2) ağdan/loglardan gelen metin
+  (olayın "summary", "attack_type", "target_host" gibi saldırgan kontrolündeki alanları) modele
+  yönelik gömülü komut kalıbına karşı taranır — bulunursa veri SİLİNMEZ (analiz için gerekebilir),
+  yalnızca açık bir uyarı etiketi eklenir ve denetime düşer. Aynı katman agent.py'nin tekil-olay
+  ajanı için de kullanılır.
+- Terminale ya da veritabanına doğrudan erişim hiçbir modda yoktur; tek yazma yolu
+  `propose_action`, o da politika katmanından (`core/actions.py`) geçer.
+
 ### Incident (olay yönetimi)
 
 Sensör aynı saldırgan için her 10 saniyelik pencerede yeni olay üretir. Bu olaylar tek bir **incident** altında toplanır

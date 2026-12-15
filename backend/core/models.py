@@ -170,6 +170,9 @@ class Action(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        permissions = [
+            ("use_cyberguard_response", "CyberGuard Müdahale modunu kullanabilir (eylem önerebilir)"),
+        ]
 
     def __str__(self):
         return f"#{self.pk} {self.kind} {self.target} [{self.status}]"

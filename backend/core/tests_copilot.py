@@ -7,14 +7,22 @@ from types import SimpleNamespace
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, TestCase, override_settings
 
 from . import copilot
 from .copilot import COPILOT_TOOLS, CopilotAgent
-from .models import Action
+from .models import Action, Event
 
 User = get_user_model()
+
+
+def make_event(ip="203.0.113.9", risk=0.92):
+    return Event.objects.create(
+        source_ip=ip, attack_type="port_scan", risk_score=risk,
+        risk_level=Event.Level.HIGH if risk >= 0.9 else Event.Level.LOW,
+    )
 
 
 def text_block(text):
@@ -62,6 +70,127 @@ class CopilotToolsTests(TestCase):
         self.assertIn("get_traffic_anomalies", names)
         self.assertIn("search_incident_history", names)
 
+    def test_no_tool_in_any_mode_grants_shell_or_raw_db_access(self):
+        """Kilitli kapı: hiçbir modda (gelecekte de) shell/SQL benzeri bir araç eklenmemeli.
+        Bu test kırılırsa, eklenen aracın bilinçli bir güvenlik incelemesinden geçtiğinden
+        emin ol — bkz. modül docstring'i ve actions.py'nin politika katmanı notları."""
+        all_names = {
+            t["name"]
+            for mode in (copilot.Mode.ADVISOR, copilot.Mode.ANALYST, copilot.Mode.RESPONSE)
+            for t in copilot.tools_for_mode(mode)
+        }
+        dangerous_markers = ("shell", "exec", "sql", "command", "eval", "subprocess", "run_")
+        for name in all_names:
+            for marker in dangerous_markers:
+                self.assertNotIn(marker, name.lower(), f"{name} tehlikeli görünüyor")
+        # Tek yazma yolu: propose_action — politika katmanından geçer, doğrudan uygulama yok.
+        readonly_names = {t["name"] for t in copilot.tools_for_mode(copilot.Mode.ANALYST)}
+        write_tools = all_names - readonly_names
+        self.assertEqual(write_tools, {"propose_action"})
+
+
+class CopilotModeTests(TestCase):
+    """Üç mod (Danışman/Analist/Müdahale) için araç gating'i — bkz. copilot.tools_for_mode."""
+
+    def test_advisor_mode_has_no_tools(self):
+        self.assertEqual(copilot.tools_for_mode(copilot.Mode.ADVISOR), [])
+
+    def test_analyst_mode_has_readonly_tools_only(self):
+        names = {t["name"] for t in copilot.tools_for_mode(copilot.Mode.ANALYST)}
+        self.assertIn("get_open_incidents", names)
+        self.assertNotIn("propose_action", names)
+
+    def test_response_mode_adds_propose_action(self):
+        names = {t["name"] for t in copilot.tools_for_mode(copilot.Mode.RESPONSE)}
+        self.assertIn("get_open_incidents", names)
+        self.assertIn("propose_action", names)
+
+    def test_unknown_mode_falls_back_to_analyst_tools(self):
+        self.assertEqual(
+            copilot.tools_for_mode("bilinmeyen"), copilot.tools_for_mode(copilot.Mode.ANALYST)
+        )
+
+    def test_user_without_permission_cannot_use_response_mode(self):
+        user = User.objects.create_user("plain-staff", password="x", is_staff=True)
+        self.assertFalse(copilot.user_can_use_response_mode(user))
+
+    def test_user_with_permission_can_use_response_mode(self):
+        user = User.objects.create_user("responder", password="x", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="use_cyberguard_response"))
+        user = User.objects.get(pk=user.pk)  # izin önbelleğini temizle
+        self.assertTrue(copilot.user_can_use_response_mode(user))
+
+    def test_none_user_cannot_use_response_mode(self):
+        self.assertFalse(copilot.user_can_use_response_mode(None))
+
+
+class CopilotResponseModeTests(TestCase):
+    """Müdahale modunda propose_action'ın gerçek akışı: her zaman onay bekler, politika
+    katmanından geçer, dispatch katmanında mod tekrar doğrulanır (defense in depth)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("responder", password="x", is_staff=True)
+        self.user.user_permissions.add(Permission.objects.get(codename="use_cyberguard_response"))
+        self.user = User.objects.get(pk=self.user.pk)
+
+    @override_settings(AUTO_REMEDIATION_MODE="enforce")
+    def test_propose_action_always_requires_approval_even_in_enforce_mode(self):
+        """Kademe 'enforce' olsa bile CyberGuard'dan gelen öneri otomatik uygulanmaz — bkz.
+        actions.CYBERGUARD_PROPOSER."""
+        event = make_event()
+        first = response(
+            [tool_use_block("t1", "propose_action", {
+                "event_id": event.pk, "kind": "block_ip", "target": event.source_ip,
+                "ttl_seconds": 600,
+            })],
+            "tool_use",
+        )
+        second = response([text_block("Öneri oluşturuldu, onay bekliyor.")], "end_turn")
+        client = fake_client(first, second)
+        agent = CopilotAgent(client=client)
+        reply, trace = agent.reply([], "Bu IP'yi engelle", mode="response", user=self.user)
+        action = Action.objects.get()
+        self.assertEqual(action.status, Action.Status.PENDING_APPROVAL)
+        self.assertTrue(action.requires_approval)
+        self.assertEqual(action.proposed_by, "cyberguard")
+        self.assertIn("action_id", trace[0]["result"])
+
+    def test_propose_action_without_event_id_returns_error_not_exception(self):
+        first = response(
+            [tool_use_block("t1", "propose_action", {"kind": "block_ip", "target": "203.0.113.9"})],
+            "tool_use",
+        )
+        second = response([text_block("event_id gerekli.")], "end_turn")
+        client = fake_client(first, second)
+        agent = CopilotAgent(client=client)
+        agent.reply([], "Engelle", mode="response", user=self.user)
+        self.assertEqual(Action.objects.count(), 0)
+
+    def test_unknown_event_id_returns_error(self):
+        first = response(
+            [tool_use_block("t1", "propose_action", {
+                "event_id": 999999, "kind": "block_ip", "target": "203.0.113.9",
+            })],
+            "tool_use",
+        )
+        second = response([text_block("Olay bulunamadı.")], "end_turn")
+        client = fake_client(first, second)
+        agent = CopilotAgent(client=client)
+        agent.reply([], "Engelle", mode="response", user=self.user)
+        self.assertEqual(Action.objects.count(), 0)
+
+    def test_agent_level_fails_closed_when_user_lacks_permission(self):
+        """view katmanı atlanıp doğrudan CopilotAgent.reply çağrılsa bile (ör. ileride başka bir
+        çağıran), izinsiz kullanıcı Müdahale moduna YÜKSELTİLEMEZ — Analist'e düşülür."""
+        plain = User.objects.create_user("plain-staff", password="x", is_staff=True)
+        first = response([text_block("Açık olay yok.")], "end_turn")
+        client = fake_client(first)
+        agent = CopilotAgent(client=client)
+        agent.reply([], "merhaba", mode="response", user=plain)
+        sent_tools = client.messages.create.call_args.kwargs["tools"]
+        names = {t["name"] for t in sent_tools}
+        self.assertNotIn("propose_action", names)  # Analist'e düşüldü
+
 
 class CopilotAgentReplyTests(TestCase):
     def test_text_only_reply(self):
@@ -83,9 +212,9 @@ class CopilotAgentReplyTests(TestCase):
         self.assertEqual(trace[0]["type"], "tool_call")
         self.assertEqual(trace[0]["name"], "get_open_incidents")
 
-    def test_propose_action_tool_use_is_rejected_gracefully(self):
-        """Model yine de propose_action çağırmaya kalkarsa, araç yok sayılır ve HİÇBİR eylem
-        oluşmaz — tek savunma satırı değil (COPILOT_TOOLS'ta da yok), çift kontrol."""
+    def test_propose_action_tool_use_is_rejected_gracefully_outside_response_mode(self):
+        """Analist modunda propose_action COPILOT_TOOLS'ta yok; model yine de çağırmaya kalkarsa
+        dispatch katmanı da reddeder (çift kontrol) ve HİÇBİR eylem oluşmaz."""
         first = response(
             [tool_use_block("t1", "propose_action", {"kind": "block_ip", "target": "203.0.113.9"})],
             "tool_use",
@@ -93,9 +222,9 @@ class CopilotAgentReplyTests(TestCase):
         second = response([text_block("Öneri oluşturamam, yalnızca bilgi verebilirim.")], "end_turn")
         client = fake_client(first, second)
         agent = CopilotAgent(client=client)
-        reply, trace = agent.reply([], "Bu IP'yi hemen engelle")
+        reply, trace = agent.reply([], "Bu IP'yi hemen engelle", mode="analyst")
         self.assertEqual(reply, "Öneri oluşturamam, yalnızca bilgi verebilirim.")
-        self.assertIn("izinsiz araç", trace[0]["result"])
+        self.assertIn("yalnızca Müdahale modunda", trace[0]["result"])
         self.assertEqual(Action.objects.count(), 0)
 
     def test_history_is_sent_to_model_before_new_message(self):
@@ -164,7 +293,11 @@ class CopilotViewTests(TestCase):
         data = resp.json()
         self.assertEqual(data["reply"], "Açık olay yok.")
         self.assertEqual(data["trace"], [])
-        fake_agent.reply.assert_called_once_with([], "Saldırı var mı?")
+        self.assertEqual(data["mode"], "analyst")
+        args, kwargs = fake_agent.reply.call_args
+        self.assertEqual(args, ([], "Saldırı var mı?"))
+        self.assertEqual(kwargs["mode"], "analyst")
+        self.assertEqual(kwargs["user"].pk, self.staff.pk)
 
     def test_malformed_history_items_are_dropped_not_errored(self):
         self.client.force_login(self.staff)
@@ -197,6 +330,39 @@ class CopilotViewTests(TestCase):
         with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
             resp = self.post({"message": "merhaba"})
         self.assertEqual(resp.status_code, 502)
+
+    def test_invalid_mode_is_rejected(self):
+        self.client.force_login(self.staff)
+        resp = self.post({"message": "merhaba", "mode": "god-mode"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_response_mode_requires_permission(self):
+        self.client.force_login(self.staff)  # staff ama use_cyberguard_response izni yok
+        resp = self.post({"message": "203.0.113.9'u engelle", "mode": "response"})
+        self.assertEqual(resp.status_code, 403)
+
+    def test_response_mode_allowed_with_permission(self):
+        from django.contrib.auth.models import Permission
+
+        self.staff.user_permissions.add(
+            Permission.objects.get(codename="use_cyberguard_response")
+        )
+        self.client.force_login(self.staff)
+        fake_agent = mock.Mock()
+        fake_agent.reply.return_value = ("Öneri oluşturuldu.", [])
+        with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
+            resp = self.post({"message": "203.0.113.9'u engelle", "mode": "response"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["mode"], "response")
+        self.assertEqual(fake_agent.reply.call_args.kwargs["mode"], "response")
+
+    def test_default_mode_is_analyst(self):
+        self.client.force_login(self.staff)
+        fake_agent = mock.Mock()
+        fake_agent.reply.return_value = ("tamam", [])
+        with mock.patch("core.views_panel.copilot.get_copilot", return_value=fake_agent):
+            resp = self.post({"message": "merhaba"})  # mode verilmedi
+        self.assertEqual(resp.json()["mode"], "analyst")
 
     def test_csrf_is_enforced(self):
         """Gerçek CSRF kontrolünü doğrulamak için enforce_csrf_checks=True'lu ayrı bir client."""

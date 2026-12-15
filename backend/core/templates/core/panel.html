@@ -238,6 +238,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .cg-panel-main{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
 .cg-panel-context{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);flex:none}
 .cg-panel-context b{color:var(--text)}
+.cg-opmode-row{flex:none;display:flex;gap:0;padding:8px 16px;border-bottom:1px solid var(--line)}
+.cg-opmode-btn{flex:1;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:11.5px;padding:6px 4px;cursor:pointer}
+.cg-opmode-btn:first-child{border-radius:6px 0 0 6px}
+.cg-opmode-btn:last-child{border-radius:0 6px 6px 0}
+.cg-opmode-btn:not(:first-child){border-left:0}
+.cg-opmode-btn:hover{color:var(--text)}
+.cg-opmode-btn[aria-pressed="true"]{background:var(--info);color:#fff;border-color:var(--info)}
+.cg-opmode-btn:disabled{opacity:.45;cursor:not-allowed}
 .cg-prompt-toggle-row{flex:none;padding:0 16px;border-bottom:1px solid var(--line)}
 .cg-prompt-toggle{width:100%;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:8px 0;cursor:pointer}
 .cg-prompt-toggle:hover{color:var(--text)}
@@ -258,6 +266,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
 /* Tam ekran modu: solda sabit "hazır sorular" rayı, sağda geniş sohbet */
 #cg-panel[data-mode="full"] .cg-panel-body{flex-direction:row}
+#cg-panel[data-mode="full"] .cg-opmode-row{align-self:flex-start}
 #cg-panel[data-mode="full"] .cg-prompt-toggle-row{display:none}
 #cg-panel[data-mode="full"] .cg-prompts-float{flex:none;flex-direction:column;flex-wrap:nowrap;width:230px;max-height:none;height:100%;border-bottom:0;border-right:1px solid var(--line);padding:16px;overflow-y:auto}
 #cg-panel[data-mode="full"] .cg-prompt-btn{display:block;width:100%;text-align:left;border-radius:5px;padding:7px 8px;margin-bottom:2px}
@@ -614,6 +623,11 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <button type="button" id="cg-panel-close" class="cg-panel-close" aria-label="CyberGuard'ı kapat">✕</button>
   </header>
   <div class="cg-panel-body" id="cg-panel-body">
+    <div class="cg-opmode-row" id="cg-opmode-row" role="group" aria-label="Çalışma modu">
+      <button type="button" id="cg-opmode-advisor" class="cg-opmode-btn" data-cg-opmode="advisor" aria-pressed="false" title="Genel güvenlik bilgisi/tavsiye; canlı veriye erişimi yok">Danışman</button>
+      <button type="button" id="cg-opmode-analyst" class="cg-opmode-btn" data-cg-opmode="analyst" aria-pressed="true" title="Panel verisini sorgular; eylem öneremez">Analist</button>
+      <button type="button" id="cg-opmode-response" class="cg-opmode-btn" data-cg-opmode="response" aria-pressed="false" title="Panel verisini sorgular ve eylem önerebilir; her öneri insan onayı bekler">Müdahale</button>
+    </div>
     <div class="cg-prompt-toggle-row" id="cg-prompt-toggle-row">
       <button type="button" id="cg-prompt-toggle" class="cg-prompt-toggle" aria-expanded="false" aria-controls="cg-prompts">Hazır sorular ▾</button>
     </div>
@@ -621,7 +635,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <div class="cg-panel-main">
       <div class="cg-panel-context" id="cg-context" aria-label="Canlı güvenlik bağlamı"></div>
       <div id="copilot-log" class="copilot-log" role="log" aria-live="polite">
-        <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin, ya da "Bunu yapsam ne olur?" gibi varsayımsal bir soru sorabilirsin — politika kurallarına göre cevap veririm. Hiçbir eylem öneremem ya da uygulayamam, yalnızca mevcut veriyi okurum.</div></div>
+        <div class="copilot-msg copilot-msg-bot"><div class="copilot-bubble">Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler). Şu an Analist moddayım — açık olaylar, incident'ler, bir kaynak IP'nin geçmişi ya da bir CVE hakkında sorabilirsin.</div></div>
       </div>
       <div id="copilot-status" class="copilot-status muted" hidden></div>
       <form id="copilot-form" class="copilot-form">
@@ -1994,10 +2008,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   // her istekte sunucuya tekrar gönderilir, ayrıca saklanmaz (bkz. copilot.py docstring'i).
   let copilotHistory = [];
   let copilotBusy = false;
+  const CG_OPMODE_KEY = 'cg-opmode';
+  const CG_OPMODE_LABELS = { advisor: 'Danışman', analyst: 'Analist', response: 'Müdahale' };
+  let cgOpMode = 'analyst';
 
   function copilotCsrfToken() {
     const input = document.querySelector('input[name=csrfmiddlewaretoken]');
     return input ? input.value : '';
+  }
+
+  function cgApplyOpMode(opmode) {
+    cgOpMode = opmode;
+    ['advisor', 'analyst', 'response'].forEach((m) => {
+      $('cg-opmode-' + m).setAttribute('aria-pressed', String(m === opmode));
+    });
+    try { localStorage.setItem(CG_OPMODE_KEY, opmode); } catch {}
   }
 
   function copilotAppend(role, text, trace) {
@@ -2027,13 +2052,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRFToken': copilotCsrfToken() },
-        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1) }),
+        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
       copilotSetStatus('');
       copilotAppend('assistant', d.reply, d.trace);
       copilotHistory.push({ role: 'assistant', content: d.reply });
+      if (d.mode) cgApplyOpMode(d.mode);
     } catch (err) {
       copilotSetStatus('');
       copilotAppend('assistant', 'Üzgünüm, şu anda yanıt veremedim: ' + err.message);
@@ -2065,6 +2091,24 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     let savedMode = null;
     try { savedMode = localStorage.getItem(CG_MODE_KEY); } catch {}
     cgApplyMode(savedMode === 'full' || savedMode === 'dock' ? savedMode : 'small');
+
+    ['advisor', 'analyst', 'response'].forEach((m) => {
+      $('cg-opmode-' + m).addEventListener('click', () => {
+        if ($('cg-opmode-' + m).disabled) return;
+        cgApplyOpMode(m);
+        copilotAppend('assistant', CG_OPMODE_LABELS[m] + ' moduna geçildi.');
+      });
+    });
+    if (!cfg.cyberguardResponseAllowed) {
+      $('cg-opmode-response').disabled = true;
+      $('cg-opmode-response').title = 'Müdahale modunu kullanma yetkin yok';
+    }
+    let savedOpMode = null;
+    try { savedOpMode = localStorage.getItem(CG_OPMODE_KEY); } catch {}
+    const validSavedOpMode = ['advisor', 'analyst', 'response'].includes(savedOpMode)
+      && (savedOpMode !== 'response' || cfg.cyberguardResponseAllowed);
+    cgApplyOpMode(validSavedOpMode ? savedOpMode : 'analyst');
+
     renderCgPrompts();
     renderCgContext();
   }

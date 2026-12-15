@@ -36,6 +36,12 @@ MAX_TTL_SECONDS = 24 * 3600
 PROTECTABLE_KINDS = {Action.Kind.BLOCK_IP, Action.Kind.ISOLATE_HOST}
 ROLLBACKABLE_KINDS = {Action.Kind.BLOCK_IP, Action.Kind.ISOLATE_HOST}
 
+# CyberGuard sohbetinden (Müdahale modu) gelen öneriler. Kademe (AUTO_REMEDIATION_MODE)
+# dry_run/enforce olsa bile bu kaynaktan gelen öneriler HER ZAMAN insan onayı bekler — otomatik
+# uygulama yalnızca sensör tetiklemeli özerk ajana (proposed_by="claude-agent"/"rule-agent")
+# özeldir. Bu, sohbetin prompt injection'a en açık yüzey olmasından dolayı bilinçli bir karar.
+CYBERGUARD_PROPOSER = "cyberguard"
+
 
 class ActionError(Exception):
     """Kod, Centrifugo RPC hata kodu olarak da kullanılır (400-1999 aralığı)."""
@@ -169,7 +175,9 @@ def _propose(event, kind, target, params, proposed_by):
             return existing
 
     auto_eligible = (
-        kind == Action.Kind.BLOCK_IP and ttl <= settings.MAX_AUTO_BLOCK_TTL_SECONDS
+        kind == Action.Kind.BLOCK_IP
+        and ttl <= settings.MAX_AUTO_BLOCK_TTL_SECONDS
+        and proposed_by != CYBERGUARD_PROPOSER
     )
     mode = settings.AUTO_REMEDIATION_MODE
     requires_approval = not (auto_eligible and mode in {"dry_run", "enforce"})
