@@ -107,6 +107,11 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
   saldırı türleri, en çok olay üreten kaynaklar ve eylem durumları. Veri `GET /panel/api/stats/?range=1h|24h|7d`
   uç noktasından gelir (yalnızca `is_staff`; sadece sayı ve kısa etiket döner, olay özeti/özellikleri dönmez).
   Canlı olay geldikçe en fazla birkaç saniyede bir, ayrıca dakikada bir yenilenir.
+- **Model değerlendirmesi** sekmesi: canlı veri değil, `ml/export_report.py`'nin yazdığı çevrimdışı
+  değerlendirme dosyasını (`backend/core/ml_report.json`) olduğu gibi gösterir (`GET /panel/api/ml/`) —
+  XGBoost ile kural tabanlı tespitin kıyası, karışıklık matrisi, eşit yanlış-alarm (H1) ve etiket
+  gürültüsü bölümleri. Veri ya da model değişince `ml/export_report.py` yeniden çalıştırılmalı;
+  metodoloji ve ML-1..7 kademeleri [`ml/README.md`](ml/README.md)'de.
 - **Olay filtreleri** (Olaylar tablosunun üstünde): kaynak IP öneki, saldırı türü (yazarak da aranır), en az düzey
   ve zaman aralığı; birlikte çalışır. Sorgu `GET /panel/api/events/` ile sunucuda, tüm geçmiş üzerinden yapılır
   (en yeni 100 satır gösterilir, eşleşen toplam yazılır). Filtre açıkken canlı gelen olay aynı kurala göre eşlenir.
