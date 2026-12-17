@@ -16,6 +16,7 @@ SCENARIO_RUNNERS = {
     ),
     "vulnerability_risk": lambda p: whatif.vulnerability_risk(p.get("cve_id"), p.get("device")),
     "false_positive_safety": lambda p: whatif.false_positive_safety(p.get("event_id")),
+    "lateral_movement_risk": lambda p: whatif.lateral_movement_risk(p.get("device"), p.get("max_hops", 3)),
 }
 
 
@@ -30,6 +31,8 @@ def _auto_label(scenario, params):
         return f"{params.get('cve_id')} riski"
     if scenario == "false_positive_safety":
         return f"Olay #{params.get('event_id')} yanlış pozitif kontrolü"
+    if scenario == "lateral_movement_risk":
+        return f"{params.get('device')} ele geçirilirse yanal hareket riski"
     return scenario
 
 

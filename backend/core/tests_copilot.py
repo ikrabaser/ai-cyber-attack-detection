@@ -114,6 +114,7 @@ class CopilotToolsTests(TestCase):
         self.assertIn("simulate_what_if_firewall_rule_change", names)
         self.assertIn("assess_what_if_vulnerability_risk", names)
         self.assertIn("assess_what_if_false_positive_safety", names)
+        self.assertIn("simulate_what_if_lateral_movement_risk", names)
 
     def test_no_tool_in_any_mode_grants_shell_or_raw_db_access(self):
         """Kilitli kapı: hiçbir modda (gelecekte de) shell/SQL benzeri bir araç eklenmemeli.
@@ -296,6 +297,23 @@ class CopilotWhatIfToolDispatchTests(TestCase):
             "assess_what_if_false_positive_safety", {"event_id": event.pk}
         )
         self.assertEqual(result["scenario"], "false_positive_safety")
+
+    def test_simulate_what_if_lateral_movement_risk(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.db, target_port=5432, protocol="tcp",
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_lateral_movement_risk", {"device": "web-sunucu"}
+        )
+        self.assertEqual(result["scenario"], "lateral_movement_risk")
+        self.assertEqual(result["reached_count"], 1)
+
+    def test_simulate_what_if_lateral_movement_risk_with_max_hops(self):
+        result = copilot._run_readonly_tool(
+            "simulate_what_if_lateral_movement_risk", {"device": "web-sunucu", "max_hops": 1}
+        )
+        self.assertEqual(result["scenario"], "lateral_movement_risk")
 
     def test_unknown_device_surfaces_as_error_dict_not_exception(self):
         result = copilot._run_readonly_tool(

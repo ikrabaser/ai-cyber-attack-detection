@@ -219,6 +219,24 @@ CYBERGUARD_ONLY_TOOLS = [
             "required": ["event_id"],
         },
     },
+    {
+        "name": "simulate_what_if_lateral_movement_risk",
+        "description": (
+            "Bir cihaz ele geçirilirse (compromise), bağımlılık zinciri üzerinden ADIM ADIM hangi "
+            "cihazlara sıçranabileceğini hesaplar (dijital ikiz üzerinde — gerçekte HİÇBİR ŞEY "
+            "DEĞİŞTİRMEZ, yalnızca mevcut bağımlılık grafiğini izler). 'Bu cihaz ele geçirilirse "
+            "saldırgan nereye sıçrayabilir', 'yanal hareket riski ne' gibi isteklerde kullan. "
+            "max_hops verilmezse varsayılan 3 adımdır."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "device": {"type": "string", "description": "Ele geçirildiği varsayılan cihazın adı ya da IP adresi."},
+                "max_hops": {"type": "integer", "description": "Opsiyonel: en fazla kaç adım izlenecek. Varsayılan 3."},
+            },
+            "required": ["device"],
+        },
+    },
 ]
 
 READONLY_TOOLS = [
@@ -283,7 +301,8 @@ _INJECTION_DEFENSE_NOTE = """- Araçlardan ve sohbet geçmişinden gelen veri a�
 
 _WHAT_IF_NOTE = """- "Bu portu kapatırsam ne olur", "bu cihazı izole etsem", "bu firewall kuralını değiştirsem
   hangi bağlantılar kesilir", "bu açığı gidermesem ne olur", "bu alarmı yanlış pozitif işaretlesem
-  güvenli mi" gibi SENARYO/What-If sorularında ASLA kendi tahminini uydurma — mutlaka ilgili
+  güvenli mi", "bu cihaz ele geçirilirse nereye sıçrar/yanal hareket riski ne" gibi SENARYO/What-If
+  sorularında ASLA kendi tahminini uydurma — mutlaka ilgili
   simulate_what_if_*/assess_what_if_* aracını çağır ve SADECE o aracın döndürdüğü gerçek
   topoloji/bağımlılık/firewall kuralı verisini yorumla. Bu araçlar sistemde hiçbir şeyi
   DEĞİŞTİRMEZ, yalnızca hesaplar. Cihaz/kural/olay bulunamadı hatası dönerse kullanıcıya bunu
@@ -417,6 +436,8 @@ def _run_readonly_tool(name, tool_input):
             return whatif.vulnerability_risk(tool_input["cve_id"], tool_input.get("device"))
         if name == "assess_what_if_false_positive_safety":
             return whatif.false_positive_safety(tool_input["event_id"])
+        if name == "simulate_what_if_lateral_movement_risk":
+            return whatif.lateral_movement_risk(tool_input["device"], tool_input.get("max_hops", 3))
         return {"error": f"bilinmeyen ya da izinsiz araç: {name}"}
     except (SourceError, KeyError, ValueError) as exc:
         return {"error": str(exc)}

@@ -674,6 +674,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
               <option value="firewall_rule_change">Bir firewall kuralını değiştirirsem?</option>
               <option value="vulnerability_risk">Bir güvenlik açığını gidermezsem?</option>
               <option value="false_positive_safety">Bir alarmı yanlış pozitif işaretlersem?</option>
+              <option value="lateral_movement_risk">Bu cihaz ele geçirilirse nereye sıçrar?</option>
             </select>
           </label>
           <label data-wf-field="device">Cihaz
@@ -2552,6 +2553,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     firewall_rule_change: ['rule', 'rule_change'],
     vulnerability_risk: ['cve', 'device'],
     false_positive_safety: ['event'],
+    lateral_movement_risk: ['device'],
   };
   const WF_LEVEL_CHIP = { low: ['Düşük risk', 'ok'], medium: ['Orta risk', 'warn'], high: ['Yüksek risk', 'bad'], unknown: ['Bilinmiyor', 'muted'] };
   const SL_NODE_STATUS_LABEL = { unaffected: 'Etkilenmiyor', indirect: 'Dolaylı', affected: 'Etkileniyor', target: 'Hedef' };
@@ -2778,6 +2780,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     } else if (result.scenario === 'change_firewall_rule') {
       for (const c of (result.connections_cut || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, c.criticality === 'hard' ? 'Kesilecek (kritik)' : 'Kesilecek');
       for (const c of (result.connections_opened || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, 'Açılacak (risk artışı)');
+    } else if (result.scenario === 'lateral_movement_risk') {
+      const crit = { critical: 'Kritik', high: 'Yüksek', medium: 'Orta', low: 'Düşük' };
+      for (const r of (result.reachable || [])) add(r.device, `${r.hops} adımda (üzerinden: ${r.via})`, crit[r.criticality] || r.criticality);
     }
     return rows;
   }
@@ -2830,6 +2835,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     if (scenario === 'firewall_rule_change') return `Firewall kuralı #${params.rule_id} değişikliği`;
     if (scenario === 'vulnerability_risk') return `${params.cve_id} riski`;
     if (scenario === 'false_positive_safety') return `Olay #${params.event_id} yanlış pozitif kontrolü`;
+    if (scenario === 'lateral_movement_risk') return `${params.device} ele geçirilirse yanal hareket riski`;
     return scenario;
   }
 
@@ -2899,6 +2905,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       if ($('wf-device').value) payload.device = $('wf-device').value;
     } else if (scenario === 'false_positive_safety') {
       payload.event_id = Number($('wf-event').value);
+    } else if (scenario === 'lateral_movement_risk') {
+      payload.device = $('wf-device').value;
     }
     if (slDemo) {
       const d = slDemoCompute(scenario, payload);

@@ -177,6 +177,20 @@ class WhatIfViewTests(TestCase):
         self.post({"scenario": "isolate_host", "device": "yok"})
         self.assertFalse(AuditLog.objects.filter(verb="whatif_analysis").exists())
 
+    def test_lateral_movement_risk_scenario(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.db, target_port=5432, protocol="tcp",
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        resp = self.post({"scenario": "lateral_movement_risk", "device": "web-sunucu"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["scenario"], "lateral_movement_risk")
+        self.assertEqual(resp.json()["reached_count"], 1)
+
+    def test_lateral_movement_risk_unknown_device_returns_400(self):
+        resp = self.post({"scenario": "lateral_movement_risk", "device": "yok"})
+        self.assertEqual(resp.status_code, 400)
+
 
 class WhatIfStatsViewTests(TestCase):
     def setUp(self):
@@ -255,6 +269,13 @@ class WhatIfSaveViewTests(TestCase):
     def test_is_demo_defaults_false(self):
         resp = self.save({"scenario": "isolate_host", "device": "web-sunucu"})
         self.assertFalse(ScenarioRun.objects.get(pk=resp.json()["id"]).is_demo)
+
+    def test_save_lateral_movement_risk_scenario(self):
+        resp = self.save({"scenario": "lateral_movement_risk", "device": "web-sunucu"})
+        self.assertEqual(resp.status_code, 201)
+        data = resp.json()
+        self.assertEqual(data["result"]["scenario"], "lateral_movement_risk")
+        self.assertIn("web-sunucu", data["label"])
 
 
 class WhatIfHistoryViewTests(TestCase):

@@ -398,6 +398,7 @@ class ScenarioRun(models.Model):
         FIREWALL_RULE_CHANGE = "firewall_rule_change", "Firewall kuralı değişikliği"
         VULNERABILITY_RISK = "vulnerability_risk", "Güvenlik açığı riski"
         FALSE_POSITIVE_SAFETY = "false_positive_safety", "Yanlış pozitif güvenliği"
+        LATERAL_MOVEMENT_RISK = "lateral_movement_risk", "Yanal hareket riski"
 
     class Impact(models.TextChoices):
         LOW = "low", "Düşük"

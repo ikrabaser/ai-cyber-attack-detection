@@ -191,6 +191,26 @@ def _firewall_rule_graph(cut_deps, opened_deps):
     return {"nodes": list(nodes.values()), "edges": edges}
 
 
+def _lateral_movement_graph(device, visited, hop_deps, devices_by_id):
+    """Ele geçirilen cihaz 'target'; 1 adımda ulaşılanlar 'affected', 2+ adımda ulaşılanlar
+    'indirect' olarak işaretlenir — mevcut 3 satırlı (indirect/affected/target) grafik şemasıyla
+    uyumlu olsun diye böyle sıkıştırılır, panelin AYNI slRenderGraph'ı (ayrı bir renderer
+    gerekmeden) kullanabilmesi için."""
+    nodes = {device.pk: _graph_node(device, "target")}
+    edges = []
+    for target_id, hop in visited.items():
+        if target_id == device.pk:
+            continue
+        dep = hop_deps[target_id]
+        status = "affected" if hop == 1 else "indirect"
+        _add_node(nodes, devices_by_id[target_id], status)
+        edges.append(_graph_edge(
+            dep.source_device, dep.target_device, criticality=dep.criticality,
+            dep_source=dep.source, port=dep.target_port, protocol=dep.protocol,
+        ))
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
 def effective_action_for_flow(source_ip, destination_ip, port, protocol="tcp", rules=None):
     """Verilen akış için (kaynak, hedef, port, protokol) hangi kuralın geçerli olacağını —
     priority küçükten büyüğe, eşleşen İLK etkin kural kazanır (gerçek firewall'lardaki gibi) —
@@ -500,4 +520,118 @@ def false_positive_safety(event_id):
         # kavramı burada uygulanmaz (ne kadar uydurmamak için None/none).
         "security_benefit": {"level": "none", "note": "Bu bir eylem değil, bir sınıflandırma kararı — güvenlik kazancı kavramı burada uygulanmaz."},
         "graph": NO_GRAPH,
+    }
+
+
+# ---- senaryo 6: bu cihaz ele geçirilirse saldırgan nereye sıçrayabilir? ----
+
+def lateral_movement_risk(device_identifier, max_hops=3):
+    """Dijital ikiz — yanal hareket (lateral movement) simülasyonu: bir cihaz ele geçirilirse,
+    bağımlılık zinciri üzerinden ADIM ADIM hangi cihazlara sıçranabileceğini hesaplar.
+
+    Yön varsayımı: Dependency.source_device, target_device'a ZATEN bağlanıyor/bağımlı demektir
+    (ör. web sunucusu veritabanı sunucusuna bağlanıyor). Ele geçirilen bir cihaz bu nedenle
+    yalnızca KENDİ GİDEN bağımlılıklarını (isolate_host'taki "this_depends_on" ile aynı yön,
+    source_device=bu cihaz olan Dependency'ler) izleyerek sıçrayabilir — saldırgan, cihazın
+    ZATEN KURULU olan erişimini/bağlantısını kötüye kullanır. Gelen bağımlılıklar (başka
+    cihazların BUNA bağımlı olması) bu yönde bir sıçrama imkânı vermez, hesaba katılmaz.
+
+    Genişlik öncelikli arama (BFS) ile ilk max_hops adımda ulaşılabilen her cihaz, yalnızca EN
+    KISA (ilk bulunduğu) adım sayısıyla bir kez raporlanır — zaten ziyaret edilmiş bir cihaz
+    tekrar eklenmez. Bu hem tekrarı önler hem de bağımlılık grafiğinde bir döngü varsa (ör. A
+    -> B, B -> A) sonsuz döngüye girmeyi engeller. max_hops varsayılanı 3: ne yalnızca doğrudan
+    komşularla (1) sınırlı kalacak kadar dar, ne de pratikte anlamsızca uzun bir zincir —
+    gerçek bir saldırıda da birkaç sıçramadan sonra tespit/engelleme devreye girmesi beklenir."""
+    device = topology.resolve_device(device_identifier)
+    if device is None:
+        return {"error": f"cihaz bulunamadı: {device_identifier}"}
+
+    visited = {device.pk: 0}
+    hop_deps = {}
+    frontier = [device]
+    depth = 0
+    while frontier and depth < max_hops:
+        depth += 1
+        deps = list(
+            Dependency.objects.filter(source_device__in=frontier)
+            .select_related("source_device", "target_device")
+        )
+        next_frontier = []
+        for dep in deps:
+            target_id = dep.target_device_id
+            if target_id in visited:
+                continue
+            visited[target_id] = depth
+            hop_deps[target_id] = dep
+            next_frontier.append(dep.target_device)
+        frontier = next_frontier
+
+    reached_ids = [tid for tid in visited if tid != device.pk]
+    devices_by_id = {d.pk: d for d in Device.objects.filter(pk__in=reached_ids)}
+    reachable = []
+    for tid in sorted(reached_ids, key=lambda i: (visited[i], devices_by_id[i].name)):
+        dep = hop_deps[tid]
+        target = devices_by_id[tid]
+        reachable.append({
+            "device": target.name,
+            "ip": target.ip_address,
+            "criticality": target.criticality,
+            "hops": visited[tid],
+            "via": dep.source_device.name,
+            "dependency_criticality": dep.criticality,
+            "dependency_source": dep.source,
+        })
+
+    critical_hits = [r for r in reachable if r["criticality"] == Device.Criticality.CRITICAL]
+    high_hits = [r for r in reachable if r["criticality"] == Device.Criticality.HIGH]
+
+    if critical_hits:
+        nearest = min(r["hops"] for r in critical_hits)
+        verdict = {
+            "level": "high",
+            "note": (
+                f"{len(critical_hits)} kritik önem derecesine sahip cihaza en az {nearest} "
+                "adımda ulaşılabiliyor — bu cihaz ele geçirilirse saldırgan oraya sıçrayabilir."
+            ),
+        }
+    elif high_hits:
+        nearest = min(r["hops"] for r in high_hits)
+        verdict = {
+            "level": "medium",
+            "note": f"{len(high_hits)} yüksek önem derecesine sahip cihaza en az {nearest} adımda ulaşılabiliyor.",
+        }
+    elif reachable:
+        verdict = {
+            "level": "low",
+            "note": f"{len(reachable)} cihaza ulaşılabiliyor ama hiçbiri yüksek/kritik önem derecesinde değil.",
+        }
+    else:
+        verdict = {
+            "level": "low",
+            "note": "Bilinen bağımlılık zinciri üzerinden başka hiçbir cihaza sıçranamıyor.",
+        }
+
+    if reachable:
+        benefit = {
+            "level": "high" if (critical_hits or high_hits) else "medium",
+            "note": (
+                "Bu zincirdeki gereksiz/aşırı geniş bağımlılıkları kaldırmak ya da ağ "
+                "segmentasyonu eklemek, bu cihaz ele geçirildiğinde saldırganın "
+                "erişebileceği alanı daraltır."
+            ),
+        }
+    else:
+        benefit = {"level": "unknown", "note": "Bilinen bağımlılık yok — segmentasyon kazancını değerlendirecek veri yetersiz."}
+
+    return {
+        "scenario": "lateral_movement_risk",
+        "device": device.name,
+        "device_criticality": device.criticality,
+        "max_hops": max_hops,
+        "reachable": reachable,
+        "reached_count": len(reachable),
+        "verdict": verdict,
+        "operational_risk_score": _risk_score_from_level(verdict["level"], affected_count=len(reachable)),
+        "security_benefit": benefit,
+        "graph": _lateral_movement_graph(device, visited, hop_deps, devices_by_id),
     }

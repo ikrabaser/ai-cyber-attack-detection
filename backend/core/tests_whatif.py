@@ -411,3 +411,108 @@ class FalsePositiveSafetyTests(TestCase):
             self.make_event()
         result = whatif.false_positive_safety(event.pk)
         self.assertEqual(result["verdict"]["level"], "medium")
+
+
+class LateralMovementRiskTests(TestCase):
+    """Dijital ikiz — yanal hareket simülasyonu: Dependency.source_device -> target_device
+    yönünü (ele geçirilen cihazın ZATEN GİDEN bağlantısı) izleyen BFS."""
+
+    def setUp(self):
+        self.web = Device.objects.create(name="web-01", ip_address="10.0.0.10")
+        self.app = Device.objects.create(name="app-01", ip_address="10.0.0.11")
+        self.db = Device.objects.create(
+            name="db-01", ip_address="10.0.0.20", criticality=Device.Criticality.CRITICAL,
+        )
+        self.isolated = Device.objects.create(name="yedekleme", ip_address="10.0.0.30")
+
+    def test_unknown_device_returns_error(self):
+        self.assertIn("error", whatif.lateral_movement_risk("yok"))
+
+    def test_no_outgoing_dependency_is_low_risk_with_empty_reachable(self):
+        result = whatif.lateral_movement_risk("yedekleme")
+        self.assertEqual(result["verdict"]["level"], "low")
+        self.assertEqual(result["reachable"], [])
+        self.assertEqual(result["reached_count"], 0)
+
+    def test_incoming_only_dependency_does_not_count_as_reachable(self):
+        """Başka bir cihazın BUNA bağımlı olması (gelen bağımlılık) bir sıçrama imkânı değildir —
+        yalnızca GİDEN (source_device=bu cihaz) bağımlılıklar izlenir."""
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.isolated, target_port=22,
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("yedekleme")
+        self.assertEqual(result["reachable"], [])
+
+    def test_direct_dependency_to_critical_device_is_high_risk_at_one_hop(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.db, target_port=5432,
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("web-01")
+        self.assertEqual(result["verdict"]["level"], "high")
+        self.assertEqual(result["reached_count"], 1)
+        self.assertEqual(result["reachable"][0]["device"], "db-01")
+        self.assertEqual(result["reachable"][0]["hops"], 1)
+        self.assertEqual(result["reachable"][0]["via"], "web-01")
+        self.assertIsNotNone(result["operational_risk_score"])
+        graph = result["graph"]
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "web-01")["status"], "target")
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "db-01")["status"], "affected")
+
+    def test_two_hop_chain_reports_correct_hop_count_and_indirect_status(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.app, target_port=8080,
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.MANUAL,
+        )
+        Dependency.objects.create(
+            source_device=self.app, target_device=self.db, target_port=5432,
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("web-01")
+        self.assertEqual(result["reached_count"], 2)
+        by_name = {r["device"]: r for r in result["reachable"]}
+        self.assertEqual(by_name["app-01"]["hops"], 1)
+        self.assertEqual(by_name["db-01"]["hops"], 2)
+        self.assertEqual(by_name["db-01"]["via"], "app-01")
+        self.assertEqual(result["verdict"]["level"], "high")  # db-01 kritik, 2 adımda ulaşılıyor
+        graph = result["graph"]
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "db-01")["status"], "indirect")
+        self.assertEqual(next(n for n in graph["nodes"] if n["name"] == "app-01")["status"], "affected")
+
+    def test_max_hops_limits_traversal(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.app, target_port=8080,
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.MANUAL,
+        )
+        Dependency.objects.create(
+            source_device=self.app, target_device=self.db, target_port=5432,
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("web-01", max_hops=1)
+        names = {r["device"] for r in result["reachable"]}
+        self.assertEqual(names, {"app-01"})
+        self.assertNotIn("db-01", names)
+
+    def test_dependency_cycle_does_not_loop_forever_and_excludes_origin(self):
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.app, target_port=8080,
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.MANUAL,
+        )
+        Dependency.objects.create(
+            source_device=self.app, target_device=self.web, target_port=22,
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("web-01")
+        names = {r["device"] for r in result["reachable"]}
+        self.assertEqual(names, {"app-01"})  # döngü var ama web-01 kendi listesinde değil
+
+    def test_only_medium_criticality_reachable_is_medium_risk(self):
+        self.app.criticality = Device.Criticality.HIGH
+        self.app.save(update_fields=["criticality"])
+        Dependency.objects.create(
+            source_device=self.web, target_device=self.app, target_port=8080,
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.MANUAL,
+        )
+        result = whatif.lateral_movement_risk("web-01")
+        self.assertEqual(result["verdict"]["level"], "medium")
