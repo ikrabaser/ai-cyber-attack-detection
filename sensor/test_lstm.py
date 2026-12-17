@@ -206,6 +206,27 @@ class DetectorWithLstmTests(unittest.TestCase):
         self.assertEqual(detect_rows(rows), [])
         self.assertEqual(len(detect_rows(rows, lstm=toy_lstm())), 1)
 
+    def test_lstm_sequence_is_none_without_lstm(self):
+        rows = [row(start=1000 + 10 * i, conns=60, ports=50, fail=1.0, share=0.03) for i in range(3)]
+        det = feed_sequence(Detector(), rows)
+        self.assertIsNone(det.lstm_sequence)
+
+    def test_lstm_sequence_carries_the_exact_buffered_windows(self):
+        """det.lstm_sequence, LSTM'in tahminine giden dizinin kendisi (pencere sayısı = seq_len,
+        sırayla eskiden yeniye) olmalı — Açıklanabilir Yapay Zekâ'nın backend'de aynı tahmini
+        yeniden üretebilmesi için (bkz. client.py::build_event)."""
+        rows = [loud_row(start=1000 + 10 * i) for i in range(3)]
+        det = feed_sequence(Detector(lstm=toy_lstm(seq_len=3)), rows)
+        self.assertEqual(len(det.lstm_sequence), 3)
+        self.assertEqual([w["window_start"] for w in det.lstm_sequence], [1000, 1010, 1020])
+
+    def test_lstm_sequence_reflects_max_seq_len_window_even_after_a_longer_run(self):
+        # seq_len=2: tamponda her zaman yalnızca SON 2 pencere tutulur.
+        rows = [loud_row(start=1000 + 10 * i) for i in range(5)]
+        det = feed_sequence(Detector(lstm=toy_lstm(seq_len=2)), rows)
+        self.assertEqual(len(det.lstm_sequence), 2)
+        self.assertEqual([w["window_start"] for w in det.lstm_sequence], [1030, 1040])
+
 
 class DetectionPayloadTests(unittest.TestCase):
     def test_event_payload_carries_lstm_score(self):
@@ -217,6 +238,28 @@ class DetectionPayloadTests(unittest.TestCase):
         self.assertEqual(body["features"]["detected_by"], "lstm")
         self.assertIn("lstm_score", body)
         self.assertGreater(body["lstm_score"], 0.9)
+
+    def test_event_payload_carries_full_lstm_sequence(self):
+        """Açıklanabilir Yapay Zekâ'nın (backend core/explain.py::lstm_window_sensitivity) backend'de
+        LSTM'i yeniden çalıştırabilmesi için, tahmine giden TAM pencere dizisi (seq_len uzunlukta,
+        yalnızca FEATURES alanları) de gönderilmeli."""
+        from client import build_event
+        from features import FEATURES
+
+        rows = [loud_row(start=1000 + 10 * i) for i in range(3)]
+        det = feed_sequence(Detector(lstm=toy_lstm(seq_len=3)), rows)
+        body = build_event(det)
+        self.assertIn("lstm_sequence", body)
+        self.assertEqual(len(body["lstm_sequence"]), 3)
+        for window in body["lstm_sequence"]:
+            self.assertEqual(set(window.keys()), set(FEATURES))
+
+    def test_no_lstm_sequence_key_when_lstm_not_used(self):
+        from client import build_event
+
+        rows = [row(start=1000 + 10 * i, conns=60, ports=50, fail=1.0, share=0.03) for i in range(3)]
+        det = feed_sequence(Detector(), rows)
+        self.assertNotIn("lstm_sequence", build_event(det))
 
     def test_event_payload_without_lstm_has_no_lstm_score(self):
         from client import build_event

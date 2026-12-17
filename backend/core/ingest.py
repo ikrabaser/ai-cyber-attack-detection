@@ -41,6 +41,29 @@ def _score(payload, name, required=False):
     return value
 
 
+def _lstm_sequence(payload):
+    """LSTM kullanıldıysa gönderilen TAM pencere dizisi (bkz. sensor/client.py::build_event,
+    core/explain.py::lstm_window_sensitivity) — yoksa None. Şekil kontrolü yapılır (liste, her
+    öğe bir nesne, değerler sayı); dizi uzunluğunun modelin seq_len'i ile eşleşip eşleşmediği
+    BURADA denetlenmez (ingest, hangi modelin kullanıldığını bilmek zorunda değil) — bu kontrol
+    core/explain.py::lstm_window_sensitivity çağrıldığında (LstmModel.predict_proba üzerinden)
+    yapılır."""
+    seq = payload.get("lstm_sequence")
+    if seq is None:
+        return None
+    if not isinstance(seq, list) or not seq:
+        raise IngestError("lstm_sequence boş olmayan bir liste olmalı")
+    cleaned = []
+    for window in seq:
+        if not isinstance(window, dict):
+            raise IngestError("lstm_sequence içindeki her pencere bir nesne olmalı")
+        try:
+            cleaned.append({k: float(v) for k, v in window.items()})
+        except (TypeError, ValueError):
+            raise IngestError("lstm_sequence içindeki özellik değerleri sayı olmalı")
+    return cleaned
+
+
 def enqueue_investigation(event):
     """Aynı kaynak IP için bekleyen birden fazla inceleme görevi birikmesin."""
     from procrastinate.exceptions import AlreadyEnqueued
@@ -87,6 +110,7 @@ def ingest_event(payload):
             risk_score=risk,
             risk_level=risk_level_for(risk),
             features=features,
+            lstm_sequence=_lstm_sequence(payload),
             summary=str(payload.get("summary", ""))[:MAX_SUMMARY],
         )
         audit.record("sensor", "ingest_event", event.source_ip, "created",

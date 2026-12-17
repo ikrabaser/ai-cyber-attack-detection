@@ -134,6 +134,11 @@ class Detection:
     anomaly_score: float = None
     # LSTM kullanıldıysa: en olası sınıfının olasılığı (hangi sınıf olduğu yalnızca reasons'ta; bkz. docstring).
     lstm_score: float = None
+    # LSTM bir görüş verdiyse (lstm_score None değilse): o tahmine giden TAM pencere dizisi (eskiden
+    # yeniye, `lstm.seq_len` uzunlukta ham satır sözlükleri). Açıklanabilir Yapay Zekâ (backend
+    # core/explain.py::lstm_window_sensitivity) için — backend LSTM'i yeniden çalıştırıp "hangi
+    # pencere ne kadar etkiliydi" diye sorabilsin diye. LSTM yoksa/dizi henüz olgunlaşmadıysa None.
+    lstm_sequence: list = None
     detected_by: str = "rules"
 
     @property
@@ -322,6 +327,10 @@ class Detector:
                 return
             cls, p, is_signal = lstm_opinion
             det.lstm_score = p
+            # self.lstm_buffers[ip], _lstm_opinion içinde TAM BU tahmine giden dizi olarak
+            # güncellendi (bkz. _lstm_opinion) — burada kopyasını alıyoruz (çağıran taraf sonradan
+            # buf'u değiştirirse det bundan etkilenmesin diye).
+            det.lstm_sequence = list(self.lstm_buffers[row["src_ip"]])
             if is_signal:
                 det.reasons.append(f"LSTM de bu diziyi {cls} olarak işaretledi (olasılık {p:.2f})")
 
@@ -372,6 +381,10 @@ class Detector:
                 reasons.append(f"LSTM {l_count}. pencerede ısrar ediyor (+{l_bonus:.2f})")
             det = Detection(row["src_ip"], row["window_start"], cls, score, reasons, row,
                             lstm_score=p, detected_by="lstm")
+            # Bu dalda lstm_score zaten yukarıda doğrudan set edildiği için note_lstm() çağrılmıyor
+            # (tekrar aynı işi yapardı) — ama lstm_sequence'ı note_lstm'in kendisiyle AYNI şekilde
+            # yine de eklememiz gerekiyor (bkz. note_lstm ve modül docstring'i).
+            det.lstm_sequence = list(self.lstm_buffers[row["src_ip"]])
             if model_opinion is not None:
                 det.model_label, det.model_score = model_opinion[0], model_opinion[1]
             note_anomaly(det)

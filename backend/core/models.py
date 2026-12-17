@@ -36,6 +36,13 @@ class Event(models.Model):
     # GÜVENİLMEZ VERİ: akış özellikleri ve log alıntıları saldırgan kontrolünde
     # olabilir. Agent'a talimat olarak değil, veri olarak verilmelidir.
     features = models.JSONField(default=dict, blank=True)
+    # LSTM bir görüş verdiyse (lstm_score dolu ise): o tahmine giden TAM pencere dizisi (bkz.
+    # sensor/rules.py::note_lstm, sensor/client.py::build_event). Açıklanabilir Yapay Zekâ
+    # (core/explain.py::lstm_window_sensitivity) backend'de LSTM'i yeniden çalıştırıp "hangi
+    # pencere ne kadar etkiliydi" diye sorabilsin diye — `features` TEK pencereyi tutar, bu alan
+    # LSTM'in gördüğü TÜM pencereleri (eskiden yeniye) tutar. LSTM kullanılmadıysa/sensör eski
+    # sürümdeyse null. Aynı "GÜVENİLMEZ VERİ" uyarısı burası için de geçerlidir.
+    lstm_sequence = models.JSONField(null=True, blank=True)
     summary = models.TextField(blank=True)
     incident = models.ForeignKey(
         "Incident", null=True, blank=True, on_delete=models.SET_NULL, related_name="events"

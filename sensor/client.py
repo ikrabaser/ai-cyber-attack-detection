@@ -34,6 +34,12 @@ def build_event(det):
         payload["ae_score"] = round(det.anomaly_score, 4)
     if det.lstm_score is not None:  # LSTM kullanıldıysa görüşünü backend'in lstm_score alanına yaz
         payload["lstm_score"] = round(det.lstm_score, 4)
+    if det.lstm_sequence is not None:
+        # Açıklanabilir Yapay Zekâ (backend core/explain.py::lstm_window_sensitivity) backend'de
+        # LSTM'i yeniden çalıştırıp "hangi pencere ne kadar etkiliydi" diyebilsin diye, LSTM'in
+        # tahmine giden TAM pencere dizisini (yalnızca FEATURES alanları, tek pencerenin "features"
+        # sözlüğüyle aynı seçim) de gönderiyoruz.
+        payload["lstm_sequence"] = [{name: w[name] for name in FEATURES} for w in det.lstm_sequence]
     return payload
 
 
