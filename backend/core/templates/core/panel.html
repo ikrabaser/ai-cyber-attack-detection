@@ -307,6 +307,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .sl-dot.affected { background: var(--warn); }
 .sl-dot.target { background: var(--bad); }
 .sl-dot.indirect { background: var(--info); }
+.sl-dot.low { background: var(--muted); }
+.sl-dot.medium { background: var(--info); }
+.sl-dot.high { background: var(--warn); }
+.sl-dot.critical { background: var(--bad); }
+.tg-wrap { position: relative; min-height: 260px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.tg-wrap svg { width: 100%; height: 260px; }
+.tg-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 0 14px 12px; font-size: 11px; color: var(--muted); }
+.tg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.tg-head h3 { margin: 0; font-size: 13px; }
+.tg-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); margin: 0 14px 14px; }
 .sl-node text { fill: var(--text); font-size: 10px; }
 .sl-node circle { stroke: var(--panel-2); stroke-width: 2px; }
 .sl-edge { stroke: var(--line); stroke-width: 1.4px; fill: none; }
@@ -635,6 +645,23 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <div class="kpi" id="sl-stat-highrisk-kpi"><div class="n" id="sl-stat-highrisk">—</div><div class="l">Yüksek riskli senaryolar</div></div>
     </div>
     <p class="soc-sub" id="sl-demo-note" hidden>Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/bağımlılık verisine hiç dokunulmaz, kaydedilmez.</p>
+
+    <div class="tg-panel" id="tg-panel">
+      <div class="tg-head">
+        <h3>Ağ haritası <small class="muted">— tüm cihaz ve bağımlılıklar, hiçbir senaryo çalıştırılmadan</small></h3>
+        <button type="button" class="btn small" id="tg-refresh">↻ Yenile</button>
+      </div>
+      <div class="tg-wrap">
+        <div class="empty" id="tg-empty">Yükleniyor…</div>
+        <svg id="tg-graph" viewBox="0 0 560 260" hidden></svg>
+      </div>
+      <div class="tg-legend" id="tg-legend" hidden>
+        <span><span class="sl-dot low"></span>Düşük</span>
+        <span><span class="sl-dot medium"></span>Orta</span>
+        <span><span class="sl-dot high"></span>Yüksek</span>
+        <span><span class="sl-dot critical"></span>Kritik</span>
+      </div>
+    </div>
 
     <div class="sl-grid">
       <div class="sl-panel">
@@ -2646,6 +2673,77 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     svg.append(nodesG);
   }
 
+  // ---- Ağ haritası: senaryodan bağımsız, TÜM cihaz/bağımlılıklar (bkz. core/topology.py:full_graph) ----
+  // slRenderGraph'tan farkı: üç sabit satır (indirect/affected/target) yerine, node sayısı kadar
+  // değişebilen criticality satırları (low/medium/high/critical) — büyük bir ağda hepsi tek satıra
+  // sıkışmasın diye.
+  function tgRenderGraph(graph) {
+    const svg = $('tg-graph'), empty = $('tg-empty'), legend = $('tg-legend');
+    svg.replaceChildren();
+    if (!graph || !graph.nodes || !graph.nodes.length) {
+      setHidden(svg, true); legend.hidden = true; empty.hidden = false;
+      empty.textContent = 'Henüz cihaz yok — aşağıdan ekleyin.';
+      return;
+    }
+    empty.hidden = true; legend.hidden = false; setHidden(svg, false);
+    const TG_ROWS = ['low', 'medium', 'high', 'critical'];
+    const rowH = 260 / (TG_ROWS.length + 1);
+    const rows = { low: [], medium: [], high: [], critical: [] };
+    for (const n of graph.nodes) (rows[n.criticality] || rows.medium).push(n);
+    const pos = {};
+    TG_ROWS.forEach((crit, ri) => {
+      const row = rows[crit];
+      if (!row.length) return;
+      const gap = 560 / (row.length + 1);
+      row.forEach((n, i) => { pos[n.id] = { x: gap * (i + 1), y: rowH * (ri + 1) }; });
+    });
+    const edgesG = svgEl('g');
+    for (const e of (graph.edges || [])) {
+      const a = pos[e.source], b = pos[e.target];
+      if (!a || !b) continue;
+      const cls = 'sl-edge' + (e.dependency_source === 'observed' ? ' opened' : '');
+      edgesG.append(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: cls }));
+    }
+    svg.append(edgesG);
+    const nodesG = svgEl('g', { class: 'sl-node' });
+    for (const n of graph.nodes) {
+      const p = pos[n.id]; if (!p) continue;
+      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 16 });
+      circle.setAttribute('fill', `var(--${n.criticality === 'critical' ? 'bad' : n.criticality === 'high' ? 'warn' : n.criticality === 'medium' ? 'info' : 'muted'})`);
+      nodesG.append(circle);
+      const label = svgEl('text', { x: p.x, y: p.y + 30, 'text-anchor': 'middle' });
+      label.textContent = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
+      nodesG.append(label);
+      const sub = svgEl('text', { x: p.x, y: p.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '9' });
+      sub.textContent = n.ip || '';
+      nodesG.append(sub);
+    }
+    svg.append(nodesG);
+  }
+
+  function tgDemoGraph() {
+    const idx = Object.fromEntries(SL_DEMO_DEVICES.map((d) => [d.id, d]));
+    return {
+      nodes: SL_DEMO_DEVICES.map((d) => ({ id: d.id, name: d.name, ip: d.ip, criticality: d.criticality })),
+      edges: SL_DEMO_DEPS.map(([src, dst, port, hard]) => ({
+        source: src, target: dst, port, protocol: 'tcp',
+        criticality: hard ? 'hard' : 'soft', dependency_source: 'manual',
+      })),
+    };
+  }
+
+  async function tgLoadGraph() {
+    if (slDemo) { tgRenderGraph(tgDemoGraph()); return; }
+    try {
+      const r = await fetch(cfg.topologyGraphUrl, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      tgRenderGraph(await r.json());
+    } catch (err) {
+      $('tg-empty').textContent = 'Ağ haritası yüklenemedi: ' + err.message;
+      $('tg-empty').hidden = false; setHidden($('tg-graph'), true); $('tg-legend').hidden = true;
+    }
+  }
+
   // ---- Simülasyon sonuçları: istatistik/tablonun doldurulması -------------------------------
   function slImpactRows(result) {
     const rows = [];
@@ -2948,7 +3046,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       if (!confirm(`"${d.name}" cihazını silmek bağımlılıklarını ve servislerini de siler. Emin misiniz?`)) return;
       const r = await fetch(`${cfg.devicesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
       if (!r.ok) { toast('Silinemedi', 'bad'); return; }
-      slLoadInventory();
+      slLoadInventory(); tgLoadGraph();
     });
     row.append(del);
     return row;
@@ -2964,7 +3062,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       if (!confirm('Bu bağımlılığı silmek istiyor musunuz?')) return;
       const r = await fetch(`${cfg.dependenciesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
       if (!r.ok) { toast('Silinemedi', 'bad'); return; }
-      slLoadInventory();
+      slLoadInventory(); tgLoadGraph();
     });
     row.append(del);
     return row;
@@ -3045,14 +3143,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       slSubmitInvForm(cfg.devicesUrl, {
         name: $('sl-dev-name').value.trim(), ip_address: $('sl-dev-ip').value.trim(),
         role: role, criticality: $('sl-dev-crit').value,
-      }, () => { $('sl-dev-add').reset(); $('sl-dev-role-custom').hidden = true; slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); slLoadStats(); });
+      }, () => { $('sl-dev-add').reset(); $('sl-dev-role-custom').hidden = true; slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology(); slLoadStats(); tgLoadGraph(); });
     });
     $('sl-dep-add').addEventListener('submit', (e) => {
       e.preventDefault();
       slSubmitInvForm(cfg.dependenciesUrl, {
         source_device: $('sl-dep-source').value, target_device: $('sl-dep-target').value,
         target_port: $('sl-dep-port').value || null, protocol: $('sl-dep-protocol').value, criticality: $('sl-dep-crit').value,
-      }, () => { $('sl-dep-add').reset(); slLoadInventory(); slLoadStats(); });
+      }, () => { $('sl-dep-add').reset(); slLoadInventory(); slLoadStats(); tgLoadGraph(); });
     });
     $('sl-rule-add').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -3079,6 +3177,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     wfLoadTopology();
     slLoadStats();
     slLoadHistory();
+    tgLoadGraph();
   }
 
   function slActivate() {
@@ -3086,6 +3185,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     slLoadStats();
     slLoadHistory();
     if (!slDemo) slLoadInventory();
+    tgLoadGraph();
   }
 
   function initWhatIf() {
@@ -3100,6 +3200,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       try { localStorage.setItem(SL_DEMO_KEY, slDemo ? '1' : '0'); } catch {}
       slApplyDemoUi();
     });
+    $('tg-refresh').addEventListener('click', tgLoadGraph);
     slInitInventoryForms();
     wfApplyScenarioFields();
     slApplyDemoUi();

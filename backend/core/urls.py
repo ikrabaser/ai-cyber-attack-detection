@@ -15,6 +15,7 @@ urlpatterns = [
     path("panel/api/copilot/conversations/", views_panel.copilot_conversations_view),
     path("panel/api/copilot/conversations/<int:conversation_id>/", views_panel.copilot_conversation_detail_view),
     path("panel/api/topology/", views_panel.topology_view),
+    path("panel/api/topology/graph/", views_panel.topology_graph_view),
     path("panel/api/topology/devices/", views_panel.devices_view),
     path("panel/api/topology/devices/<int:device_id>/", views_panel.device_detail_view),
     path("panel/api/topology/devices/<int:device_id>/services/", views_panel.device_services_view),

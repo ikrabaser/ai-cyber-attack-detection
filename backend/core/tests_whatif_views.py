@@ -39,6 +39,57 @@ class TopologyViewTests(TestCase):
         self.assertEqual(data["firewall_rules"][0]["name"], "allow-db")
 
 
+class TopologyGraphViewTests(TestCase):
+    """/panel/api/topology/graph/ (core/topology.py:full_graph): Scenario Lab'daki "Ağ haritası"
+    bölümünün verisi — whatif_view'ın aksine girdi almaz, her zaman ağdaki TÜM cihaz/bağımlılığı
+    döner (bkz. core/topology.py:full_graph docstring'i)."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.plain = User.objects.create_user("guest", password="x")
+
+    def test_requires_staff(self):
+        self.assertEqual(self.client.get("/panel/api/topology/graph/").status_code, 403)
+        self.client.force_login(self.plain)
+        self.assertEqual(self.client.get("/panel/api/topology/graph/").status_code, 403)
+
+    def test_empty_network_returns_empty_graph(self):
+        self.client.force_login(self.staff)
+        resp = self.client.get("/panel/api/topology/graph/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"nodes": [], "edges": []})
+
+    def test_returns_all_devices_and_dependencies_unfiltered(self):
+        web = Device.objects.create(name="web", ip_address="10.0.0.10", criticality=Device.Criticality.HIGH)
+        db = Device.objects.create(name="db", ip_address="10.0.0.20", criticality=Device.Criticality.CRITICAL)
+        # Bu senaryolarla (close_port/isolate_host) hiç ilgisi olmayan, bağımsız bir cihaz da var —
+        # full_graph HİÇBİR filtre uygulamadığı için o da dönmeli.
+        Device.objects.create(name="mon", ip_address="10.0.0.30", criticality=Device.Criticality.LOW)
+        Dependency.objects.create(
+            source_device=web, target_device=db, target_port=5432, protocol="tcp",
+            criticality=Dependency.Criticality.HARD, source=Dependency.Source.MANUAL,
+        )
+        self.client.force_login(self.staff)
+        resp = self.client.get("/panel/api/topology/graph/")
+        data = resp.json()
+        self.assertEqual(len(data["nodes"]), 3)
+        self.assertEqual(len(data["edges"]), 1)
+        edge = data["edges"][0]
+        self.assertEqual(edge["source"], web.pk)
+        self.assertEqual(edge["target"], db.pk)
+        self.assertEqual(edge["criticality"], "hard")
+        self.assertEqual(edge["dependency_source"], "manual")
+        self.assertEqual(edge["port"], 5432)
+        node_crit = {n["id"]: n["criticality"] for n in data["nodes"]}
+        self.assertEqual(node_crit[web.pk], "high")
+        self.assertEqual(node_crit[db.pk], "critical")
+        self.assertEqual(node_crit[Device.objects.get(name="mon").pk], "low")
+
+    def test_post_not_allowed(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post("/panel/api/topology/graph/").status_code, 405)
+
+
 class WhatIfViewTests(TestCase):
     def setUp(self):
         self.staff = User.objects.create_user("ops", password="x", is_staff=True)

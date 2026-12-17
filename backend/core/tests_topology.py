@@ -118,3 +118,42 @@ class RefreshObservedDependenciesTests(TestCase):
         Event.objects.all().delete()
         topology.refresh_observed_dependencies()
         self.assertEqual(Dependency.objects.filter(source=Dependency.Source.OBSERVED).count(), 0)
+
+
+class FullGraphTests(TestCase):
+    """topology.full_graph(): Scenario Lab'daki "Ağ haritası" — whatif.py'deki senaryo
+    grafiklerinin aksine HİÇBİR filtre uygulamaz, ağdaki tüm Device + Dependency'yi döner."""
+
+    def test_empty_network(self):
+        self.assertEqual(topology.full_graph(), {"nodes": [], "edges": []})
+
+    def test_devices_with_no_dependencies_still_appear(self):
+        Device.objects.create(name="lone", ip_address="10.0.0.5", criticality=Device.Criticality.LOW)
+        graph = topology.full_graph()
+        self.assertEqual(len(graph["nodes"]), 1)
+        self.assertEqual(graph["nodes"][0]["criticality"], "low")
+        self.assertEqual(graph["edges"], [])
+
+    def test_dependency_edge_shape(self):
+        web = Device.objects.create(name="web", ip_address="10.0.0.10")
+        db = Device.objects.create(name="db", ip_address="10.0.0.20")
+        Dependency.objects.create(
+            source_device=web, target_device=db, target_port=5432, protocol="tcp",
+            criticality=Dependency.Criticality.SOFT, source=Dependency.Source.OBSERVED,
+        )
+        graph = topology.full_graph()
+        self.assertEqual(len(graph["edges"]), 1)
+        edge = graph["edges"][0]
+        self.assertEqual(edge["source"], web.pk)
+        self.assertEqual(edge["target"], db.pk)
+        self.assertEqual(edge["criticality"], "soft")
+        self.assertEqual(edge["dependency_source"], "observed")
+        self.assertEqual(edge["port"], 5432)
+        self.assertEqual(edge["protocol"], "tcp")
+
+    def test_dependency_without_port_omits_port_key(self):
+        web = Device.objects.create(name="web", ip_address="10.0.0.10")
+        host = Device.objects.create(name="host", ip_address="10.0.0.30")
+        Dependency.objects.create(source_device=web, target_device=host)
+        edge = topology.full_graph()["edges"][0]
+        self.assertNotIn("port", edge)

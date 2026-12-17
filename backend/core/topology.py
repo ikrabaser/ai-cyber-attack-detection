@@ -280,3 +280,37 @@ def refresh_observed_dependencies(window_days=DEFAULT_OBSERVATION_WINDOW_DAYS):
     if rows:
         Dependency.objects.bulk_create(rows)
     return len(rows)
+
+
+# ---- Ağ haritası (Scenario Lab'daki "Ağ haritası" bölümü) -------------------------------------
+# whatif.py'deki senaryo grafikleri (_graph_node/_graph_edge) BELİRLİ bir eylemin etkisini
+# gösterir (status: target/affected/indirect). Bu fonksiyon senaryodan bağımsız: ağdaki TÜM
+# Device + Dependency kayıtlarını, hiçbir senaryo çalıştırmadan, OLDUĞU GİBİ döner — panel bunu
+# ayrı bir görünümde (kendi renk şeması: node'un KENDİ criticality'si, "etkilendi mi" değil) çizer.
+
+
+def _topology_node(device):
+    return {"id": device.pk, "name": device.name, "ip": device.ip_address, "criticality": device.criticality}
+
+
+def _topology_edge(dep):
+    edge = {
+        "source": dep.source_device_id,
+        "target": dep.target_device_id,
+        "criticality": dep.criticality,
+        "dependency_source": dep.source,
+        "protocol": dep.protocol,
+    }
+    if dep.target_port is not None:
+        edge["port"] = dep.target_port
+    return edge
+
+
+def full_graph():
+    """{"nodes": [...], "edges": [...]} — ağdaki tüm cihazlar ve bağımlılıklar, filtresiz."""
+    devices = Device.objects.order_by("name")
+    deps = Dependency.objects.select_related("source_device", "target_device").order_by("id")
+    return {
+        "nodes": [_topology_node(d) for d in devices],
+        "edges": [_topology_edge(dep) for dep in deps],
+    }

@@ -161,6 +161,7 @@ def panel(request):
             "whatifStatsUrl": "/panel/api/whatif/stats/",
             "whatifSaveUrl": "/panel/api/whatif/save/",
             "whatifHistoryUrl": "/panel/api/whatif/history/",
+            "topologyGraphUrl": "/panel/api/topology/graph/",
             "devicesUrl": "/panel/api/topology/devices/",
             "dependenciesUrl": "/panel/api/topology/dependencies/",
             "firewallRulesUrl": "/panel/api/topology/firewall-rules/",
@@ -417,6 +418,15 @@ def _json_body(request):
         return json.loads(request.body or b"{}"), None
     except json.JSONDecodeError:
         return None, JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+
+
+@require_GET
+@_staff_json
+def topology_graph_view(request):
+    """Scenario Lab'daki "Ağ haritası": senaryodan bağımsız, ağdaki TÜM cihaz ve bağımlılıkları
+    (core/topology.py:full_graph) döner — whatif_view'ın aksine girdi almaz, her zaman mevcut
+    envanterin tamamını gösterir."""
+    return JsonResponse(topology.full_graph())
 
 
 @require_http_methods(["GET", "POST"])
