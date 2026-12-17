@@ -75,6 +75,18 @@ class ClaudeAgentInvestigateTests(TestCase):
         self.assertEqual(agent.last_trace[0]["name"], "lookup_cve")
         self.assertEqual(agent.last_trace[1], {"type": "text", "text": summary})
 
+    def test_explain_event_classification_tool_is_dispatched(self):
+        event = make_event()
+        first = response(
+            [tool_use_block("t1", "explain_event_classification", {"event_id": event.pk})], "tool_use"
+        )
+        second = response([text_block("Bu olayda hiçbir model kullanılmamış.")], "end_turn")
+        client = fake_client(first, second)
+        agent = ClaudeAgent(client=client)
+        summary = agent.investigate(event)
+        self.assertEqual(summary, "Bu olayda hiçbir model kullanılmamış.")
+        self.assertEqual(agent.last_trace[0]["name"], "explain_event_classification")
+
     def test_propose_action_tool_creates_action(self):
         event = make_event(ip="203.0.113.9")
         first = response(

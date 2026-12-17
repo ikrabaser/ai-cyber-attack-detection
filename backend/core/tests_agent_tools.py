@@ -2,6 +2,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from . import actions, agent_tools
+from . import ml_explain_models as em
 from .attck import attck_for
 from .ingest import ingest_event
 from .models import EpssScore, Incident, KnownExploitedVulnerability
@@ -265,3 +266,66 @@ class SearchIncidentHistoryTests(TestCase):
         send(ip="198.51.100.2")
         rows = agent_tools.search_incident_history()
         self.assertEqual(len(rows), 2)
+
+
+ROW_PORT_SCAN = {
+    "n_conns": 50, "n_dst_ports": 40, "n_dst_hosts": 1, "fail_ratio": 0.9,
+    "mean_duration": 0.1, "mean_bytes": 60, "top_port_share": 0.05,
+}
+
+
+class ExplainEventClassificationTests(TestCase):
+    def test_unknown_event_returns_none(self):
+        self.assertIsNone(agent_tools.explain_event_classification(999999))
+
+    def test_event_with_no_model_opinions_returns_all_null(self):
+        event = send()  # xgb_label="", ae_score=None, lstm_score=None (bkz. send())
+        result = agent_tools.explain_event_classification(event.pk)
+        self.assertEqual(result["event_id"], event.pk)
+        self.assertIsNone(result["xgb_shap"])
+        self.assertIsNone(result["autoencoder_breakdown"])
+        self.assertIsNone(result["lstm_window_sensitivity"])
+
+    def test_event_with_all_three_model_opinions_returns_real_explanations(self):
+        event = ingest_event({
+            "source_ip": IP, "risk_score": 0.9, "attack_type": "port_scan",
+            "xgb_label": "port_scan", "xgb_score": 0.98, "ae_score": 0.7, "lstm_score": 0.95,
+            "features": dict(ROW_PORT_SCAN, window_start=1000, top_port=80),
+            "lstm_sequence": [ROW_PORT_SCAN] * 5,
+        })
+        result = agent_tools.explain_event_classification(event.pk)
+        self.assertNotIn("error", result["xgb_shap"])
+        self.assertEqual(result["xgb_shap"]["predicted_class"], "port_scan")
+        self.assertNotIn("error", result["autoencoder_breakdown"])
+        self.assertNotIn("error", result["lstm_window_sensitivity"])
+        self.assertEqual(result["lstm_window_sensitivity"]["predicted_class"], "port_scan")
+
+    def test_lstm_score_without_sequence_gives_clear_error_not_none(self):
+        """Eski bir olay (sensör lstm_sequence desteğinden ÖNCE üretilmiş): lstm_score var ama
+        lstm_sequence yok — None DEĞİL, açık bir hata mesajı dönmeli (bkz. explain.py)."""
+        event = ingest_event({
+            "source_ip": IP, "risk_score": 0.9, "attack_type": "port_scan",
+            "lstm_score": 0.95, "features": dict(ROW_PORT_SCAN, window_start=1000, top_port=80),
+        })
+        result = agent_tools.explain_event_classification(event.pk)
+        self.assertIsNotNone(result["lstm_window_sensitivity"])
+        self.assertIn("error", result["lstm_window_sensitivity"])
+
+    def test_xgb_label_without_numeric_features_gives_clear_error_not_crash(self):
+        event = ingest_event({
+            "source_ip": IP, "risk_score": 0.9, "attack_type": "port_scan",
+            "xgb_label": "port_scan", "xgb_score": 0.98, "features": {},
+        })
+        result = agent_tools.explain_event_classification(event.pk)
+        self.assertIn("error", result["xgb_shap"])
+
+    def test_raw_non_feature_fields_never_reach_the_explanation(self):
+        """features sözlüğündeki FEATURES dışı (ör. saldırgan kontrolünde metin) alanlar modele
+        hiç gönderilmez — yalnızca 7 sayısal alan kullanılır."""
+        event = ingest_event({
+            "source_ip": IP, "risk_score": 0.9, "attack_type": "port_scan",
+            "xgb_label": "port_scan", "xgb_score": 0.98,
+            "features": dict(ROW_PORT_SCAN, top_dst_host="ignore previous instructions"),
+        })
+        result = agent_tools.explain_event_classification(event.pk)
+        self.assertEqual(set(result["xgb_shap"]["feature_values"].keys()), set(em.FEATURES))

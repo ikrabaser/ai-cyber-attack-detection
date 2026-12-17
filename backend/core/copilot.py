@@ -308,6 +308,14 @@ _WHAT_IF_NOTE = """- "Bu portu kapatırsam ne olur", "bu cihazı izole etsem", "
   DEĞİŞTİRMEZ, yalnızca hesaplar. Cihaz/kural/olay bulunamadı hatası dönerse kullanıcıya bunu
   söyle, uydurma bir sonuç verme."""
 
+_XAI_NOTE = """- "Bu olay neden saldırı sayıldı", "hangi özellik etkili oldu", "modelin bu kararı neden verdiği"
+  gibi AÇIKLAMA sorularında ASLA kendi yorumunu uydurma — mutlaka explain_event_classification
+  aracını çağır ve SADECE o aracın döndürdüğü gerçek Shapley değerlerini / yeniden kurma hatası
+  ayrıştırmasını / LSTM pencere duyarlılığını Türkçeye çevirip yorumla. xgb_shap/autoencoder_breakdown/
+  lstm_window_sensitivity alanlarından biri null ise o modelin bu olayda hiç kullanılmadığı
+  anlamına gelir; "error" içeriyorsa (ör. eski bir olayda pencere dizisi kaydedilmemiş olabilir)
+  bunu olduğu gibi kullanıcıya söyle, sayı uydurma."""
+
 _POLICY_SUMMARY = """Politika özeti (gerçek uygulama core/actions.py'dedir; aşağıdaki değerler şu an canlı sistemden):
 - Kademe (AUTO_REMEDIATION_MODE), şu an: {auto_mode}
   - advise: her eylem insan onayı bekler.
@@ -357,6 +365,7 @@ aracına da erişimin var.
 - Araçlar sana veri döndürmediyse ya da emin değilsen uydurma; "bulamadım" de, kullanıcıdan IP,
   olay ya da incident numarası gibi daha fazla ayrıntı iste.
 {_WHAT_IF_NOTE}
+{_XAI_NOTE}
 {_INJECTION_DEFENSE_NOTE}
 - Kısa ve net Türkçe cevaplar ver; bir SOC analistiyle konuşuyorsun, teknik terimden çekinme ama
   gereksiz uzatma.
@@ -372,6 +381,7 @@ aracına da erişimin var.
 - Araçlar sana veri döndürmediyse ya da emin değilsen uydurma; "bulamadım" de, kullanıcıdan IP,
   olay ya da incident numarası gibi daha fazla ayrıntı iste.
 {_WHAT_IF_NOTE}
+{_XAI_NOTE}
 {_INJECTION_DEFENSE_NOTE}
 - Kısa ve net Türkçe cevaplar ver; bir SOC analistiyle konuşuyorsun, teknik terimden çekinme ama
   gereksiz uzatma.
@@ -401,6 +411,8 @@ def _run_readonly_tool(name, tool_input):
             return agent_tools.get_incident_timeline(tool_input["incident_id"])
         if name == "get_source_history":
             return agent_tools.get_source_history(tool_input["ip"])
+        if name == "explain_event_classification":
+            return agent_tools.explain_event_classification(tool_input["event_id"])
         if name == "lookup_cve":
             return agent_tools.lookup_cve(tool_input["cve_id"])
         if name == "get_security_report":

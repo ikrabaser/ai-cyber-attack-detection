@@ -17,6 +17,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from . import explain
+from . import ml_explain_models as _em
 from .incident_report import incident_timeline as _incident_timeline
 from .models import Action, EpssScore, Event, Incident, KnownExploitedVulnerability
 from .realtime import event_payload, incident_payload
@@ -46,6 +48,45 @@ def get_event(event_id):
     """Tek bir olayın panel payload'u (bkz. realtime.event_payload); yoksa None."""
     event = Event.objects.filter(pk=event_id).first()
     return event_payload(event) if event else None
+
+
+def explain_event_classification(event_id):
+    """Olayın modellerinin (XGBoost/Autoencoder/LSTM) bu olayı NEDEN böyle sınıflandırdığını
+    özellik bazında açıklar (bkz. core/explain.py). Yoksa None.
+
+    Her model yalnızca olayın ham `features` sözlüğünden ÇIKARILAN, modelin beklediği 7 SAYISAL
+    alan (bkz. ml_explain_models.FEATURES) ile çalıştırılır — `features` sözlüğündeki diğer
+    (metin olabilecek, saldırgan kontrolünde olabilecek) alanlar modele HİÇ gönderilmez; bu da bu
+    modülün genel kuralına uyar (bkz. modül docstring'i).
+
+    Bir model o olay için hiç kullanılmadıysa (ör. sensör o modeli yüklemeden çalıştırıldıysa)
+    ilgili anahtar None'dır. LSTM için ayrıca: `lstm_score` dolu olsa bile `lstm_sequence` NULL
+    olabilir (sensör, lstm_sequence desteği eklenmeden ÖNCE üretilmiş eski bir olay) — bu durumda
+    `lstm_window_sensitivity` kendi açık hata mesajını döner (bkz. explain.py), burada gizlenmez."""
+    event = Event.objects.filter(pk=event_id).first()
+    if event is None:
+        return None
+
+    raw = event.features if isinstance(event.features, dict) else {}
+    try:
+        feature_values = {name: float(raw[name]) for name in _em.FEATURES}
+    except (KeyError, TypeError, ValueError):
+        feature_values = None
+
+    no_features_error = {"error": "bu olay için sayısal özellik verisi yok"}
+    return {
+        "event_id": event.pk,
+        "xgb_shap": (
+            explain.xgb_shap_values(feature_values) if feature_values is not None else no_features_error
+        ) if event.xgb_label else None,
+        "autoencoder_breakdown": (
+            explain.autoencoder_error_breakdown(feature_values)
+            if feature_values is not None else no_features_error
+        ) if event.ae_score is not None else None,
+        "lstm_window_sensitivity": (
+            explain.lstm_window_sensitivity(event.lstm_sequence)
+        ) if event.lstm_score is not None else None,
+    }
 
 
 def get_incident(incident_id):

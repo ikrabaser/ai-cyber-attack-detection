@@ -184,3 +184,82 @@ def autoencoder_error_breakdown(features):
         "breakdown": breakdown,
         "feature_values": row,
     }
+
+
+def _neutral_window(model):
+    """Her özelliği modelin kendi eğitim ORTALAMASINA (ölçeklenmiş uzayda tam 0'a) çeken "nötr" bir
+    pencere üretir — `lstm_window_sensitivity`'nin bir pencereyi "yok sayarken" neyle değiştirdiği
+    budur. log1p uygulanan özelliklerde ham değer expm1(ortalama) olarak geri çevrilir ki
+    LstmModel._scaled zaten log1p uyguladığında sonuç yine tam olarak ortalamaya (0'a) dönsün."""
+    return {
+        name: (math.expm1(mean) if name in model.log_features else mean)
+        for name, mean in zip(model.features, model.mean)
+    }
+
+
+def lstm_window_sensitivity(sequence):
+    """Bir LSTM dizisinin (seq_len pencere, eskiden yeniye) tahminine HANGİ pencerelerin ne kadar
+    katkıda bulunduğunu, PENCERE BAZLI DUYARLILIK ANALİZİYLE (bkz. modül docstring'i) hesaplar: her
+    pencere SIRAYLA "nötr" bir pencereyle (bkz. `_neutral_window`) değiştirilir, LSTM yeniden
+    çalıştırılır, TAM dizinin tahmin ettiği sınıfın olasılığı ne kadar DÜŞTÜĞÜ (ya da arttığı)
+    ölçülür. Bu YAKLAŞIK bir yöntemdir (SHAP'ın aksine toplama/efficiency garantisi YOKTUR) — ama
+    model-agnostiktir, tam deterministiktir ve ekstra bağımlılık gerektirmez; bu proje bunu bilinçli
+    olarak `shap` kütüphanesi yerine tercih etti (bkz. core/explain.py modül docstring'i).
+
+    `sequence`: None/boş ya da `backend.core.models.Event.lstm_sequence`'ın DEĞERİ — sensörün
+    gönderdiği TAM pencere dizisi (bkz. sensor/rules.py::note_lstm, sensor/client.py::build_event).
+    sensor/rules.py bu alanı eklemeden ÖNCE oluşmuş eski olaylarda bu alan None'dır; böyle bir
+    olay için bu fonksiyon (model yüklenemediğinde olduğu gibi) açık bir hata mesajı döner —
+    uydurma bir sayı ÜRETMEZ.
+
+    Döner: {"error": "..."} ya da:
+    {
+      "predicted_class": tam dizinin verdiği en olası sınıf,
+      "full_probability": o sınıfın TAM dizideki olasılığı,
+      "window_sensitivity": [
+        {"window_index": 0, "probability_with_window_neutralized": ..., "probability_drop": ...},
+        ...  # seq_len kadar; probability_drop (full_probability - nötrleştirilmiş_olasılık)
+             # azalan sırada — en büyük DÜŞÜŞE sebep olan pencere ilk sırada (en etkili pencere).
+             # Negatif bir probability_drop, o pencerenin tahmini aslında ZAYIFLATTIĞI (yok
+             # sayılınca olasılığın YÜKSELDİĞİ) anlamına gelir.
+      ],
+    }"""
+    model = em.load_lstm()
+    if model is None:
+        return {"error": "lstm modeli yüklenemedi (backend/core/ml_models/lstm.json eksik)"}
+    if not sequence:
+        return {
+            "error": "bu olay için pencere dizisi kaydedilmemiş (sensör, lstm_sequence desteği "
+                     "eklenmeden ÖNCE bu olayı üretmiş olabilir — yalnızca bundan sonraki yeni "
+                     "olaylarda bu analiz mevcuttur)"
+        }
+    if len(sequence) != model.seq_len:
+        return {"error": f"dizi uzunluğu {model.seq_len} olmalı, {len(sequence)} geldi"}
+
+    try:
+        full_proba = model.predict_proba(sequence)
+    except (TypeError, ValueError) as exc:
+        return {"error": f"dizi işlenemedi: {exc}"}
+
+    predicted_class = max(full_proba, key=full_proba.get)
+    full_probability = full_proba[predicted_class]
+    neutral = _neutral_window(model)
+
+    sensitivity = []
+    for i in range(len(sequence)):
+        masked = list(sequence)
+        masked[i] = neutral
+        masked_proba = model.predict_proba(masked)
+        p = masked_proba[predicted_class]
+        sensitivity.append({
+            "window_index": i,
+            "probability_with_window_neutralized": p,
+            "probability_drop": full_probability - p,
+        })
+    sensitivity.sort(key=lambda r: -r["probability_drop"])
+
+    return {
+        "predicted_class": predicted_class,
+        "full_probability": full_probability,
+        "window_sensitivity": sensitivity,
+    }

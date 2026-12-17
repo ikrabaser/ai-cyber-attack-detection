@@ -116,6 +116,11 @@ class CopilotToolsTests(TestCase):
         self.assertIn("assess_what_if_false_positive_safety", names)
         self.assertIn("simulate_what_if_lateral_movement_risk", names)
 
+    def test_explain_tool_is_offered(self):
+        """Açıklanabilir Yapay Zekâ aracı (bkz. core/explain.py) salt okunur modlarda sunulur."""
+        names = {t["name"] for t in COPILOT_TOOLS}
+        self.assertIn("explain_event_classification", names)
+
     def test_no_tool_in_any_mode_grants_shell_or_raw_db_access(self):
         """Kilitli kapı: hiçbir modda (gelecekte de) shell/SQL benzeri bir araç eklenmemeli.
         Bu test kırılırsa, eklenen aracın bilinçli bir güvenlik incelemesinden geçtiğinden
@@ -314,6 +319,15 @@ class CopilotWhatIfToolDispatchTests(TestCase):
             "simulate_what_if_lateral_movement_risk", {"device": "web-sunucu", "max_hops": 1}
         )
         self.assertEqual(result["scenario"], "lateral_movement_risk")
+
+    def test_explain_event_classification(self):
+        event = Event.objects.create(
+            source_ip="203.0.113.5", target_host="10.0.0.10", attack_type="port_scan",
+            risk_score=0.2, risk_level=Event.Level.LOW,
+        )
+        result = copilot._run_readonly_tool("explain_event_classification", {"event_id": event.pk})
+        self.assertEqual(result["event_id"], event.pk)
+        self.assertIsNone(result["xgb_shap"])  # bu olayda hiçbir model opinyonu yok
 
     def test_unknown_device_surfaces_as_error_dict_not_exception(self):
         result = copilot._run_readonly_tool(

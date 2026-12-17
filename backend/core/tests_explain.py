@@ -105,3 +105,43 @@ class AutoencoderErrorBreakdownTests(SimpleTestCase):
         self.assertTrue(result["is_anomaly"])
         result_normal = explain.autoencoder_error_breakdown(ROW_NORMAL)
         self.assertFalse(result_normal["is_anomaly"])
+
+
+class LstmWindowSensitivityTests(SimpleTestCase):
+    def test_none_sequence_returns_error(self):
+        self.assertIn("error", explain.lstm_window_sensitivity(None))
+
+    def test_empty_sequence_returns_error(self):
+        self.assertIn("error", explain.lstm_window_sensitivity([]))
+
+    def test_wrong_length_sequence_returns_error(self):
+        seq_len = explain.em.load_lstm().seq_len
+        result = explain.lstm_window_sensitivity([ROW_NORMAL] * (seq_len - 1))
+        self.assertIn("error", result)
+
+    def test_all_port_scan_sequence_predicts_port_scan(self):
+        seq_len = explain.em.load_lstm().seq_len
+        result = explain.lstm_window_sensitivity([ROW_PORT_SCAN] * seq_len)
+        self.assertEqual(result["predicted_class"], "port_scan")
+        self.assertGreater(result["full_probability"], 0.9)
+
+    def test_window_sensitivity_covers_every_window_exactly_once(self):
+        seq_len = explain.em.load_lstm().seq_len
+        result = explain.lstm_window_sensitivity([ROW_PORT_SCAN] * seq_len)
+        indices = sorted(r["window_index"] for r in result["window_sensitivity"])
+        self.assertEqual(indices, list(range(seq_len)))
+
+    def test_window_sensitivity_sorted_by_descending_probability_drop(self):
+        seq_len = explain.em.load_lstm().seq_len
+        result = explain.lstm_window_sensitivity([ROW_PORT_SCAN] * seq_len)
+        drops = [r["probability_drop"] for r in result["window_sensitivity"]]
+        self.assertEqual(drops, sorted(drops, reverse=True))
+
+    def test_regression_last_window_is_most_sensitive_for_committed_model(self):
+        """Komit edilmiş lstm.json için: tüm pencereler aynıyken, EN SON pencereyi nötrleştirmek
+        (LSTM'in son gizli duruma doğrudan beslenen son adımı olduğu için) en büyük olasılık
+        düşüşüne yol açar. Model dosyası sessizce değişirse bu test kırılır."""
+        seq_len = explain.em.load_lstm().seq_len
+        result = explain.lstm_window_sensitivity([ROW_PORT_SCAN] * seq_len)
+        self.assertEqual(result["window_sensitivity"][0]["window_index"], seq_len - 1)
+        self.assertGreater(result["window_sensitivity"][0]["probability_drop"], 0.9)

@@ -24,7 +24,7 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from . import agent_tools, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -153,6 +153,7 @@ def panel(request):
             "eventsUrl": "/panel/api/events/",
             "sourceUrl": "/panel/api/source/",
             "incidentUrl": "/panel/api/incident/",
+            "explainUrl": "/panel/api/explain/",
             "mlUrl": "/panel/api/ml/",
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
@@ -280,6 +281,25 @@ def incident_view(request):
         return JsonResponse({"error": str(exc)}, status=400)
     except incident_detail.IncidentNotFound as exc:
         return JsonResponse({"error": str(exc)}, status=404)
+    response = JsonResponse(data)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_staff_json
+def explain_view(request):
+    """Açıklanabilir Yapay Zekâ: bir olayın model sınıflandırmalarının NEDEN böyle çıktığını özellik
+    bazında açıklar (bkz. core/explain.py, core/agent_tools.py::explain_event_classification) —
+    CyberGuard sohbetindeki explain_event_classification aracıyla AYNI motoru çağırır, panelden
+    sohbete gitmeden de doğrudan görülebilsin diye (bkz. panel.html)."""
+    try:
+        event_id = int(request.GET.get("id"))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "geçersiz ya da eksik id"}, status=400)
+    data = agent_tools.explain_event_classification(event_id)
+    if data is None:
+        return JsonResponse({"error": "olay bulunamadı"}, status=404)
     response = JsonResponse(data)
     response["Cache-Control"] = "no-store"
     return response
