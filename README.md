@@ -35,7 +35,7 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 | Backend | Django 6.1.3 (güvenlik düzeltmeli sürüm, `requirements.txt` içinde `>=6.1.3,<6.2`), PostgreSQL 17 |
 | Kuyruk | Procrastinate (Postgres üzerinde, Django entegrasyonu) |
 | Gerçek zamanlı | Centrifugo v6, **proxy ile kimlik doğrulama** (JWT yok) |
-| Agent | `core/agent.py` arayüzü; şimdilik `RuleAgent` yer tutucu, sonra Claude Agent SDK |
+| Agent | `core/agent.py` arayüzü; varsayılan `AGENT_BACKEND` hâlâ `RuleAgent`, ama `core.agent.ClaudeAgent` (Anthropic SDK, araç çağırma) ortam değişkeniyle seçilebilir hale geldi |
 | Çalıştırma | Docker Compose |
 
 ## Güvenlik kuralları (kodda, agent'ın erişemediği yerde)
@@ -251,6 +251,56 @@ veriden türetilir:
 `DELETE /panel/api/topology/dependencies/<id>/`, `GET|POST /panel/api/topology/firewall-rules/`,
 `GET|PATCH|DELETE /panel/api/topology/firewall-rules/<id>/`.
 
+### Cyber Digital Twin: ağ haritası, öngörülen etki ve yanal hareket
+
+`core/whatif.py` ve `core/topology.py` üzerine kurulu, gerçek bir değişiklik yapmadan üç yeni yetenek:
+
+1. **Ağ haritası** (Scenario Lab'da her zaman açık bir panel, `core/topology.py:full_graph()`,
+   `GET /panel/api/topology/graph/`): belirli bir senaryodan bağımsız, envanterdeki TÜM cihaz ve
+   bağımlılıkları — kendi kritiklik renk şemasıyla (hangi senaryonun "etkilendi" işaretlemesinden
+   ayrı) — olduğu gibi çizer.
+2. **Öneri onayından ÖNCE öngörülen etki** (`core/actions.py:_predicted_impact`, `Action.predicted_impact`
+   alanı): agent bir `block_ip`/`isolate_host` önerdiğinde, uygulanmadan önce aynı etki
+   `whatif.isolate_host` ile dijital ikiz üzerinde hesaplanıp onay kartında gösterilir — "ajan bunu
+   önerdi, ikizde test ettik, etkisi bu" denebilsin diye. Hedef envanterde bilinen bir cihaz değilse
+   (ör. saldırganın kendi IP'si) bu KENDİSİ faydalı bir sonuçtur: "bilinen hiçbir cihazımız değil".
+   Ön-simülasyon hata verirse önerinin kendisi asla engellenmez/gecikmez, alan yalnızca boş kalır.
+3. **Senaryo 6 — Yanal hareket riski** (`simulate_what_if_lateral_movement_risk`,
+   `whatif.lateral_movement_risk`): "bu cihaz ele geçirilirse saldırgan nereye sıçrayabilir?" —
+   bağımlılık zincirinde BFS ile (varsayılan en fazla 3 adım) hangi cihazlara ulaşılabileceğini,
+   kaçıncı adımda ve hangi kritiklikte olduklarını hesaplar. Yalnızca cihazın KENDİ GİDEN
+   bağımlılıkları izlenir (zaten kurulu erişimin kötüye kullanılması varsayımı); CyberGuard'ın
+   diğer What-If araçlarıyla aynı şekilde sohbetten de çağrılabilir.
+
+### Açıklanabilir Yapay Zekâ (XAI): "bu olay neden böyle sınıflandırıldı?"
+
+Backend `./backend:/app` dışında hiçbir dosyaya (sensör/ml) erişemediği için, üç modelin matematiği
+`backend/core/ml_explain_models.py` içinde (model JSON'ları `backend/core/ml_models/`'a kopyalanarak)
+bire bir yeniden uygulandı — `shap`/`xgboost` gibi bir kütüphane eklenmedi, projenin elle yazılmış model
+kültürüyle tutarlı kalsın diye (`core/explain.py`):
+
+- **XGBoost — gerçek Shapley değerleri** (kaba kuvvetle hesaplanan, TreeSHAP DEĞİL — raporda/savunmada
+  bu ayrım önemli): 7 özelliğin 2⁷=128 alt kümesi tek tek değerlendirilip ağırlıklı Shapley formülüyle
+  birleştiriliyor; özelliğin "yok" sayılması ağacın kendi NaN yönlendirmesiyle yapılıyor. Margin
+  (softmax öncesi) uzayında hesaplanıyor çünkü yalnızca orada toplanabilir (additivity).
+- **Autoencoder — yeniden kurma hatasının özellik bazında tam dökümü**: MSE zaten özellik başına
+  karelerin toplamı olduğu için yaklaşık değil, tam (exact) bir ayrıştırma.
+- **LSTM — pencere duyarlılık analizi** (`lstm_window_sensitivity`): her pencere sırayla modelin
+  kendi eğitim ortalamasından türetilmiş "nötr" bir pencereyle değiştirilip olasılıktaki düşüş
+  ölçülüyor — yaklaşık (SHAP'taki gibi toplanabilirlik garantisi yok) ama deterministik ve
+  kütüphanesiz. **Önemli kısıt**: bu analiz yalnızca BUNDAN SONRAKİ yeni olaylarda çalışır —
+  `Event.lstm_sequence` alanı (sensör + `sensor/client.py` + backend `ingest.py` güncellemesiyle
+  eklendi) olmadan önce üretilmiş eski olaylarda net bir "mevcut değil" hatası döner, asla uydurma
+  bir sayı değil.
+
+Erişim yüzeyleri:
+- **CyberGuard aracı** (`agent_tools.explain_event_classification`, hem tekil-olay ajanında hem
+  Analist/Müdahale modunda): yalnızca olayın 7 sayısal `FEATURES` değerini kullanır, ham/serbest metin
+  alanları asla araç sonucuna sızmaz (`test_raw_non_feature_fields_never_reach_the_explanation`).
+- **Panel**: olay ayrıntısı kartında model görüşü varsa (ve demo modunda değilse) **"Neden bu şekilde
+  sınıflandırıldı?"** düğmesi çıkar (`GET /panel/api/explain/`); tıklanınca üç modelin katkısı
+  gerçek sayılarla, ayrışan (pozitif/negatif) çubuklarla gösterilir.
+
 ### Incident (olay yönetimi)
 
 Sensör aynı saldırgan için her 10 saniyelik pencerede yeni olay üretir. Bu olaylar tek bir **incident** altında toplanır
@@ -374,8 +424,10 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 388 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 674 test (3'ü atlanır), Postgres gerekmez
 ```
+
+Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).
 
 Eşzamanlı öneri ve incident yarışlarının testleri (`core/tests_concurrency.py`, 3 test) yalnızca PostgreSQL'de çalışır, sqlite'ta
 atlanır: `docker compose exec backend python manage.py test core.tests_concurrency`.
@@ -402,9 +454,13 @@ Henüz denenmeyenler:
    17 Kasım 2026) ve sensör Kademe 1-8 (kural tabanlı skor, XGBoost, Autoencoder, LSTM — dördü de gerçek lab
    trafiğiyle dış doğrulandı). İskelet ve çalıştırma adımları [`lab/README.md`](lab/README.md)'de; sensör
    kademeleri [`sensor/README.md`](sensor/README.md)'de. Sensör `--follow` ile `conn.log`'u canlı izleyebilir.
-2. Claude agent: `core/agent.py` içindeki `RuleAgent` yerine, araçları `core.actions` üzerinden geçen agent.
-   İlk küçük adım atıldı: salt okunur sorgu fonksiyonları `core/agent_tools.py`'de hazır (`get_event`,
-   `get_incident`, `get_incident_timeline`, `get_source_history`, `get_open_incidents`, `lookup_cve`); hepsi zaten
-   sanitize edilmiş payload'ları sarar, hiçbiri yazmaz. Agent SDK'ya bağlama ve `propose_action` dışında yazma
-   aracı vermemek hâlâ duruyor.
-3. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.
+2. **Tamamlandı:** Claude agent (`core/agent.py:ClaudeAgent`, Anthropic SDK, araç çağırma) — salt okunur
+   sorgu araçlarının (`get_event`, `get_incident`, `get_incident_timeline`, `get_source_history`,
+   `get_open_incidents`, `lookup_cve`, `explain_event_classification`) yanında `propose_action` da var.
+   `AGENT_BACKEND=core.agent.ClaudeAgent` ile seçilir; varsayılan hâlâ `RuleAgent` (daha fazla gözlemden sonra
+   değiştirilecek).
+3. **Tamamlandı:** Cyber Digital Twin — ağ haritası, öneri onayından önce öngörülen etki, yanal hareket
+   (lateral movement) senaryosu (yukarıdaki ilgili bölüm).
+4. **Tamamlandı:** Açıklanabilir Yapay Zekâ (XAI) — XGBoost Shapley değerleri, Autoencoder hata dökümü,
+   LSTM pencere duyarlılığı, CyberGuard açıklama aracı ve panel görünümü (yukarıdaki ilgili bölüm).
+5. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.
