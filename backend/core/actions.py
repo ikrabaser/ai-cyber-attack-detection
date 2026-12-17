@@ -25,7 +25,7 @@ from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import audit, notify, realtime
+from . import audit, notify, realtime, whatif
 from .firewall import get_backend
 from .models import Action
 from .protection import is_protected_target, same_ip
@@ -33,6 +33,35 @@ from .protection import is_protected_target, same_ip
 log = logging.getLogger(__name__)
 
 MAX_TTL_SECONDS = 24 * 3600
+
+
+def _predicted_impact(kind, target):
+    """Öneriyi UYGULAMADAN ÖNCE dijital ikiz (core/whatif.py) üzerinde simüle eder — onay
+    ekranında gösterilecek öngörülen etki ("Cyber Digital Twin" adım 2/3, bkz. proje notları).
+
+    BLOCK_IP ve ISOLATE_HOST, whatif.isolate_host ile AYNI topolojik soruyu sorar: "bu hedefin
+    trafiği kesilirse/izole edilirse hangi bağımlılıklar etkilenir". BLOCK_IP'nin hedefi normalde
+    OLAYIN KAYNAK IP'Sİdir (propose_action'daki same_ip kontrolü) — yani saldırganın adresi, ağ
+    envanterimizdeki bir cihaz DEĞİL. Böyle durumda whatif.isolate_host "cihaz bulunamadı" döner;
+    bu KENDİSİ faydalı bir sonuçtur ("bu adres bilinen hiçbir cihazımız değil, engellemenin
+    operasyonel yan etkisi beklenmiyor"). Nadir durumda hedef GERÇEKTEN envanterdeki bir cihazla
+    eşleşirse (ör. sahte kaynak IP, NAT, ya da izolasyon önerisinde zaten kendi cihazımız), bu
+    fonksiyon tam olarak o riski ortaya çıkarır — approve eden kişi "ajan bunu önerdi ama aslında
+    kendi web sunucumuzu izole edecekmiş" diye görebilir.
+
+    CONFIG_FIX topolojik bir kavram değil (whatif.py'de karşılığı yok), None döner. Hesap
+    BAŞARISIZ olursa (beklenmeyen hata) da None döner ve loglanır — bir ön-simülasyon arızası
+    önerinin KENDİSİNİ asla engellemez/geciktirmez."""
+    if kind not in (Action.Kind.BLOCK_IP, Action.Kind.ISOLATE_HOST):
+        return None
+    try:
+        result = whatif.isolate_host(target)
+    except Exception:  # noqa: BLE001 - ön-simülasyon hatası öneriyi ASLA engellememeli
+        log.exception("Ön-simülasyon (digital twin) hesaplanamadı: %s %s", kind, target)
+        return None
+    if result.get("error"):
+        return {"scenario": "isolate_host", "not_in_inventory": True}
+    return result
 PROTECTABLE_KINDS = {Action.Kind.BLOCK_IP, Action.Kind.ISOLATE_HOST}
 ROLLBACKABLE_KINDS = {Action.Kind.BLOCK_IP, Action.Kind.ISOLATE_HOST}
 
@@ -189,6 +218,7 @@ def _propose(event, kind, target, params, proposed_by):
         requires_approval=requires_approval, ttl_seconds=ttl,
         approval_deadline=(now + timedelta(seconds=settings.APPROVAL_TTL_SECONDS))
         if requires_approval else None,
+        predicted_impact=_predicted_impact(kind, target),
     )
     audit.record(proposed_by, f"propose_{kind}", target, "proposed",
                  event_id=event_id, action_id=action.pk,

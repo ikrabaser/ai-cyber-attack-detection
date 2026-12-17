@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from . import actions, realtime
-from .models import Action
+from .models import Action, Dependency, Device
 from .tests import make_event
 
 User = get_user_model()
@@ -104,3 +104,63 @@ class ActionCardTemplateTests(TestCase):
             self.assertIn(needle, block)
         self.assertNotIn("innerHTML", block)
         self.assertIn("...reasons", html)
+
+
+class PredictedImpactTests(TestCase):
+    """propose_action, öneriyi UYGULAMADAN ÖNCE dijital ikiz (core/whatif.py) üzerinde simüle edip
+    Action.predicted_impact'e yazar (bkz. core/actions.py:_predicted_impact) — "Cyber Digital Twin"
+    adım 2/3. action_payload bunun yalnızca yapılandırılmış bir özetini onay kartına taşır."""
+
+    def test_config_fix_has_no_predicted_impact(self):
+        event = make_event()
+        action = actions.propose_action(event, "config_fix", "web-01", {"fix_id": "ssh_disable_password_auth"})
+        self.assertIsNone(action.predicted_impact)
+        self.assertNotIn("predicted_impact", realtime.action_payload(action))
+
+    def test_block_ip_target_not_in_inventory_is_flagged_as_such(self):
+        # Olağan durum: BLOCK_IP'nin hedefi saldırganın adresidir, envanterde bir cihaz değildir.
+        event = make_event("203.0.113.7")
+        action = actions.propose_action(event, "block_ip", "203.0.113.7")
+        self.assertEqual(action.predicted_impact, {"scenario": "isolate_host", "not_in_inventory": True})
+        self.assertEqual(realtime.action_payload(action)["predicted_impact"], {"not_in_inventory": True})
+
+    def test_isolate_host_with_hard_dependents_shows_high_verdict(self):
+        web = Device.objects.create(name="web-01", ip_address="10.0.0.10", criticality=Device.Criticality.HIGH)
+        db = Device.objects.create(name="db-01", ip_address="10.0.0.20", criticality=Device.Criticality.CRITICAL)
+        Dependency.objects.create(source_device=web, target_device=db, criticality=Dependency.Criticality.HARD)
+        event = make_event()
+        action = actions.propose_action(event, "isolate_host", "db-01")
+        self.assertEqual(action.predicted_impact["verdict"]["level"], "high")
+        self.assertEqual(action.predicted_impact["hard_dependents_count"], 1)
+        payload_impact = realtime.action_payload(action)["predicted_impact"]
+        self.assertEqual(payload_impact["device"], "db-01")
+        self.assertEqual(payload_impact["device_criticality"], "critical")
+        self.assertEqual(payload_impact["verdict"]["level"], "high")
+        self.assertEqual(payload_impact["hard_dependents_count"], 1)
+        self.assertNotIn("graph", payload_impact)  # kart yalnızca özet taşır, tam whatif sonucunu değil
+
+    def test_isolate_host_with_no_known_dependencies_shows_low_verdict(self):
+        Device.objects.create(name="printer-01", ip_address="10.0.0.99", criticality=Device.Criticality.LOW)
+        event = make_event()
+        action = actions.propose_action(event, "isolate_host", "printer-01")
+        self.assertEqual(action.predicted_impact["verdict"]["level"], "low")
+
+    def test_block_ip_matching_an_inventory_device_surfaces_its_real_impact(self):
+        # Nadir ama en önemli durum: hedef aslında envanterdeki bir cihazla eşleşiyor (ör. sahte/NAT
+        # kaynaklı yanlış pozitif) — ön-simülasyon bunu onay anında görünür kılmalı.
+        own = Device.objects.create(name="own-host", ip_address="203.0.113.7", criticality=Device.Criticality.CRITICAL)
+        other = Device.objects.create(name="dependent", ip_address="10.0.0.5")
+        Dependency.objects.create(source_device=other, target_device=own, criticality=Dependency.Criticality.HARD)
+        event = make_event("203.0.113.7")
+        action = actions.propose_action(event, "block_ip", "203.0.113.7")
+        self.assertEqual(action.predicted_impact["device"], "own-host")
+        self.assertEqual(action.predicted_impact["verdict"]["level"], "high")
+
+    def test_predicted_impact_failure_does_not_block_proposal(self):
+        from unittest import mock
+
+        event = make_event()
+        with mock.patch("core.actions.whatif.isolate_host", side_effect=RuntimeError("boom")):
+            action = actions.propose_action(event, "isolate_host", "web-01")
+        self.assertEqual(action.status, Action.Status.PENDING_APPROVAL)
+        self.assertIsNone(action.predicted_impact)

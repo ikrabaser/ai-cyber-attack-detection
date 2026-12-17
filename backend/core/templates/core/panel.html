@@ -1249,6 +1249,23 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     return lines;
   }
 
+  // Öneriyi uygulamadan önce dijital ikiz (core/whatif.py) üzerinde hesaplanmış öngörülen etki
+  // (bkz. core/actions.py:_predicted_impact, realtime.py:action_payload) — onay kartında "ajan
+  // bunu önerdi, ikizde test ettik" özetini gösterir. predicted_impact yoksa (config_fix ya da
+  // hesap başarısız) hiçbir şey döndürmez.
+  function twinLine(a) {
+    const pi = a.predicted_impact;
+    if (!pi) return null;
+    if (pi.not_in_inventory) {
+      return { text: '🔎 Dijital ikiz: bu hedef ağ envanterinde bir cihaz değil — bilinen bir bağımlılığı etkilemesi beklenmiyor.', alert: false };
+    }
+    const v = pi.verdict || {};
+    const bits = [`🔎 Dijital ikiz: "${pi.device}"${pi.device_criticality ? ` (${SL_DEMO_IMPACT_LABEL[pi.device_criticality]?.[0] || pi.device_criticality})` : ''}`];
+    if (pi.hard_dependents_count) bits.push(`${pi.hard_dependents_count} zorunlu bağımlı`);
+    const text = bits.join(' · ') + (v.note ? ` — ${v.note}` : '');
+    return { text, alert: v.level === 'high' };
+  }
+
   function render() {
     const acts = sortedDesc(actions);
     const filterOn = filterActive();
@@ -1274,6 +1291,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         meta.append(`Olay #${a.event_id ?? '—'} · kalan `, timer(a.approval_deadline));
         if (a.ttl_seconds) meta.append(` · engel süresi ${Math.round(a.ttl_seconds / 60)} dk`);
         const reasons = reasonLines(a).map((l) => el('div', { cls: l.alert ? 'm alert' : 'm', text: l.text }));
+        const twin = twinLine(a);
+        if (twin) reasons.push(el('div', { cls: twin.alert ? 'm alert' : 'm', text: twin.text }));
         list.append(el('div', { cls: 'pcard' },
           el('div', { cls: 't' }, document.createTextNode(`${KIND[a.kind] || a.kind}: `), a.kind === 'block_ip' ? ipLink(a.target) : el('span', { cls: 'mono', text: a.target })),
           meta,

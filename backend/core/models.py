@@ -167,6 +167,11 @@ class Action(models.Model):
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     result = models.JSONField(default=dict, blank=True)
+    # Öneri anında, UYGULAMADAN ÖNCE core.whatif (Cyber Digital Twin) üzerinde hesaplanmış
+    # öngörülen etki (bkz. core/actions.py:_predicted_impact) — onay ekranında "ajan bunu önerdi,
+    # ikizde test ettik, etkisi bu" diye gösterilir. BLOCK_IP/ISOLATE_HOST dışında (CONFIG_FIX) ya
+    # da hesap başarısız olursa None: bu alanın boş olması önerinin reddedildiği anlamına gelmez.
+    predicted_impact = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

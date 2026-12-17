@@ -95,6 +95,23 @@ def action_payload(action):
         else None,
         "proposed_by": str(action.proposed_by or "")[:64],
     }
+    # Öneri anında dijital ikiz (core/whatif.py) üzerinde hesaplanmış öngörülen etki (bkz.
+    # core/actions.py:_predicted_impact) — onay kartında "ajan bunu önerdi, ikizde test ettik"
+    # özetini göstermek için. Kart serbest metin göstermiyor (docstring), bu yüzden tam whatif
+    # sonucu değil, yalnızca yapılandırılmış özet alanları taşınır.
+    pi = action.predicted_impact
+    if pi:
+        payload["predicted_impact"] = (
+            {"not_in_inventory": True}
+            if pi.get("not_in_inventory")
+            else {
+                "device": pi.get("device"),
+                "device_criticality": pi.get("device_criticality"),
+                "verdict": pi.get("verdict"),
+                "hard_dependents_count": pi.get("hard_dependents_count"),
+                "hard_dependencies_count": pi.get("hard_dependencies_count"),
+            }
+        )
     event = action.event
     if event is not None:
         payload["attack_type"] = str(event.attack_type or "")[:64]
