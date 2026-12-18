@@ -143,6 +143,12 @@ INCIDENT_IDLE_SECONDS = int(env("INCIDENT_IDLE_SECONDS", "900"))
 if INCIDENT_IDLE_SECONDS < 60:
     raise ImproperlyConfigured("INCIDENT_IDLE_SECONDS en az 60 olmalı.")
 
+# İki incident, aynı hedefe bu kadar saniye içinde değiyorsa "muhtemelen ilişkili" sayılır
+# (bkz. core/correlation.py). Salt bilgilendirici bir sinyaldir, hiçbir karar almaz.
+CORRELATION_WINDOW_SECONDS = int(env("CORRELATION_WINDOW_SECONDS", "900"))
+if CORRELATION_WINDOW_SECONDS < 60:
+    raise ImproperlyConfigured("CORRELATION_WINDOW_SECONDS en az 60 olmalı.")
+
 # --- Müdahale politikası --------------------------------------------------
 
 PROTECTED_IPS = env_list("PROTECTED_IPS", "")
