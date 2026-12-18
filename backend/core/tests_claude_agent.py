@@ -7,10 +7,11 @@ from unittest import mock
 
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from . import tasks
 from .agent import MAX_TOOL_TURNS, ClaudeAgent
-from .models import Action, AnalysisRun, Event
+from .models import Action, AnalysisRun, Event, Incident
 from .tests import make_event
 
 
@@ -86,6 +87,26 @@ class ClaudeAgentInvestigateTests(TestCase):
         summary = agent.investigate(event)
         self.assertEqual(summary, "Bu olayda hiçbir model kullanılmamış.")
         self.assertEqual(agent.last_trace[0]["name"], "explain_event_classification")
+
+    def test_get_related_incidents_tool_is_dispatched(self):
+        event = make_event()
+        incident = Incident.objects.create(
+            source_ip="203.0.113.50",
+            risk_level=Event.Level.HIGH,
+            max_risk=0.9,
+            attack_type="port_scan",
+            first_seen=timezone.now(),
+            last_seen=timezone.now(),
+        )
+        first = response(
+            [tool_use_block("t1", "get_related_incidents", {"incident_id": incident.pk})], "tool_use"
+        )
+        second = response([text_block("İlişkili incident yok.")], "end_turn")
+        client = fake_client(first, second)
+        agent = ClaudeAgent(client=client)
+        summary = agent.investigate(event)
+        self.assertEqual(summary, "İlişkili incident yok.")
+        self.assertEqual(agent.last_trace[0]["name"], "get_related_incidents")
 
     def test_propose_action_tool_creates_action(self):
         event = make_event(ip="203.0.113.9")

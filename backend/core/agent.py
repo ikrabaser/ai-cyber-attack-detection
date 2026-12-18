@@ -138,6 +138,20 @@ CLAUDE_TOOLS = [
         },
     },
     {
+        "name": "get_related_incidents",
+        "description": (
+            "Aynı hedefe FARKLI bir kaynak IP'den, zaman bakımından örtüşen diğer incident'leri "
+            "listeler (olası koordineli/ilişkili saldırı sinyali — kesin bir karar değildir). "
+            "İncident bulunamazsa null; hiç eşleşme yoksa boş liste. Kullanıcı/oturum bazlı "
+            "korelasyon şu an desteklenmez (sensör bu veriyi toplamaz)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"incident_id": {"type": "integer"}},
+            "required": ["incident_id"],
+        },
+    },
+    {
         "name": "lookup_cve",
         "description": (
             "Bir CVE'nin CISA KEV'de aktif istismar kaydı olup olmadığını ve EPSS skorunu döner; "
@@ -226,6 +240,8 @@ def _run_tool(name, tool_input, event):
             return agent_tools.get_source_history(tool_input["ip"])
         if name == "explain_event_classification":
             return agent_tools.explain_event_classification(tool_input["event_id"])
+        if name == "get_related_incidents":
+            return agent_tools.get_related_incidents(tool_input["incident_id"])
         if name == "lookup_cve":
             return agent_tools.lookup_cve(tool_input["cve_id"])
         if name == "propose_action":

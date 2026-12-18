@@ -17,6 +17,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from . import correlation
 from . import explain
 from . import ml_explain_models as _em
 from .incident_report import incident_timeline as _incident_timeline
@@ -101,6 +102,18 @@ def get_incident_timeline(incident_id):
     if incident is None:
         return None
     return [dict(row, at=row["at"].isoformat()) for row in _incident_timeline(incident)]
+
+
+def get_related_incidents(incident_id):
+    """Aynı hedefe farklı kaynak IP'den, zaman bakımından örtüşen diğer incident'ler (bkz.
+
+    correlation.related_incidents). Bilinmeyen incident için None; hedefi/eşleşmesi yoksa [].
+    """
+    incident = Incident.objects.filter(pk=incident_id).first()
+    if incident is None:
+        return None
+    related = correlation.related_incidents(incident)
+    return [dict(r, first_seen=r["first_seen"].isoformat(), last_seen=r["last_seen"].isoformat()) for r in related]
 
 
 def get_source_history(ip):

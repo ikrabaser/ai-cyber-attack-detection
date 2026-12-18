@@ -10,10 +10,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from . import copilot
 from .copilot import COPILOT_TOOLS, CopilotAgent
-from .models import Action, AuditLog, Dependency, Device, Event, FirewallRule
+from .models import Action, AuditLog, Dependency, Device, Event, FirewallRule, Incident
 
 User = get_user_model()
 
@@ -120,6 +121,11 @@ class CopilotToolsTests(TestCase):
         """Açıklanabilir Yapay Zekâ aracı (bkz. core/explain.py) salt okunur modlarda sunulur."""
         names = {t["name"] for t in COPILOT_TOOLS}
         self.assertIn("explain_event_classification", names)
+
+    def test_correlation_tool_is_offered(self):
+        """Korelasyon aracı (bkz. core/correlation.py) salt okunur modlarda sunulur."""
+        names = {t["name"] for t in COPILOT_TOOLS}
+        self.assertIn("get_related_incidents", names)
 
     def test_no_tool_in_any_mode_grants_shell_or_raw_db_access(self):
         """Kilitli kapı: hiçbir modda (gelecekte de) shell/SQL benzeri bir araç eklenmemeli.
@@ -328,6 +334,22 @@ class CopilotWhatIfToolDispatchTests(TestCase):
         result = copilot._run_readonly_tool("explain_event_classification", {"event_id": event.pk})
         self.assertEqual(result["event_id"], event.pk)
         self.assertIsNone(result["xgb_shap"])  # bu olayda hiçbir model opinyonu yok
+
+    def test_get_related_incidents(self):
+        incident = Incident.objects.create(
+            source_ip="203.0.113.60",
+            risk_level=Event.Level.HIGH,
+            max_risk=0.9,
+            attack_type="port_scan",
+            first_seen=timezone.now(),
+            last_seen=timezone.now(),
+        )
+        result = copilot._run_readonly_tool("get_related_incidents", {"incident_id": incident.pk})
+        self.assertEqual(result, [])  # hiç olayı yok -> hedefi yok -> eşleşme yok
+
+    def test_get_related_incidents_unknown_incident_returns_none(self):
+        result = copilot._run_readonly_tool("get_related_incidents", {"incident_id": 999999})
+        self.assertIsNone(result)
 
     def test_unknown_device_surfaces_as_error_dict_not_exception(self):
         result = copilot._run_readonly_tool(

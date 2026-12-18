@@ -329,3 +329,26 @@ class ExplainEventClassificationTests(TestCase):
         })
         result = agent_tools.explain_event_classification(event.pk)
         self.assertEqual(set(result["xgb_shap"]["feature_values"].keys()), set(em.FEATURES))
+
+
+class GetRelatedIncidentsTests(TestCase):
+    def test_unknown_incident_returns_none(self):
+        self.assertIsNone(agent_tools.get_related_incidents(999999))
+
+    def test_no_target_means_empty_list_not_error(self):
+        incident = Incident.objects.create(
+            source_ip="203.0.113.70", risk_level="high", max_risk=0.9, attack_type="port_scan",
+            first_seen=timezone.now(), last_seen=timezone.now(),
+        )
+        self.assertEqual(agent_tools.get_related_incidents(incident.pk), [])
+
+    def test_matching_incident_is_returned_with_isoformat_timestamps(self):
+        ingest_event({"source_ip": "203.0.113.71", "target_host": "db-01", "risk_score": 0.9, "attack_type": "port_scan"})
+        ingest_event({"source_ip": "203.0.113.72", "target_host": "db-01", "risk_score": 0.9, "attack_type": "brute_force"})
+        a = Incident.objects.get(source_ip="203.0.113.71")
+
+        result = agent_tools.get_related_incidents(a.pk)
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["source_ip"], "203.0.113.72")
+        self.assertIsInstance(result[0]["first_seen"], str)  # JSON'a gidecek, datetime değil
