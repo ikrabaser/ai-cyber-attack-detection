@@ -113,8 +113,7 @@ def get_related_incidents(incident_id):
     incident = Incident.objects.filter(pk=incident_id).first()
     if incident is None:
         return None
-    related = correlation.related_incidents(incident)
-    return [dict(r, first_seen=r["first_seen"].isoformat(), last_seen=r["last_seen"].isoformat()) for r in related]
+    return correlation.related_incidents_json(incident)
 
 
 def get_source_history(ip):

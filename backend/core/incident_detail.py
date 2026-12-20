@@ -6,7 +6,7 @@ sayıları ve sabit metinleri döndürür.
 
 from django.contrib.auth import get_user_model
 
-from . import realtime, triage
+from . import correlation, realtime, triage
 from .models import Action, AnalysisRun, Incident
 from .protection import is_protected_ip
 
@@ -89,4 +89,7 @@ def build_incident(raw_id):
         "runs": [_run_item(r) for r in runs],
         "actions": [_action_item(a) for a in actions],
         "triage": triage.triage(incident, events, actions),
+        # Aynı hedefe farklı kaynak IP'den, zaman bakımından örtüşen diğer incident'ler (bkz.
+        # core/correlation.py) — kesin bir karar değil, yalnızca bilgilendirici bir sinyal.
+        "related_incidents": correlation.related_incidents_json(incident),
     }

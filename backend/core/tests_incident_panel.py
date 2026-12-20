@@ -160,6 +160,32 @@ class IncidentDetailTests(TestCase):
         inc = make_incident(ip="192.168.56.1")
         self.assertTrue(incident_detail.build_incident(str(inc.pk))["protected"])
 
+    def test_related_incidents_defaults_to_empty_list(self):
+        inc = make_incident()
+        make_event(inc)  # target_host boş -> korelasyon imkansız
+        self.assertEqual(incident_detail.build_incident(str(inc.pk))["related_incidents"], [])
+
+    def test_related_incidents_includes_same_target_different_source_as_json(self):
+        # core/correlation.py: aynı hedefe farklı kaynak IP'den, zaman bakımından örtüşen incident.
+        inc = make_incident(ip="203.0.113.7")
+        Event.objects.create(
+            source_ip=inc.source_ip, attack_type="brute_force", risk_score=0.9, risk_level="high",
+            incident=inc, target_host="web-01",
+        )
+        other = make_incident(ip="203.0.113.99")
+        Event.objects.create(
+            source_ip=other.source_ip, attack_type="port_scan", risk_score=0.5, risk_level="medium",
+            incident=other, target_host="web-01",
+        )
+
+        data = incident_detail.build_incident(str(inc.pk))
+        self.assertEqual(len(data["related_incidents"]), 1)
+        related = data["related_incidents"][0]
+        self.assertEqual(related["incident_id"], other.pk)
+        self.assertEqual(related["source_ip"], other.source_ip)
+        self.assertEqual(related["shared_target"], "web-01")
+        self.assertIsInstance(related["first_seen"], str)  # JSON'a yazılabilir (ISO metin, datetime değil)
+
 
 class IncidentViewTests(TestCase):
     def setUp(self):

@@ -101,3 +101,32 @@ class RelatedIncidentsTests(TestCase):
         related = correlation.related_incidents(a)
 
         self.assertEqual(related[0]["shared_target"], "web-01")
+
+
+@mock.patch("core.ingest.enqueue_investigation")
+@mock.patch("core.realtime.publish")
+class RelatedIncidentsJsonTests(TestCase):
+    """related_incidents_json: agent_tools.get_related_incidents ve incident_detail.build_incident
+    (panelin "İlişkili incident'ler" bölümü) bunu kullanır — tek, JSON'a yazılabilir kaynak."""
+
+    def test_timestamps_are_iso_strings_not_datetimes(self, *_mocks):
+        send("203.0.113.1", "web-01")
+        a = Incident.objects.get(source_ip="203.0.113.1")
+        send("203.0.113.2", "web-01")
+
+        related = correlation.related_incidents_json(a)
+
+        self.assertEqual(len(related), 1)
+        self.assertIsInstance(related[0]["first_seen"], str)
+        self.assertIsInstance(related[0]["last_seen"], str)
+
+    def test_matches_related_incidents_otherwise(self, *_mocks):
+        send("203.0.113.1", "web-01")
+        a = Incident.objects.get(source_ip="203.0.113.1")
+        send("203.0.113.2", "web-01")
+
+        plain = correlation.related_incidents(a)
+        as_json = correlation.related_incidents_json(a)
+
+        self.assertEqual(as_json[0]["incident_id"], plain[0]["incident_id"])
+        self.assertEqual(as_json[0]["first_seen"], plain[0]["first_seen"].isoformat())

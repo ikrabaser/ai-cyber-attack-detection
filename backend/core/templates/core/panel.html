@@ -460,6 +460,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <h3 class="sub">Triage <span class="muted">kanıtlar ve öneri; karar senin</span></h3>
     <div id="incd-triage-head" class="tri-head"></div>
     <ul id="incd-triage" class="flow"></ul>
+    <h3 class="sub">İlişkili incident'ler <span class="muted">aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil</span></h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Kaynak IP</th><th>Saldırı türü</th><th>Düzey</th><th>Paylaşılan hedef</th><th></th></tr></thead>
+        <tbody id="incd-related-body"></tbody>
+      </table>
+    </div>
+    <div id="incd-related-empty" class="empty" hidden>İlişkili incident bulunamadı.</div>
     <h3 class="sub">Ajan incelemeleri</h3>
     <ul id="incd-runs" class="flow"></ul>
     <div id="incd-runs-empty" class="empty" hidden>Henüz inceleme yok.</div>
@@ -2276,7 +2284,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('incd-events').textContent = '…';
     $('incd-span').textContent = '—';
     $('incd-risk').textContent = '—';
-    for (const b of ['incd-runs', 'incd-events-body', 'incd-actions-body', 'incd-btns', 'incd-triage', 'incd-triage-head', 'incd-decision']) $(b).replaceChildren();
+    for (const b of ['incd-runs', 'incd-events-body', 'incd-actions-body', 'incd-related-body', 'incd-btns', 'incd-triage', 'incd-triage-head', 'incd-decision']) $(b).replaceChildren();
     incidentMessage('Yükleniyor…');
     const card = $('incd-card');
     card.hidden = false;
@@ -3471,6 +3479,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     renderIncidentButtons();
     renderDecision(d);
     renderTriage(d.triage);
+
+    $('incd-related-empty').hidden = d.related_incidents.length > 0;
+    $('incd-related-body').replaceChildren(...d.related_incidents.map((r) => {
+      const btn = el('button', { cls: 'btn small', text: 'Aç', attrs: { type: 'button', 'aria-label': `Incident ${r.incident_id} ayrıntısı` } });
+      btn.addEventListener('click', () => openIncident(r.incident_id));
+      return el('tr', {},
+        el('td', { cls: 'mono', text: r.incident_id }),
+        el('td', {}, ipLink(r.source_ip)),
+        el('td', { text: attackTypeText(r) }),
+        el('td', {}, chip(LEVEL[r.risk_level], r.risk_level)),
+        el('td', { cls: 'mono', text: r.shared_target }),
+        el('td', {}, btn));
+    }));
 
     $('incd-runs-empty').hidden = d.runs.length > 0;
     $('incd-runs').replaceChildren(...d.runs.map((r) => {
