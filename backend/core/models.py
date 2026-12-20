@@ -282,6 +282,8 @@ class Device(models.Model):
     role = models.CharField(max_length=64, blank=True, help_text="ör. web sunucu, veritabanı, sensör")
     criticality = models.CharField(max_length=8, choices=Criticality.choices, default=Criticality.MEDIUM)
     description = models.TextField(blank=True)
+    os_name = models.CharField(max_length=64, blank=True, help_text="ör. Ubuntu, Windows Server")
+    os_version = models.CharField(max_length=64, blank=True, help_text="ör. 22.04, 2022")
 
     class Meta:
         ordering = ["name"]
@@ -291,12 +293,16 @@ class Device(models.Model):
 
 
 class DeviceService(models.Model):
-    """Bir cihazda çalışan, başka cihazların bağımlı olabileceği bir servis (ör. 5432/tcp postgres)."""
+    """Bir cihazda çalışan, başka cihazların bağımlı olabileceği bir servis (ör. 5432/tcp postgres).
+
+    Varlık envanterinin yazılım-sürümü kısmı burada tutulur (bkz. Finding); What-If'in bağımlılık
+    grafiği de aynı modeli kullanır (bkz. core/topology.py, core/whatif.py)."""
 
     device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="services")
     port = models.PositiveIntegerField()
     protocol = models.CharField(max_length=8, default="tcp")
     name = models.CharField(max_length=64, blank=True, help_text="ör. postgres, ssh, http")
+    version = models.CharField(max_length=64, blank=True, help_text="ör. 14.9, OpenSSH 9.6")
 
     class Meta:
         ordering = ["device__name", "port"]
@@ -309,6 +315,35 @@ class DeviceService(models.Model):
     def __str__(self):
         label = f" {self.name}" if self.name else ""
         return f"{self.device.name}:{self.port}/{self.protocol}{label}"
+
+
+class Finding(models.Model):
+    """Bir servise bağlı, elle kaydedilmiş bilinen bir CVE (varlık envanterinin "açık bulgu" kısmı).
+
+    Severity/EPSS/KEV burada TUTULMAZ — her zaman core/threat_feeds.py üzerinden canlı sorgulanır
+    (bkz. agent_tools.lookup_cve), böylece "ne kadar kritik" için iki ayrı, birbirinden sapabilecek
+    kaynak oluşmaz. Bu kayıt yalnızca "bu cihazda bu CVE var, durumu bu" bilgisini tutar.
+    """
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Açık"
+        PATCHED = "patched", "Giderildi"
+        ACCEPTED_RISK = "accepted_risk", "Risk kabul edildi"
+
+    service = models.ForeignKey(DeviceService, on_delete=models.CASCADE, related_name="findings")
+    cve_id = models.CharField(max_length=20)
+    status = models.CharField(max_length=14, choices=Status.choices, default=Status.OPEN)
+    notes = models.TextField(blank=True)
+    discovered_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-discovered_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["service", "cve_id"], name="unique_service_cve"),
+        ]
+
+    def __str__(self):
+        return f"{self.cve_id} @ {self.service} ({self.status})"
 
 
 class Dependency(models.Model):

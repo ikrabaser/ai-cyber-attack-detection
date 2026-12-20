@@ -10,6 +10,7 @@ from .models import (
     DeviceService,
     EpssScore,
     Event,
+    Finding,
     FirewallRule,
     Incident,
     KnownExploitedVulnerability,
@@ -144,10 +145,17 @@ class DeviceServiceInline(admin.TabularInline):
 
 @admin.register(Device)
 class DeviceAdmin(admin.ModelAdmin):
-    list_display = ("name", "ip_address", "role", "criticality")
+    list_display = ("name", "ip_address", "role", "criticality", "os_name", "os_version")
     list_filter = ("criticality",)
-    search_fields = ("name", "ip_address", "role")
+    search_fields = ("name", "ip_address", "role", "os_name")
     inlines = [DeviceServiceInline]
+
+
+@admin.register(Finding)
+class FindingAdmin(admin.ModelAdmin):
+    list_display = ("cve_id", "service", "status", "discovered_at")
+    list_filter = ("status",)
+    search_fields = ("cve_id", "service__name", "service__device__name")
 
 
 @admin.register(Dependency)
