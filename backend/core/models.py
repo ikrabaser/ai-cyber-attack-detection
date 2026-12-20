@@ -342,6 +342,12 @@ class Finding(models.Model):
             models.UniqueConstraint(fields=["service", "cve_id"], name="unique_service_cve"),
         ]
 
+    def save(self, *args, **kwargs):
+        # threat_feeds.lookup_cve (KEV/EPSS eşleştirmesi) CVE kimliğini her zaman büyük harfle
+        # karşılaştırır; burada da normalize edilmezse elle girilen "cve-2024-1234" hiç eşleşmez.
+        self.cve_id = self.cve_id.strip().upper()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.cve_id} @ {self.service} ({self.status})"
 

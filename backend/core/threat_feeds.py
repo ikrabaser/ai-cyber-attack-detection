@@ -173,3 +173,25 @@ def refresh_all():
     if errors:
         summary["errors"] = errors
     return summary
+
+
+def lookup_cve(cve_id):
+    """CISA KEV'de aktif istismar kaydı var mı ve FIRST.org EPSS skoru (varsa); günlük besleme
+    (refresh_all), canlı ağ çağrısı yok. KEV'de yoksa None (bu, CVE'nin güvenli olduğu anlamına
+    gelmez, yalnızca KEV'de kayıtlı değildir). Hem agent_tools.lookup_cve (CyberGuard aracı) hem
+    assets.py (varlık envanteri bulgu zenginleştirme) bunu kullanır — tek kaynak."""
+    cve_id = str(cve_id).strip().upper()
+    kev = KnownExploitedVulnerability.objects.filter(cve_id=cve_id).first()
+    if kev is None:
+        return None
+    epss = EpssScore.objects.filter(cve_id=cve_id).first()
+    return {
+        "cve_id": kev.cve_id,
+        "vendor_project": kev.vendor_project,
+        "product": kev.product,
+        "vulnerability_name": kev.vulnerability_name,
+        "date_added": kev.date_added.isoformat() if kev.date_added else None,
+        "known_ransomware_use": kev.known_ransomware_use,
+        "epss_score": epss.score if epss else None,
+        "epss_percentile": epss.percentile if epss else None,
+    }

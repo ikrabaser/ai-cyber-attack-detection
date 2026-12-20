@@ -20,8 +20,9 @@ from django.utils import timezone
 from . import correlation
 from . import explain
 from . import ml_explain_models as _em
+from . import threat_feeds
 from .incident_report import incident_timeline as _incident_timeline
-from .models import Action, EpssScore, Event, Incident, KnownExploitedVulnerability
+from .models import Action, Event, Incident
 from .realtime import event_payload, incident_payload
 from .source_detail import build_source
 
@@ -124,22 +125,10 @@ def get_source_history(ip):
 def lookup_cve(cve_id):
     """CISA KEV'de aktif istismar kaydı var mı ve FIRST.org EPSS skoru (varsa); günlük besleme
     (bkz. threat_feeds.py), canlı ağ çağrısı yok. KEV'de yoksa None (ajan "bulunamadı" diye
-    yorumlasın — bu, CVE'nin güvenli olduğu anlamına gelmez, yalnızca KEV'de kayıtlı değildir)."""
-    cve_id = str(cve_id).strip().upper()
-    kev = KnownExploitedVulnerability.objects.filter(cve_id=cve_id).first()
-    if kev is None:
-        return None
-    epss = EpssScore.objects.filter(cve_id=cve_id).first()
-    return {
-        "cve_id": kev.cve_id,
-        "vendor_project": kev.vendor_project,
-        "product": kev.product,
-        "vulnerability_name": kev.vulnerability_name,
-        "date_added": kev.date_added.isoformat() if kev.date_added else None,
-        "known_ransomware_use": kev.known_ransomware_use,
-        "epss_score": epss.score if epss else None,
-        "epss_percentile": epss.percentile if epss else None,
-    }
+    yorumlasın — bu, CVE'nin güvenli olduğu anlamına gelmez, yalnızca KEV'de kayıtlı değildir).
+    Gerçek sorgu threat_feeds.lookup_cve'de — assets.py'nin bulgu zenginleştirmesiyle aynı,
+    tek kaynak (bkz. o fonksiyonun docstring'i)."""
+    return threat_feeds.lookup_cve(cve_id)
 
 
 def get_security_report(hours=24):

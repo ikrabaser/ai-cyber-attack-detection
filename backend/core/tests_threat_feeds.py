@@ -166,3 +166,28 @@ class RefreshAllTests(TestCase):
         self.assertNotIn("malicious_ips", summary)
         self.assertEqual(len(summary["errors"]), 1)
         self.assertIn("abuse.ch", summary["errors"][0])
+
+
+class LookupCveTests(TestCase):
+    def test_cve_in_kev_with_epss_returns_both(self):
+        KnownExploitedVulnerability.objects.create(
+            cve_id="CVE-2021-44228", vendor_project="Apache", product="Log4j2",
+            vulnerability_name="Apache Log4j2 Remote Code Execution Vulnerability",
+            date_added="2021-12-10", known_ransomware_use=True,
+        )
+        EpssScore.objects.create(cve_id="CVE-2021-44228", score=0.99999, percentile=1.0)
+
+        result = threat_feeds.lookup_cve("cve-2021-44228")  # küçük harf de çalışmalı
+        self.assertEqual(result["cve_id"], "CVE-2021-44228")
+        self.assertTrue(result["known_ransomware_use"])
+        self.assertAlmostEqual(result["epss_score"], 0.99999)
+        self.assertEqual(result["date_added"], "2021-12-10")
+
+    def test_cve_in_kev_without_epss_yet_returns_none_scores(self):
+        KnownExploitedVulnerability.objects.create(cve_id="CVE-2026-120705", product="GeoServer")
+        result = threat_feeds.lookup_cve("CVE-2026-120705")
+        self.assertIsNone(result["epss_score"])
+        self.assertIsNone(result["epss_percentile"])
+
+    def test_cve_not_in_kev_returns_none(self):
+        self.assertIsNone(threat_feeds.lookup_cve("CVE-9999-00000"))

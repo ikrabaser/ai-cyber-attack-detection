@@ -2,7 +2,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from . import assets
-from .models import Device, DeviceService, Finding
+from .models import Device, DeviceService, Finding, KnownExploitedVulnerability
 
 
 def make_device(name="web-01", ip="10.0.0.10", criticality=Device.Criticality.MEDIUM, **extra):
@@ -45,6 +45,15 @@ class FindingTests(TestCase):
         finding = Finding.objects.create(service=self.service, cve_id="CVE-2024-0001")
         self.assertEqual(finding.status, Finding.Status.OPEN)
 
+    def test_cve_id_is_normalized_to_uppercase_on_save(self):
+        finding = Finding.objects.create(service=self.service, cve_id=" cve-2024-0001 ")
+        self.assertEqual(finding.cve_id, "CVE-2024-0001")
+
+    def test_case_insensitive_duplicate_is_rejected(self):
+        Finding.objects.create(service=self.service, cve_id="CVE-2024-0001")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Finding.objects.create(service=self.service, cve_id="cve-2024-0001")
+
     def test_str_includes_cve_id_and_status(self):
         finding = Finding.objects.create(
             service=self.service, cve_id="CVE-2024-0001", status=Finding.Status.PATCHED
@@ -74,7 +83,12 @@ class AssetInventorySummaryTests(TestCase):
     def test_empty_inventory(self):
         self.assertEqual(
             assets.asset_inventory_summary(),
-            {"device_count": 0, "critical_device_count": 0, "open_finding_count": 0},
+            {
+                "device_count": 0,
+                "critical_device_count": 0,
+                "open_finding_count": 0,
+                "kev_open_finding_count": 0,
+            },
         )
 
     def test_counts_devices_criticality_and_open_findings(self):
@@ -94,6 +108,22 @@ class AssetInventorySummaryTests(TestCase):
         self.assertEqual(summary["device_count"], 2)
         self.assertEqual(summary["critical_device_count"], 1)
         self.assertEqual(summary["open_finding_count"], 1)  # yalnızca açık olan sayılır
+
+    def test_kev_open_finding_count_only_counts_open_and_kev_matched(self):
+        device = make_device()
+        service = DeviceService.objects.create(device=device, port=443, name="nginx")
+        KnownExploitedVulnerability.objects.create(cve_id="CVE-2024-0001", product="X")
+        # açık + KEV'de -> sayılır
+        Finding.objects.create(service=service, cve_id="CVE-2024-0001", status=Finding.Status.OPEN)
+        # giderilmiş + KEV'de -> sayılmaz
+        other_service = DeviceService.objects.create(device=device, port=22, name="ssh")
+        Finding.objects.create(
+            service=other_service, cve_id="CVE-2024-0001", status=Finding.Status.PATCHED
+        )
+        # açık ama KEV'de değil -> sayılmaz
+        Finding.objects.create(service=service, cve_id="CVE-2024-9999", status=Finding.Status.OPEN)
+
+        self.assertEqual(assets.asset_inventory_summary()["kev_open_finding_count"], 1)
 
 
 class DeviceFindingsTests(TestCase):
