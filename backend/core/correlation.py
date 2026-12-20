@@ -1,4 +1,4 @@
-"""İlişkili incident tespiti (Faz C: "Korelasyon ve MITRE ATT&CK"in ilk küçük adımı).
+"""İlişkili incident tespiti (Faz C: "Korelasyon ve MITRE ATT&CK").
 
 Şu an incident'ler yalnızca kaynak IP'ye göre gruplanıyor (bkz. core/incidents.py: IP başına en
 fazla bir açık incident). Bu modül, BAĞIMSIZ incident'ler arasında "aynı hedefe farklı kaynak
@@ -17,6 +17,26 @@ from django.conf import settings
 
 from . import attck
 from .models import Incident
+
+
+# Bilinen zincirin tek adımı: Keşif (Discovery, port_scan/T1046) -> Kimlik bilgisi erişimi
+# (Credential Access, brute_force/T1110) — bkz. core/attck.py, core/triage.py'nin aynı fikri TEK
+# incident içinde (aynı IP) uyguladığı _TACTICS/_stage_order. Burası bunu FARKLI IP'ler arasına
+# genişletir: bir IP hedefi tarar, kısa süre sonra BAŞKA bir IP aynı hedefe kimlik bilgisi
+# denemesi yapar — koordineli/çok kaynaklı bir saldırı altyapısının işareti olabilir. Yeni bir
+# taktik/kural eklenirse bu liste de genişletilmeli.
+_CHAIN_ORDER = ["Discovery", "Credential Access"]
+
+
+def _chain_step(earlier_tactic, later_tactic):
+    """earlier_tactic, later_tactic: attck.attck_for(...)["tactic"] ya da None. İkisi de bilinen
+    zincirde ve ardışıksa (earlier hemen bir önceki adımsa) kısa bir etiket döner, aksi halde
+    None — iki incident de aynı taktikteyse ya da sıra tersse (önce kimlik bilgisi, sonra keşif)
+    bilerek None döner: bu zincirin yönü sabit, geriye doğru bir "zincir" sayılmaz."""
+    if earlier_tactic in _CHAIN_ORDER and later_tactic in _CHAIN_ORDER:
+        if _CHAIN_ORDER.index(later_tactic) == _CHAIN_ORDER.index(earlier_tactic) + 1:
+            return f"{earlier_tactic} → {later_tactic}"
+    return None
 
 
 def _target_host(incident):
@@ -59,8 +79,16 @@ def related_incidents(incident, window_seconds=None):
         .order_by("-last_seen")
     )
 
-    return [
-        {
+    this_tactic = (attck.attck_for(incident.attack_type) or {}).get("tactic")
+
+    rows = []
+    for other in candidates:
+        other_tactic = (attck.attck_for(other.attack_type) or {}).get("tactic")
+        if incident.first_seen <= other.first_seen:
+            chain = _chain_step(this_tactic, other_tactic)
+        else:
+            chain = _chain_step(other_tactic, this_tactic)
+        rows.append({
             "incident_id": other.pk,
             "source_ip": other.source_ip,
             "attack_type": other.attack_type,
@@ -69,9 +97,9 @@ def related_incidents(incident, window_seconds=None):
             "first_seen": other.first_seen,
             "last_seen": other.last_seen,
             "shared_target": target,
-        }
-        for other in candidates
-    ]
+            "chain": chain,
+        })
+    return rows
 
 
 def related_incidents_json(incident, window_seconds=None):

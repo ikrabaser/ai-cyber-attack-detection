@@ -398,14 +398,17 @@ Her kanıtın bir ağırlığı vardır (artı: saldırı yönünde, eksi: yanl�
 serbest metin hiçbir zaman taşınmaz. API: incident ayrıntı yanıtında `triage` alanı. Dış tehdit istihbaratı ve hedefin
 auth log'u (saldırı başarılı oldu mu) sonraki sürümlerde.
 
-### İlişkili incident'ler (korelasyon, Faz C'nin ilk adımı)
+### İlişkili incident'ler ve MITRE zinciri (korelasyon, Faz C)
 
 Incident ayrıntı kartında **İlişkili incident'ler** bölümü, aynı hedefe FARKLI bir kaynak IP'den, zaman bakımından
 örtüşen diğer incident'leri listeler (`core/correlation.py:related_incidents`, varsayılan pencere
 `CORRELATION_WINDOW_SECONDS=900`sn) — olası koordineli/ilişkili saldırı sinyali, kesin bir karar değil. Her satırda
-MITRE ATT&CK teknik kimliği (varsa, `core/attck.py`) ve ilgili incident'i açan bir buton bulunur. Aynı fonksiyon
-CyberGuard aracı olarak da sunulur (`get_related_incidents`). Kullanıcı/oturum bazlı korelasyon kapsam dışı (sensör
-Zeek tabanlı ağ akışı görünürlüğüne dayanır, kimlik/oturum verisi toplanmaz).
+MITRE ATT&CK teknik kimliği (varsa, `core/attck.py`) ve ilgili incident'i açan bir buton bulunur. Ayrıca **Zincir**
+sütunu: bilinen tek MITRE zinciri (Discovery → Credential Access, yani önce tarama sonra kimlik bilgisi denemesi)
+bu iki incident arasında DOĞRU sırada gerçekleştiyse işaretlenir — `core/triage.py`'nin aynı zinciri TEK incident
+içinde (aynı IP) aradığı mantığın FARKLI IP'ler arasına genişletilmiş hali. Aynı fonksiyon CyberGuard aracı olarak
+da sunulur (`get_related_incidents`). Kullanıcı/oturum bazlı korelasyon kapsam dışı (sensör Zeek tabanlı ağ akışı
+görünürlüğüne dayanır, kimlik/oturum verisi toplanmaz).
 
 ### Bildirim (e-posta)
 

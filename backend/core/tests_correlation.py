@@ -41,6 +41,9 @@ class RelatedIncidentsTests(TestCase):
         self.assertEqual(related[0]["source_ip"], "203.0.113.2")
         self.assertEqual(related[0]["shared_target"], "web-01")
         self.assertEqual(related[0]["attck"]["id"], "T1110")
+        # a önce tarama (Discovery) yaptı, b sonra kimlik bilgisi denemesi (Credential Access):
+        # bu sırayla bilinen tek zincir, farklı IP'lerde de işaretlenmeli.
+        self.assertEqual(related[0]["chain"], "Discovery → Credential Access")
 
     def test_same_source_is_never_its_own_match(self, *_mocks):
         send("203.0.113.1", "web-01")
@@ -83,6 +86,28 @@ class RelatedIncidentsTests(TestCase):
 
         self.assertEqual(len(related), 1)
         self.assertIsNone(related[0]["attck"])
+        self.assertIsNone(related[0]["chain"])
+
+    def test_chain_is_none_in_reverse_order(self, *_mocks):
+        # Önce kimlik bilgisi denemesi, SONRA tarama: gerçek bir zincir değil (ters yön), None olmalı.
+        send("203.0.113.1", "web-01", attack="brute_force")
+        send("203.0.113.2", "web-01", attack="port_scan")
+        a = Incident.objects.get(source_ip="203.0.113.1")
+
+        related = correlation.related_incidents(a)
+
+        self.assertEqual(len(related), 1)
+        self.assertIsNone(related[0]["chain"])
+
+    def test_chain_is_none_for_same_tactic(self, *_mocks):
+        send("203.0.113.1", "web-01", attack="port_scan")
+        send("203.0.113.2", "web-01", attack="port_scan")
+        a = Incident.objects.get(source_ip="203.0.113.1")
+
+        related = correlation.related_incidents(a)
+
+        self.assertEqual(len(related), 1)
+        self.assertIsNone(related[0]["chain"])
 
     def test_uses_most_recent_event_target_when_source_touched_several_hosts(self, *_mocks):
         send("203.0.113.1", "mail-01")

@@ -463,7 +463,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <h3 class="sub">İlişkili incident'ler <span class="muted">aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil</span></h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Kaynak IP</th><th>Saldırı türü</th><th>Düzey</th><th>Paylaşılan hedef</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Kaynak IP</th><th>Saldırı türü</th><th>Düzey</th><th>Paylaşılan hedef</th><th>Zincir</th><th></th></tr></thead>
         <tbody id="incd-related-body"></tbody>
       </table>
     </div>
@@ -3490,6 +3490,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('td', { text: attackTypeText(r) }),
         el('td', {}, chip(LEVEL[r.risk_level], r.risk_level)),
         el('td', { cls: 'mono', text: r.shared_target }),
+        el('td', {}, r.chain ? chip([r.chain, 'warn']) : el('span', { cls: 'muted', text: '—' })),
         el('td', {}, btn));
     }));
 

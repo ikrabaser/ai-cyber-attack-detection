@@ -141,9 +141,12 @@ CLAUDE_TOOLS = [
         "name": "get_related_incidents",
         "description": (
             "Aynı hedefe FARKLI bir kaynak IP'den, zaman bakımından örtüşen diğer incident'leri "
-            "listeler (olası koordineli/ilişkili saldırı sinyali — kesin bir karar değildir). "
-            "İncident bulunamazsa null; hiç eşleşme yoksa boş liste. Kullanıcı/oturum bazlı "
-            "korelasyon şu an desteklenmez (sensör bu veriyi toplamaz)."
+            "listeler (olası koordineli/ilişkili saldırı sinyali — kesin bir karar değildir). Her "
+            "sonuçtaki \"chain\" alanı, bilinen tek MITRE zincirinin (Discovery -> Credential "
+            "Access, yani önce tarama sonra kimlik bilgisi denemesi) bu iki incident arasında "
+            "DOĞRU sırada gerçekleştiğini gösterir — yoksa null (aynı taktik, ters sıra ya da "
+            "bilinmeyen tür). İncident bulunamazsa null; hiç eşleşme yoksa boş liste. "
+            "Kullanıcı/oturum bazlı korelasyon şu an desteklenmez (sensör bu veriyi toplamaz)."
         ),
         "input_schema": {
             "type": "object",
