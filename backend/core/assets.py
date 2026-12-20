@@ -1,4 +1,5 @@
-"""Varlık envanteri özeti ("Asset Management & Vulnerability Management"in ilk iki adımı).
+"""Varlık envanteri özeti ("Asset Management & Vulnerability Management"in tamamı: model, CVE
+eşleştirme, panel view — bkz. views_panel.assets_view).
 
 Cihaz (Device), servis/yazılım sürümü (DeviceService) ve elle kaydedilmiş bilinen CVE (Finding)
 üçünü panel/CyberGuard için tek bir özette birleştirir. Kritiklik ve CVE şiddeti burada YENİDEN
@@ -51,3 +52,30 @@ def device_findings_with_intel(device):
         }
         for finding in device_findings(device)
     ]
+
+
+def device_rows():
+    """Varlık Yönetimi panelinin cihaz listesi: her cihaz için kritiklik, işletim sistemi ve açık
+    bulgu sayıları (toplam + CISA KEV'de aktif istismar kaydı olanlar). N+1 sorgudan kaçınmak için
+    tüm servis/bulgu verisi tek seferde prefetch edilir, KEV eşleştirmesi asset_inventory_summary
+    ile aynı normalize edilmiş karşılaştırmayı kullanır (bkz. Finding.save)."""
+    known_kev_ids = set(KnownExploitedVulnerability.objects.values_list("cve_id", flat=True))
+    rows = []
+    for device in Device.objects.prefetch_related("services__findings").order_by("name"):
+        open_cves = [
+            finding.cve_id
+            for service in device.services.all()
+            for finding in service.findings.all()
+            if finding.status == Finding.Status.OPEN
+        ]
+        rows.append({
+            "id": device.pk,
+            "name": device.name,
+            "ip_address": device.ip_address,
+            "criticality": device.criticality,
+            "os_name": device.os_name,
+            "os_version": device.os_version,
+            "open_finding_count": len(open_cves),
+            "kev_open_finding_count": sum(1 for cve_id in open_cves if cve_id in known_kev_ids),
+        })
+    return rows

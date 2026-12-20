@@ -24,7 +24,7 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import agent_tools, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from . import agent_tools, assets, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -155,6 +155,7 @@ def panel(request):
             "incidentUrl": "/panel/api/incident/",
             "explainUrl": "/panel/api/explain/",
             "mlUrl": "/panel/api/ml/",
+            "assetsUrl": "/panel/api/assets/",
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
             "topologyUrl": "/panel/api/topology/",
@@ -223,6 +224,17 @@ def _ml_report():
         return json.loads(ML_REPORT_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+@require_GET
+@_staff_json
+def assets_view(request):
+    """Varlık Yönetimi sekmesi: özet KPI'ları (core/assets.py:asset_inventory_summary) ve
+    kritiklik/işletim sistemi/açık bulgu etiketli cihaz listesi (device_rows). Salt okunur —
+    cihaz/bulgu düzenlemesi admin'den yapılır (bkz. FindingAdmin, DeviceAdmin)."""
+    response = JsonResponse({"summary": assets.asset_inventory_summary(), "devices": assets.device_rows()})
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @require_GET

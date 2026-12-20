@@ -376,6 +376,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <button type="button" role="tab" data-soc-tab="actions" aria-selected="false">Müdahaleler</button>
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">Analizler</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">Model değerlendirmesi</button>
+<button type="button" role="tab" data-soc-tab="assets" aria-selected="false">Varlık Yönetimi</button>
 <button type="button" role="tab" data-soc-tab="sources" aria-selected="false">Kaynak ayrıntısı</button>
 <button type="button" role="tab" data-soc-tab="scenario" aria-selected="false">Senaryo Analizi</button>
 <button type="button" role="tab" data-soc-tab="all" aria-selected="false">Tüm kayıtlar</button>
@@ -590,6 +591,24 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       </div>
       <h3 class="sub">Okurken dikkat</h3>
       <ul class="ml-notes" id="ml-notes"></ul>
+    </div>
+  </section>
+
+  <section class="card" id="assets-card" aria-labelledby="assets-title">
+    <h2>
+      <span><span id="assets-title">Varlık Yönetimi</span> <small id="assets-sub"></small></span>
+    </h2>
+    <p class="soc-intro">Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten canlı sorgulanır, burada saklanmaz.</p>
+    <div id="assets-msg" class="empty" role="status" hidden></div>
+    <div id="assets-body" hidden>
+      <div class="kpis" id="assets-kpis"></div>
+      <div class="table-wrap">
+        <table id="assets-table" aria-label="Varlık envanteri">
+          <thead><tr><th>Cihaz</th><th>IP</th><th>Kritiklik</th><th>İşletim sistemi</th><th>Açık bulgu</th><th>Aktif istismar (KEV)</th></tr></thead>
+          <tbody id="assets-rows"></tbody>
+        </table>
+        <p class="cv-empty" id="assets-empty" hidden>Kayıtlı cihaz yok.</p>
+      </div>
     </div>
   </section>
 
@@ -2126,6 +2145,60 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     }
   }
 
+  // ---- Varlık Yönetimi ------------------------------------------------------
+  // Elle kaydedilmiş envanter (core/assets.py); KEV/EPSS her açılışta canlı sorgulanır, burada
+  // saklanmaz. "Model değerlendirmesi" gibi sekme ilk açılışta bir kez istenir.
+  const ASSET_CRIT = { low: ['Düşük', 'ok'], medium: ['Orta', 'warn'], high: ['Yüksek', 'bad'], critical: ['Kritik', 'bad'] };
+  let assetsData = null;
+  let assetsLoaded = false;
+  let assetsBusy = false;
+
+  function assetsKpi(value, label) {
+    const d = el('div', { cls: 'kpi' });
+    d.appendChild(el('div', { cls: 'n', text: value }));
+    d.appendChild(el('div', { cls: 'l', text: label }));
+    return d;
+  }
+
+  function renderAssets() {
+    const d = assetsData;
+    $('assets-kpis').replaceChildren(
+      assetsKpi(d.summary.device_count, 'Varlık'),
+      assetsKpi(d.summary.critical_device_count, 'Kritik riskli cihaz'),
+      assetsKpi(d.summary.open_finding_count, 'Açık bulgu'),
+      assetsKpi(d.summary.kev_open_finding_count, 'Aktif istismar (KEV)'),
+    );
+    $('assets-empty').hidden = d.devices.length > 0;
+    $('assets-rows').replaceChildren(...d.devices.map((dev) => el('tr', {},
+      el('td', { text: dev.name }),
+      el('td', { cls: 'mono', text: dev.ip_address }),
+      el('td', {}, chip(ASSET_CRIT[dev.criticality], dev.criticality)),
+      el('td', { text: [dev.os_name, dev.os_version].filter(Boolean).join(' ') || '—' }),
+      el('td', { cls: 'mono', text: dev.open_finding_count }),
+      el('td', {}, dev.kev_open_finding_count > 0 ? chip([String(dev.kev_open_finding_count), 'bad']) : el('span', { cls: 'mono', text: '0' })))));
+    $('assets-sub').textContent = `${d.summary.device_count} cihaz · ${d.summary.open_finding_count} açık bulgu`;
+  }
+
+  async function loadAssets() {
+    if (assetsLoaded || assetsBusy) { if (assetsLoaded) renderAssets(); return; }
+    assetsBusy = true;
+    try {
+      const r = await fetch(cfg.assetsUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (r.status === 403) return;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      assetsData = await r.json();
+      renderAssets();
+      $('assets-msg').hidden = true;
+      $('assets-body').hidden = false;
+      assetsLoaded = true;
+    } catch (err) {
+      $('assets-msg').textContent = 'Varlık envanteri alınamadı: ' + err.message;
+      $('assets-msg').hidden = false;
+    } finally {
+      assetsBusy = false;
+    }
+  }
+
   // ---- Incident'ler --------------------------------------------------------
   const INC_DEBOUNCE_MS = 1500;
   let incidentId = 0;
@@ -3546,7 +3619,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
   const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
-  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
+  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
   const socGroups = new Map();
   const socDemo = [
     {id:-1,source_ip:'203.0.113.7',target_host:'DEMO İstanbul',attack_type:'brute_force',risk_level:'high',a:[-77,39],b:[29,41]},
@@ -3560,6 +3633,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     for (const b of document.querySelectorAll('[data-soc-tab]')) b.setAttribute('aria-selected',String(b.dataset.socTab===tab));
     $('soc-title').textContent=socTitles[tab][0]; $('soc-subtitle').textContent=socTitles[tab][1];
     if (tab === 'ml' || tab === 'all') loadMl();
+    if (tab === 'assets' || tab === 'all') loadAssets();
     if (tab === 'scenario' || tab === 'all') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
   }
@@ -3667,7 +3741,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
-    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
+    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
     const intro=el('div',{cls:'soc-intro',text:'Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.'});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     const foot=el('footer',{cls:'soc-footer'},el('span',{text:'Saldırı Tespit Paneli · Yetkili operasyon oturumu'}),el('span',{attrs:{id:'soc-sync'},text:'Son başarılı veri alımı: bekleniyor'}));wrap.append(foot);

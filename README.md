@@ -112,6 +112,12 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
   XGBoost ile kural tabanlı tespitin kıyası, karışıklık matrisi, eşit yanlış-alarm (H1) ve etiket
   gürültüsü bölümleri. Veri ya da model değişince `ml/export_report.py` yeniden çalıştırılmalı;
   metodoloji ve ML-1..7 kademeleri [`ml/README.md`](ml/README.md)'de.
+- **Varlık Yönetimi** sekmesi: elle kaydedilmiş cihaz envanteri (`Device`, servis/yazılım sürümü
+  `DeviceService`, bilinen CVE `Finding`) ve özet KPI'lar — varlık, kritik riskli cihaz, açık bulgu,
+  aktif istismar (`GET /panel/api/assets/`, bkz. `core/assets.py`). CVE şiddeti/istismar bilgisi
+  burada saklanmaz, her açılışta CISA KEV/EPSS'ten canlı sorgulanır (`core/threat_feeds.py`) —
+  böylece iki ayrı, birbirinden sapabilecek "ne kadar kritik" kaynağı oluşmaz. Düzenleme panelden
+  değil, Yönetim (`/admin/`) üzerinden yapılır.
 - **Olay filtreleri** (Olaylar tablosunun üstünde): kaynak IP öneki, saldırı türü (yazarak da aranır), en az düzey
   ve zaman aralığı; birlikte çalışır. Sorgu `GET /panel/api/events/` ile sunucuda, tüm geçmiş üzerinden yapılır
   (en yeni 100 satır gösterilir, eşleşen toplam yazılır). Filtre açıkken canlı gelen olay aynı kurala göre eşlenir.
