@@ -417,6 +417,12 @@ def _run_readonly_tool(name, tool_input):
             return agent_tools.get_related_incidents(tool_input["incident_id"])
         if name == "lookup_cve":
             return agent_tools.lookup_cve(tool_input["cve_id"])
+        if name == "first_seen_sources":
+            return agent_tools.first_seen_sources(tool_input.get("days", 7))
+        if name == "night_hour_events":
+            return agent_tools.night_hour_events(
+                tool_input["start_hour"], tool_input["end_hour"], tool_input.get("days", 7)
+            )
         if name == "get_security_report":
             return agent_tools.get_security_report(
                 tool_input.get("hours", 24)

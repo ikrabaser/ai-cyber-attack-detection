@@ -167,6 +167,40 @@ CLAUDE_TOOLS = [
         },
     },
     {
+        "name": "first_seen_sources",
+        "description": (
+            "Son `days` gün içinde İLK KEZ görülen kaynak IP'leri listeler (bu IP'nin EN ESKİ "
+            "incident'i de bu pencerededir) — yeni saldırgan altyapısı sinyali. Daha önceden "
+            "bilinen bir IP'nin bu penceredeki yeni bir incident'i bunu SAYMAZ. Her sonuçta "
+            "incident_count bu IP'nin TÜM zamanlardaki incident sayısıdır (yalnızca pencere "
+            "içindeki değil)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "days": {"type": "integer", "description": "1-90, varsayılan 7."},
+            },
+        },
+    },
+    {
+        "name": "night_hour_events",
+        "description": (
+            "Son `days` gün içinde, YEREL saatle [start_hour, end_hour) aralığına düşen, ZATEN "
+            "eşiği aşmış ve kaydedilmiş olayları listeler (yeni bir gece-anomalisi modeli "
+            "DEĞİLDİR, yalnızca mevcut kayıtları saate göre filtreler). start_hour end_hour'dan "
+            "büyükse aralık gece yarısını sarar (ör. 22, 6 -> 22:00-05:59)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "start_hour": {"type": "integer", "description": "0-23"},
+                "end_hour": {"type": "integer", "description": "0-23"},
+                "days": {"type": "integer", "description": "1-90, varsayılan 7."},
+            },
+            "required": ["start_hour", "end_hour"],
+        },
+    },
+    {
         "name": "propose_action",
         "description": (
             "İncelenen olay için bir müdahale önerir. block_ip hedefi olayın kaynak IP'siyle aynı "
@@ -247,6 +281,12 @@ def _run_tool(name, tool_input, event):
             return agent_tools.get_related_incidents(tool_input["incident_id"])
         if name == "lookup_cve":
             return agent_tools.lookup_cve(tool_input["cve_id"])
+        if name == "first_seen_sources":
+            return agent_tools.first_seen_sources(tool_input.get("days", 7))
+        if name == "night_hour_events":
+            return agent_tools.night_hour_events(
+                tool_input["start_hour"], tool_input["end_hour"], tool_input.get("days", 7)
+            )
         if name == "propose_action":
             params = {}
             if "ttl_seconds" in tool_input:

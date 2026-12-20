@@ -340,3 +340,29 @@ class GetRelatedIncidentsTests(TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["source_ip"], "203.0.113.72")
         self.assertIsInstance(result[0]["first_seen"], str)  # JSON'a gidecek, datetime değil
+
+
+class FirstSeenSourcesTests(TestCase):
+    """Asıl mantık hunting.first_seen_sources'ta (bkz. tests_hunting.py); burada yalnızca
+    agent_tools.first_seen_sources'ın ona doğru şekilde delege ettiği doğrulanır."""
+
+    def test_delegates_to_hunting(self):
+        send(ip="203.0.113.80")
+        result = agent_tools.first_seen_sources(days=7)
+        self.assertEqual([r["source_ip"] for r in result], ["203.0.113.80"])
+
+    def test_no_incidents_returns_empty_list(self):
+        self.assertEqual(agent_tools.first_seen_sources(days=7), [])
+
+
+class NightHourEventsTests(TestCase):
+    """Asıl mantık hunting.night_hour_events'te (bkz. tests_hunting.py); burada yalnızca
+    agent_tools.night_hour_events'in ona doğru şekilde delege ettiği doğrulanır."""
+
+    def test_delegates_to_hunting(self):
+        send(ip="203.0.113.81")
+        result = agent_tools.night_hour_events(0, 0, days=7)  # start==end: tüm saatler
+        self.assertEqual([r["source_ip"] for r in result], ["203.0.113.81"])
+
+    def test_no_events_returns_empty_list(self):
+        self.assertEqual(agent_tools.night_hour_events(0, 0, days=7), [])

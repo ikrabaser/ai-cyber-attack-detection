@@ -154,7 +154,9 @@ içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
 - **Danışman**: hiçbir panel aracı yok, yalnızca genel güvenlik bilgisi/tavsiye verir — canlı
   veriye hiç dokunmaz.
 - **Analist**: açık incident'ler, olaylar, kaynak IP geçmişi, CVE/KEV/EPSS, özet rapor, trafik
-  anomalisi ve geçmiş incident araması gibi salt okunur panel sorguları yapar. Eylem öneremez.
+  anomalisi, geçmiş incident araması ve tehdit avcılığı sorguları (ilk kez görülen kaynaklar,
+  gece saatleri — bkz. "Tehdit Avcılığı" bölümü) gibi salt okunur panel sorguları yapar. Eylem
+  öneremez.
 - **Müdahale**: Analist'in araçlarının yanında `propose_action` da kullanabilir (güvenlik önerisi
   oluşturabilir). Yalnızca `core.use_cyberguard_response` Django iznine sahip kullanıcılar için —
   izin yoksa istek backend'de 403 döner (süperüser hesaplar otomatik yetkilidir; diğerleri için
@@ -409,6 +411,28 @@ bu iki incident arasında DOĞRU sırada gerçekleştiyse işaretlenir — `core
 içinde (aynı IP) aradığı mantığın FARKLI IP'ler arasına genişletilmiş hali. Aynı fonksiyon CyberGuard aracı olarak
 da sunulur (`get_related_incidents`). Kullanıcı/oturum bazlı korelasyon kapsam dışı (sensör Zeek tabanlı ağ akışı
 görünürlüğüne dayanır, kimlik/oturum verisi toplanmaz).
+
+### Tehdit Avcılığı (Threat Hunting, Adım 1)
+
+CyberGuard'ın Analist modunda iki yeni salt okunur sorgu aracı (`core/hunting.py`): doğal dilden
+yetkilendirilmiş, parametreli fonksiyonlara çeviri — ham SQL asla çalıştırılmaz.
+
+- **`first_seen_sources(days=7)`**: son `days` gün içinde İLK KEZ görülen kaynak IP'leri döner
+  (bu IP'nin EN ESKİ incident'i de pencerenin içindeyse) — yeni saldırgan altyapısı sinyali.
+  Daha önce bilinen bir IP'nin pencerede yeni bir incident'i olması bunu SAYMAZ. Her sonuçta
+  `incident_count` bu IP'nin TÜM zamanlardaki incident sayısıdır.
+- **`night_hour_events(start_hour, end_hour, days=7)`**: son `days` gün içinde, YEREL saatle
+  (`settings.TIME_ZONE`) `[start_hour, end_hour)` aralığına düşen, ZATEN eşiği aşmış ve
+  kaydedilmiş olayları listeler (`start_hour > end_hour` ise aralık gece yarısını sarar, örn.
+  22-06). Bu yeni bir gece-anomalisi MODELİ değildir — yalnızca mevcut kayıtları saate göre
+  filtreler.
+
+Kapsam ve bilinçli sınır: sensör yalnızca `settings.RISK_LOW_THRESHOLD`'u aşan pencereleri olay
+olarak kaydeder (bkz. `core/ingest.py`) — "normal" trafiğin tam bir taban çizgisi hiç tutulmaz.
+Bu yüzden burada yalnızca ZATEN depolanmış (dolayısıyla zaten şüpheli) veri üzerinde anlamlı
+sorular sorulabilir. DNS sorgu hacmi gibi sinyaller kapsam dışı: sensör Zeek `conn.log` tabanlı,
+DNS görünürlüğü yok (ayrı bir sensör katmanı gerektirir — bkz. `sensor/zeek_reader.py`'nin jenerik
+log okuyucusu, prensipte mümkün ama yeni özellik çıkarımı/kural/alım hattı ister).
 
 ### Bildirim (e-posta)
 

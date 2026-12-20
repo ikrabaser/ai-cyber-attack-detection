@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from . import correlation
 from . import explain
+from . import hunting
 from . import ml_explain_models as _em
 from . import threat_feeds
 from .incident_report import incident_timeline as _incident_timeline
@@ -258,3 +259,16 @@ def search_incident_history(
 
     qs = qs.distinct().order_by("-last_seen", "-id")[:limit]
     return [incident_payload(i) for i in qs]
+
+
+def first_seen_sources(days=7):
+    """Son `days` gün içinde İLK KEZ görülen kaynak IP'ler — yeni saldırgan altyapısı sinyali
+    (bkz. hunting.first_seen_sources). `days` 1-90 ile sınırlanır."""
+    return hunting.first_seen_sources(days=days)
+
+
+def night_hour_events(start_hour, end_hour, days=7):
+    """Son `days` gün içinde yerel saatle [start_hour, end_hour) aralığına düşen, zaten
+    kaydedilmiş olaylar (bkz. hunting.night_hour_events). Saatler 0-23'e, `days` 1-90'a
+    sabitlenir."""
+    return hunting.night_hour_events(start_hour, end_hour, days=days)
