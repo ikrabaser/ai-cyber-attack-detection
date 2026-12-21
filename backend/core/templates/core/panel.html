@@ -377,6 +377,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">Analizler</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">Model değerlendirmesi</button>
 <button type="button" role="tab" data-soc-tab="assets" aria-selected="false">Varlık Yönetimi</button>
+<button type="button" role="tab" data-soc-tab="attck" aria-selected="false">MITRE ATT&CK Matrisi</button>
 <button type="button" role="tab" data-soc-tab="sources" aria-selected="false">Kaynak ayrıntısı</button>
 <button type="button" role="tab" data-soc-tab="scenario" aria-selected="false">Senaryo Analizi</button>
 <button type="button" role="tab" data-soc-tab="all" aria-selected="false">Tüm kayıtlar</button>
@@ -616,6 +617,23 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           <tbody id="assets-rows"></tbody>
         </table>
         <p class="cv-empty" id="assets-empty" hidden>Kayıtlı cihaz yok.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="attck-card" aria-labelledby="attck-title">
+    <h2>
+      <span><span id="attck-title">MITRE ATT&amp;CK Matrisi</span> <small id="attck-sub"></small></span>
+    </h2>
+    <p class="soc-intro">Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre hesaplanır — kapsamımızı abartmayan dürüst bir oran. Boş taktikler, sensörün henüz o aşamayı tespit edemediğini açıkça gösterir.</p>
+    <div id="attck-msg" class="empty" role="status" hidden></div>
+    <div id="attck-body" hidden>
+      <div class="kpis" id="attck-kpis"></div>
+      <div class="table-wrap">
+        <table id="attck-table" aria-label="MITRE ATT&amp;CK taktik kapsaması">
+          <thead><tr><th>Taktik</th><th>Teknik</th><th>Durum</th><th>Tetiklenme</th><th>Son görülme</th></tr></thead>
+          <tbody id="attck-rows"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -2207,6 +2225,61 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     }
   }
 
+  let attckData = null;
+  let attckLoaded = false;
+  let attckBusy = false;
+
+  function renderAttck() {
+    const d = attckData;
+    $('attck-kpis').replaceChildren(
+      assetsKpi(d.known_technique_count, 'Tanınan teknik'),
+      assetsKpi(d.covered_technique_count, 'Kapsanan teknik'),
+      assetsKpi(Math.round(d.coverage_ratio * 100) + '%', 'Kapsama oranı'),
+    );
+    const rows = [];
+    for (const t of d.tactics) {
+      if (t.techniques.length === 0) {
+        rows.push(el('tr', {},
+          el('td', { text: t.tactic }),
+          el('td', { cls: 'mono', text: '—' }),
+          el('td', {}, chip(['Henüz kapsanmıyor', 'muted'])),
+          el('td', { cls: 'mono', text: '—' }),
+          el('td', { cls: 'mono', text: '—' })));
+      } else {
+        for (const tech of t.techniques) {
+          rows.push(el('tr', {},
+            el('td', { text: t.tactic }),
+            el('td', { text: `${tech.id} ${tech.name}` }),
+            el('td', {}, tech.covered ? chip(['Kapsanıyor', 'ok']) : chip(['Hiç tetiklenmedi', 'warn'])),
+            el('td', { cls: 'mono', text: tech.incident_count }),
+            el('td', { cls: 'mono', text: tech.last_seen ? fmtTime(tech.last_seen) : '—' })));
+        }
+      }
+    }
+    $('attck-rows').replaceChildren(...rows);
+    $('attck-sub').textContent = `${d.covered_technique_count}/${d.known_technique_count} teknik kapsanıyor`;
+  }
+
+  async function loadAttck() {
+    if (attckLoaded || attckBusy) { if (attckLoaded) renderAttck(); return; }
+    attckBusy = true;
+    try {
+      const r = await fetch(cfg.attckMatrixUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (r.status === 403) return;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      attckData = await r.json();
+      renderAttck();
+      $('attck-msg').hidden = true;
+      $('attck-body').hidden = false;
+      attckLoaded = true;
+    } catch (err) {
+      $('attck-msg').textContent = 'ATT&CK matrisi alınamadı: ' + err.message;
+      $('attck-msg').hidden = false;
+    } finally {
+      attckBusy = false;
+    }
+  }
+
   // ---- Incident'ler --------------------------------------------------------
   const INC_DEBOUNCE_MS = 1500;
   let incidentId = 0;
@@ -3641,7 +3714,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
   const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
-  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
+  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],attck:['MITRE ATT&CK Matrisi','Tanınan tekniklerin gerçek trafikte kapsama durumu'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
   const socGroups = new Map();
   const socDemo = [
     {id:-1,source_ip:'203.0.113.7',target_host:'DEMO İstanbul',attack_type:'brute_force',risk_level:'high',a:[-77,39],b:[29,41]},
@@ -3656,6 +3729,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('soc-title').textContent=socTitles[tab][0]; $('soc-subtitle').textContent=socTitles[tab][1];
     if (tab === 'ml' || tab === 'all') loadMl();
     if (tab === 'assets' || tab === 'all') loadAssets();
+    if (tab === 'attck' || tab === 'all') loadAttck();
     if (tab === 'scenario' || tab === 'all') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
   }
@@ -3763,7 +3837,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
-    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
+    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('attck-card'),'attck');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
     const intro=el('div',{cls:'soc-intro',text:'Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.'});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     const foot=el('footer',{cls:'soc-footer'},el('span',{text:'Saldırı Tespit Paneli · Yetkili operasyon oturumu'}),el('span',{attrs:{id:'soc-sync'},text:'Son başarılı veri alımı: bekleniyor'}));wrap.append(foot);

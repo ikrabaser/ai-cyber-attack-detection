@@ -118,6 +118,14 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
   burada saklanmaz, her açılışta CISA KEV/EPSS'ten canlı sorgulanır (`core/threat_feeds.py`) —
   böylece iki ayrı, birbirinden sapabilecek "ne kadar kritik" kaynağı oluşmaz. Düzenleme panelden
   değil, Yönetim (`/admin/`) üzerinden yapılır.
+- **MITRE ATT&CK Matrisi** sekmesi: MITRE'nin 14 enterprise taktiği (`core/attck.py:TACTIC_ORDER`,
+  resmi sırayla) ve sensörün TANIDIĞI tekniklerin (şu an yalnızca 2: `port_scan`→T1046/Discovery,
+  `brute_force`→T1110/Credential Access) tüm zamanlardaki gerçek tetiklenme durumu
+  (`GET /panel/api/attck-matrix/`, bkz. `core/attck.py:coverage_matrix`). Kapsama oranı MITRE'nin
+  TÜM enterprise matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre hesaplanır
+  (ör. 1/2 = %50) — aksi halde ~200 teknikten 2'si gibi yanıltıcı/anlamsız bir oran çıkardı. Boş
+  taktikler sensörün henüz o aşamayı tespit edemediğini dürüstçe gösterir; uydurulmuş bir teknik
+  satırı yoktur.
 - **Olay filtreleri** (Olaylar tablosunun üstünde): kaynak IP öneki, saldırı türü (yazarak da aranır), en az düzey
   ve zaman aralığı; birlikte çalışır. Sorgu `GET /panel/api/events/` ile sunucuda, tüm geçmiş üzerinden yapılır
   (en yeni 100 satır gösterilir, eşleşen toplam yazılır). Filtre açıkken canlı gelen olay aynı kurala göre eşlenir.

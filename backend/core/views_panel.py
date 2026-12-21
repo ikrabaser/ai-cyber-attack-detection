@@ -24,7 +24,7 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import agent_tools, assets, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -156,6 +156,7 @@ def panel(request):
             "explainUrl": "/panel/api/explain/",
             "mlUrl": "/panel/api/ml/",
             "assetsUrl": "/panel/api/assets/",
+            "attckMatrixUrl": "/panel/api/attck-matrix/",
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
             "topologyUrl": "/panel/api/topology/",
@@ -233,6 +234,18 @@ def assets_view(request):
     kritiklik/işletim sistemi/açık bulgu etiketli cihaz listesi (device_rows). Salt okunur —
     cihaz/bulgu düzenlemesi admin'den yapılır (bkz. FindingAdmin, DeviceAdmin)."""
     response = JsonResponse({"summary": assets.asset_inventory_summary(), "devices": assets.device_rows()})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_staff_json
+def attck_matrix_view(request):
+    """MITRE ATT&CK Matrisi sekmesi: core/attck.py:coverage_matrix. Sensörün TANIDIĞI tekniklerin
+    (şu an yalnızca 2) tüm zamanlardaki gerçek tetiklenme durumu — MITRE'nin tüm enterprise
+    matrisine göre değil, yalnızca bu bilinen teknik sayısına göre bir kapsama oranı (bkz. o
+    fonksiyonun docstring'i)."""
+    response = JsonResponse(attck.coverage_matrix())
     response["Cache-Control"] = "no-store"
     return response
 
