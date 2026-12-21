@@ -378,6 +378,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">Model değerlendirmesi</button>
 <button type="button" role="tab" data-soc-tab="assets" aria-selected="false">Varlık Yönetimi</button>
 <button type="button" role="tab" data-soc-tab="attck" aria-selected="false">MITRE ATT&CK Matrisi</button>
+<button type="button" role="tab" data-soc-tab="replay" aria-selected="false">Saldırı Tekrarı</button>
+<button type="button" role="tab" data-soc-tab="loganalyzer" aria-selected="false">Zeek Log Analizi</button>
 <button type="button" role="tab" data-soc-tab="sources" aria-selected="false">Kaynak ayrıntısı</button>
 <button type="button" role="tab" data-soc-tab="scenario" aria-selected="false">Senaryo Analizi</button>
 <button type="button" role="tab" data-soc-tab="all" aria-selected="false">Tüm kayıtlar</button>
@@ -634,6 +636,47 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           <thead><tr><th>Taktik</th><th>Teknik</th><th>Durum</th><th>Tetiklenme</th><th>Son görülme</th></tr></thead>
           <tbody id="attck-rows"></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="replay-card" aria-labelledby="replay-title">
+    <h2>
+      <span><span id="replay-title">Saldırı Tekrarı (Attack Replay)</span></span>
+    </h2>
+    <p class="soc-intro">Kaydedilmiş bir Zeek <code class="mono">conn.log</code> dosyasını, canlı trafikmiş gibi gerçek tespit hattından
+      (kurallar + isteğe bağlı modeller) geçirip backend'e gönderir — panelde canlı izlemek için. Panel güvenlik gereği bir komut
+      ÇALIŞTIRMAZ: aşağıdaki komut, Zeek loglarının bulunduğu lab makinende elle çalıştırılır.</p>
+    <p class="mono">python detect.py sample/conn.log --send --delay 1</p>
+    <p class="soc-intro">Dosyayı canlı akıyormuş gibi sürekli izlemek için (Ctrl+C ile durdurulur):</p>
+    <p class="mono">python detect.py lab/data/conn.log --follow --send</p>
+    <p class="soc-intro"><code class="mono">--send</code> için backend'dekiyle aynı <code class="mono">SENSOR_API_TOKEN</code> gerekir;
+      <code class="mono">--delay</code> saniye cinsinden olaylar arası bekleme süresidir (<code class="mono">--follow</code> ile birlikte
+      kullanılmaz, çünkü canlı modda olaylar zaten gerçek zamanlı gider). Ayrıntılar için <code class="mono">sensor/README.md</code>.</p>
+  </section>
+
+  <section class="card" id="loganalyzer-card" aria-labelledby="loganalyzer-title">
+    <h2>
+      <span><span id="loganalyzer-title">Zeek Log Analizi</span></span>
+    </h2>
+    <p class="soc-intro">Kaydedilmiş bir <code class="mono">conn.log</code> dosyasını (isteğe bağlı <code class="mono">ssh.log</code> ile
+      birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: "bu trafik canlıda ne tetiklerdi?" SALT-OKUNUR bir
+      özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca
+      kurallar).</p>
+    <form id="loganalyzer-form" class="sl-form" autocomplete="off" aria-label="Zeek log yükle">
+      <label>conn.log <input type="file" id="loganalyzer-conn" required></label>
+      <label>ssh.log (isteğe bağlı) <input type="file" id="loganalyzer-ssh"></label>
+      <button type="submit" class="btn">Analiz et</button>
+    </form>
+    <div id="loganalyzer-msg" class="empty" role="status" hidden></div>
+    <div id="loganalyzer-body" hidden>
+      <div class="kpis" id="loganalyzer-kpis"></div>
+      <div class="table-wrap">
+        <table id="loganalyzer-table" aria-label="Zeek log analiz sonuçları">
+          <thead><tr><th>Pencere</th><th>Kaynak IP</th><th>Hedef</th><th>Saldırı türü</th><th>Düzey</th><th>Skor</th><th>Nedenler</th></tr></thead>
+          <tbody id="loganalyzer-rows"></tbody>
+        </table>
+        <p class="cv-empty" id="loganalyzer-empty" hidden>Hiçbir kural tetiklenmedi.</p>
       </div>
     </div>
   </section>
@@ -2280,6 +2323,47 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     }
   }
 
+  async function loganalyzerRunAnalysis(evt) {
+    evt.preventDefault();
+    const connFile = $('loganalyzer-conn').files[0];
+    if (!connFile) { toast('conn.log dosyası seçin.', 'bad'); return; }
+    const sshFile = $('loganalyzer-ssh').files[0];
+    const form = new FormData();
+    form.append('conn_log', connFile);
+    if (sshFile) form.append('ssh_log', sshFile);
+    $('loganalyzer-body').hidden = true;
+    $('loganalyzer-msg').textContent = 'Analiz ediliyor…';
+    $('loganalyzer-msg').hidden = false;
+    try {
+      const r = await fetch(cfg.logAnalyzerUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRFToken': copilotCsrfToken() },
+        body: form,
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      $('loganalyzer-msg').hidden = true;
+      $('loganalyzer-body').hidden = false;
+      $('loganalyzer-kpis').replaceChildren(
+        assetsKpi(d.windows_examined, 'İncelenen pencere'),
+        assetsKpi(d.detections.length, 'Tetiklenen kural'),
+        assetsKpi(d.window_seconds + ' sn', 'Pencere uzunluğu'),
+      );
+      $('loganalyzer-rows').replaceChildren(...d.detections.map((det) => el('tr', {},
+        el('td', { cls: 'mono', text: fmtTime(det.window_start) }),
+        el('td', { cls: 'mono', text: det.source_ip }),
+        el('td', { cls: 'mono', text: det.target_host || '—' }),
+        el('td', { text: det.attack_type }),
+        el('td', {}, chip(LEVEL[det.risk_level], det.risk_level)),
+        el('td', { cls: 'mono', text: det.risk_score.toFixed(2) }),
+        el('td', { text: det.reasons.join('; ') }))));
+      $('loganalyzer-empty').hidden = d.detections.length !== 0;
+    } catch (err) {
+      $('loganalyzer-msg').textContent = 'Analiz edilemedi: ' + err.message;
+      $('loganalyzer-msg').hidden = false;
+    }
+  }
+
   // ---- Incident'ler --------------------------------------------------------
   const INC_DEBOUNCE_MS = 1500;
   let incidentId = 0;
@@ -3372,6 +3456,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function initWhatIf() {
     $('wf-scenario').addEventListener('change', wfApplyScenarioFields);
     $('wf-form').addEventListener('submit', wfRunScenario);
+    $('loganalyzer-form').addEventListener('submit', loganalyzerRunAnalysis);
     $('sl-save-btn').addEventListener('click', slSaveScenario);
     $('sl-compare-btn').addEventListener('click', slAddCurrentToCompare);
     $('sl-cyberguard-btn').addEventListener('click', slCyberGuardAnalyze);
@@ -3714,7 +3799,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
   const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
-  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],attck:['MITRE ATT&CK Matrisi','Tanınan tekniklerin gerçek trafikte kapsama durumu'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
+  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],attck:['MITRE ATT&CK Matrisi','Tanınan tekniklerin gerçek trafikte kapsama durumu'],replay:['Saldırı Tekrarı (Attack Replay)','Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu'],loganalyzer:['Zeek Log Analizi','Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
   const socGroups = new Map();
   const socDemo = [
     {id:-1,source_ip:'203.0.113.7',target_host:'DEMO İstanbul',attack_type:'brute_force',risk_level:'high',a:[-77,39],b:[29,41]},
@@ -3837,7 +3922,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
-    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('attck-card'),'attck');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
+    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
     const intro=el('div',{cls:'soc-intro',text:'Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.'});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     const foot=el('footer',{cls:'soc-footer'},el('span',{text:'Saldırı Tespit Paneli · Yetkili operasyon oturumu'}),el('span',{attrs:{id:'soc-sync'},text:'Son başarılı veri alımı: bekleniyor'}));wrap.append(foot);

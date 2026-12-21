@@ -530,6 +530,16 @@ class PanelTests(TestCase):
         resp = self.client.get("/panel/")
         self.assertIn("connect-src 'self' wss://ids.example.test", resp["Content-Security-Policy"])
 
+    def test_replay_tab_shows_the_cli_command_not_a_trigger_button(self):
+        # Panel bir komut ÇALIŞTIRMAZ (RCE riski); yalnızca lab makinesinde elle
+        # çalıştırılacak sensor komutunu gösterir.
+        self.client.force_login(self.staff)
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('data-soc-tab="replay"', body)
+        self.assertIn("Saldırı Tekrarı", body)
+        self.assertIn("python detect.py sample/conn.log --send --delay 1", body)
+        self.assertIn("python detect.py lab/data/conn.log --follow --send", body)
+
     def test_panel_never_uses_innerhtml(self):
         # Olay alanları saldırgan kontrolünde; yalnızca textContent ile basılmalı.
         from pathlib import Path

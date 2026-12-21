@@ -24,7 +24,7 @@ from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpRespon
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, realtime, scenario_runs, source_detail, stats, topology, whatif
+from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -157,6 +157,7 @@ def panel(request):
             "mlUrl": "/panel/api/ml/",
             "assetsUrl": "/panel/api/assets/",
             "attckMatrixUrl": "/panel/api/attck-matrix/",
+            "logAnalyzerUrl": "/panel/api/log-analyzer/",
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
             "topologyUrl": "/panel/api/topology/",
@@ -246,6 +247,25 @@ def attck_matrix_view(request):
     matrisine göre değil, yalnızca bu bilinen teknik sayısına göre bir kapsama oranı (bkz. o
     fonksiyonun docstring'i)."""
     response = JsonResponse(attck.coverage_matrix())
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_POST
+@_staff_json
+def log_analyzer_view(request):
+    """Zeek Log Analizi sekmesi: yüklenen bir conn.log'u (+ isteğe bağlı ssh.log) sensörün
+    CANLI kullandığı aynı kural mantığıyla analiz eder (bkz. core/log_analysis.py). SALT-OKUNUR:
+    hiçbir Incident/Event yazmaz, yalnızca "bu trafik canlıda ne tetiklerdi" raporu döner."""
+    try:
+        result = log_analysis.analyze(
+            request.FILES.get("conn_log"), request.FILES.get("ssh_log"),
+        )
+    except log_analysis.LogAnalysisError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    audit.record(f"user:{request.user.pk}", "log_analysis", "upload", "ok",
+                 windows_examined=result["windows_examined"], detections=len(result["detections"]))
+    response = JsonResponse(result)
     response["Cache-Control"] = "no-store"
     return response
 

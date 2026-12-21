@@ -126,6 +126,19 @@ Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir,
   (ör. 1/2 = %50) — aksi halde ~200 teknikten 2'si gibi yanıltıcı/anlamsız bir oran çıkardı. Boş
   taktikler sensörün henüz o aşamayı tespit edemediğini dürüstçe gösterir; uydurulmuş bir teknik
   satırı yoktur.
+- **Saldırı Tekrarı (Attack Replay)** sekmesi: tamamen statik bir bilgi kartı — kaydedilmiş bir
+  Zeek `conn.log` dosyasını gerçek tespit hattından geçirip backend'e göndermenin komutunu gösterir
+  (`sensor/detect.py --send --delay`/`--follow`). Panel GÜVENLİK GEREĞİ bu komutu ÇALIŞTIRMAZ —
+  bu, Django panelinin lab makinesinde uzaktan kod çalıştırma yetkisi kazanması demek olurdu. Komut
+  Zeek loglarının bulunduğu lab makinesinde elle çalıştırılır; ayrıntılar `sensor/README.md`'de.
+- **Zeek Log Analizi** sekmesi: yüklenen bir `conn.log` (+ isteğe bağlı `ssh.log`) dosyasını,
+  sensörün CANLI kullandığı AYNI kural mantığıyla (`sensor/zeek_reader.py` + `features.py` +
+  `rules.py`, bkz. `core/log_analysis.py`) analiz eder — "bu trafik canlıda ne tetiklerdi?".
+  SALT-OKUNUR: hiçbir Incident/Event yazmaz, yalnızca bir rapor gösterir (`POST
+  /panel/api/log-analyzer/`). Sensör kodu `docker-compose.yml`'de backend container'ına
+  salt-okunur bağlanır (`sensor/:/app/sensor_lib:ro`) — TEK kaynak kalır, kopyalanmaz. ML
+  modelleri (XGBoost/LSTM/Autoencoder) bu ilk sürümde kapsam dışı, yalnızca kurallar çalışır.
+  Yükleme boyutu 5 MB ile sınırlıdır.
 - **Olay filtreleri** (Olaylar tablosunun üstünde): kaynak IP öneki, saldırı türü (yazarak da aranır), en az düzey
   ve zaman aralığı; birlikte çalışır. Sorgu `GET /panel/api/events/` ile sunucuda, tüm geçmiş üzerinden yapılır
   (en yeni 100 satır gösterilir, eşleşen toplam yazılır). Filtre açıkken canlı gelen olay aynı kurala göre eşlenir.

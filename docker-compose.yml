@@ -25,6 +25,10 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      # Zeek Log Analizi (panel): sensör kodunun TEK kaynağı kalsın diye salt-okunur bağlanır
+      # (bkz. backend/core/log_analysis.py). Backend'in sensor/'u YAZMASI ya da çalıştırması
+      # gerekmez, yalnızca zeek_reader/features/rules modüllerini import eder.
+      - ./sensor:/app/sensor_lib:ro
     depends_on:
       db:
         condition: service_healthy
