@@ -155,8 +155,8 @@ içinden, sohbet kutusunun üstündeki üç düğmeyle değiştirilir):
   veriye hiç dokunmaz.
 - **Analist**: açık incident'ler, olaylar, kaynak IP geçmişi, CVE/KEV/EPSS, özet rapor, trafik
   anomalisi, geçmiş incident araması ve tehdit avcılığı sorguları (ilk kez görülen kaynaklar,
-  gece saatleri — bkz. "Tehdit Avcılığı" bölümü) gibi salt okunur panel sorguları yapar. Eylem
-  öneremez.
+  gece saatleri, benzer davranışlı kaynaklar — bkz. "Tehdit Avcılığı" bölümü) gibi salt okunur
+  panel sorguları yapar. Eylem öneremez.
 - **Müdahale**: Analist'in araçlarının yanında `propose_action` da kullanabilir (güvenlik önerisi
   oluşturabilir). Yalnızca `core.use_cyberguard_response` Django iznine sahip kullanıcılar için —
   izin yoksa istek backend'de 403 döner (süperüser hesaplar otomatik yetkilidir; diğerleri için
@@ -412,9 +412,9 @@ içinde (aynı IP) aradığı mantığın FARKLI IP'ler arasına genişletilmiş
 da sunulur (`get_related_incidents`). Kullanıcı/oturum bazlı korelasyon kapsam dışı (sensör Zeek tabanlı ağ akışı
 görünürlüğüne dayanır, kimlik/oturum verisi toplanmaz).
 
-### Tehdit Avcılığı (Threat Hunting, Adım 1)
+### Tehdit Avcılığı (Threat Hunting, Adım 1-2)
 
-CyberGuard'ın Analist modunda iki yeni salt okunur sorgu aracı (`core/hunting.py`): doğal dilden
+CyberGuard'ın Analist modunda üç yeni salt okunur sorgu aracı (`core/hunting.py`): doğal dilden
 yetkilendirilmiş, parametreli fonksiyonlara çeviri — ham SQL asla çalıştırılmaz.
 
 - **`first_seen_sources(days=7)`**: son `days` gün içinde İLK KEZ görülen kaynak IP'leri döner
@@ -426,6 +426,12 @@ yetkilendirilmiş, parametreli fonksiyonlara çeviri — ham SQL asla çalışt�
   kaydedilmiş olayları listeler (`start_hour > end_hour` ise aralık gece yarısını sarar, örn.
   22-06). Bu yeni bir gece-anomalisi MODELİ değildir — yalnızca mevcut kayıtları saate göre
   filtreler.
+- **`similar_sources(source_ip, days=30, limit=10)`**: verilen kaynak IP'yle benzer saldırı
+  DAVRANIŞI gösteren diğer kaynak IP'leri döner. "Benzerlik" ham bir ML mesafesi değil, üç
+  gözlemlenebilir sinyalin toplamı (her bileşeni ayrı okunabilir): aynı BASKIN saldırı türü
+  (+1.0), hedeflenen host kümesinin Jaccard örtüşmesi (+0-1), aynı BASKIN risk düzeyi (+0.25).
+  En az bir ORTAK hedef VEYA aynı baskın saldırı türü paylaşmayan IP'ler hiç listelenmez (aksi
+  halde hiçbir ortaklığı olmayan iki IP bile risk-düzeyi eşleşmesiyle "benzer" görünürdü).
 
 Kapsam ve bilinçli sınır: sensör yalnızca `settings.RISK_LOW_THRESHOLD`'u aşan pencereleri olay
 olarak kaydeder (bkz. `core/ingest.py`) — "normal" trafiğin tam bir taban çizgisi hiç tutulmaz.

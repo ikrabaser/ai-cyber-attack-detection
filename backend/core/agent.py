@@ -201,6 +201,26 @@ CLAUDE_TOOLS = [
         },
     },
     {
+        "name": "similar_sources",
+        "description": (
+            "Verilen kaynak IP'yle BENZER saldırı davranışı gösteren diğer kaynak IP'leri "
+            "listeler. Benzerlik üç gözlemlenebilir sinyalin toplamıdır: aynı baskın saldırı "
+            "türü (+1.0), hedeflenen host kümesinin örtüşme oranı (+0-1), aynı baskın risk "
+            "düzeyi (+0.25) — ham bir ML mesafesi değil, her bileşeni ayrı okunabilen bir skor. "
+            "En az bir ortak hedef VEYA aynı saldırı türü paylaşmayan IP'ler hiç listelenmez. "
+            "Verilen IP pencerede hiç görülmediyse boş liste döner."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "source_ip": {"type": "string"},
+                "days": {"type": "integer", "description": "1-90, varsayılan 30."},
+                "limit": {"type": "integer", "description": "1-50, varsayılan 10."},
+            },
+            "required": ["source_ip"],
+        },
+    },
+    {
         "name": "propose_action",
         "description": (
             "İncelenen olay için bir müdahale önerir. block_ip hedefi olayın kaynak IP'siyle aynı "
@@ -286,6 +306,10 @@ def _run_tool(name, tool_input, event):
         if name == "night_hour_events":
             return agent_tools.night_hour_events(
                 tool_input["start_hour"], tool_input["end_hour"], tool_input.get("days", 7)
+            )
+        if name == "similar_sources":
+            return agent_tools.similar_sources(
+                tool_input["source_ip"], tool_input.get("days", 30), tool_input.get("limit", 10)
             )
         if name == "propose_action":
             params = {}

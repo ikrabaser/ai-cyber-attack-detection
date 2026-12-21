@@ -39,6 +39,23 @@ def _event(ip, hour, days_ago=0, target="web-01", attack="port_scan"):
     return event
 
 
+def _incident_with_targets(
+    ip, targets, attack_type="port_scan", risk_level=Event.Level.HIGH,
+    when=None, status=Incident.Status.RESOLVED,
+):
+    when = when or timezone.now()
+    incident = Incident.objects.create(
+        source_ip=ip, status=status, risk_level=risk_level, max_risk=0.9,
+        attack_type=attack_type, first_seen=when, last_seen=when,
+    )
+    for target in targets:
+        Event.objects.create(
+            source_ip=ip, target_host=target, attack_type=attack_type,
+            risk_score=0.8, risk_level=risk_level, incident=incident,
+        )
+    return incident
+
+
 class FirstSeenSourcesTests(TestCase):
     def test_new_ip_within_window_is_included(self):
         _incident("203.0.113.1", timezone.now() - timedelta(days=2))
@@ -131,4 +148,115 @@ class NightHourEventsTests(TestCase):
         self.assertEqual(
             set(row),
             {"event_id", "source_ip", "target_host", "attack_type", "risk_level", "created_at", "local_hour"},
+        )
+
+
+class SimilarSourcesTests(TestCase):
+    def test_same_attack_and_full_target_overlap_scores_highest(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.2", ["web-01"], attack_type="port_scan")
+
+        rows = hunting.similar_sources("203.0.113.1", days=30)
+
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["source_ip"], "203.0.113.2")
+        self.assertEqual(row["shared_attack_type"], "port_scan")
+        self.assertEqual(row["shared_targets"], ["web-01"])
+        self.assertEqual(row["target_overlap_ratio"], 1.0)
+        self.assertTrue(row["same_risk_level"])
+        self.assertEqual(row["score"], 2.25)  # 1.0 + 1.0 + 0.25
+
+    def test_no_shared_target_and_different_attack_type_is_excluded(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.9", ["db-01"], attack_type="brute_force")
+
+        self.assertEqual(hunting.similar_sources("203.0.113.1", days=30), [])
+
+    def test_same_attack_type_alone_without_shared_target_is_included(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.3", ["db-02"], attack_type="port_scan")
+
+        rows = hunting.similar_sources("203.0.113.1", days=30)
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source_ip"], "203.0.113.3")
+        self.assertEqual(rows[0]["shared_attack_type"], "port_scan")
+        self.assertEqual(rows[0]["shared_targets"], [])
+        self.assertEqual(rows[0]["target_overlap_ratio"], 0.0)
+
+    def test_shared_target_alone_without_same_attack_type_is_included(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.4", ["web-01"], attack_type="brute_force")
+
+        rows = hunting.similar_sources("203.0.113.1", days=30)
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source_ip"], "203.0.113.4")
+        self.assertIsNone(rows[0]["shared_attack_type"])
+        self.assertEqual(rows[0]["shared_targets"], ["web-01"])
+        self.assertEqual(rows[0]["target_overlap_ratio"], 1.0)
+
+    def test_unknown_source_ip_returns_empty_list(self):
+        _incident_with_targets("203.0.113.1", ["web-01"])
+        self.assertEqual(hunting.similar_sources("203.0.113.254", days=30), [])
+
+    def test_lone_source_has_no_similar_candidates(self):
+        _incident_with_targets("203.0.113.1", ["web-01"])
+        self.assertEqual(hunting.similar_sources("203.0.113.1", days=30), [])
+
+    def test_sorted_by_score_descending(self):
+        _incident_with_targets("203.0.113.1", ["web-01", "web-02"], attack_type="port_scan")
+        # Tam örtüşme + aynı tür + aynı risk -> en yüksek skor.
+        _incident_with_targets("203.0.113.2", ["web-01", "web-02"], attack_type="port_scan")
+        # Yalnızca kısmi hedef örtüşmesi, farklı tür -> orta skor.
+        _incident_with_targets("203.0.113.3", ["web-01"], attack_type="brute_force")
+
+        rows = hunting.similar_sources("203.0.113.1", days=30)
+
+        self.assertEqual([r["source_ip"] for r in rows], ["203.0.113.2", "203.0.113.3"])
+        self.assertGreater(rows[0]["score"], rows[1]["score"])
+
+    def test_days_window_excludes_old_incidents(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets(
+            "203.0.113.2", ["web-01"], attack_type="port_scan",
+            when=timezone.now() - timedelta(days=60),
+        )
+
+        self.assertEqual(hunting.similar_sources("203.0.113.1", days=30), [])
+
+    def test_limit_caps_results(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        for i in range(2, 5):
+            _incident_with_targets(f"203.0.113.{i}", ["web-01"], attack_type="port_scan")
+
+        rows = hunting.similar_sources("203.0.113.1", days=30, limit=2)
+        self.assertEqual(len(rows), 2)
+
+    def test_days_is_clamped_to_at_least_one(self):
+        when = timezone.now() - timedelta(days=2)
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan", when=when)
+        _incident_with_targets("203.0.113.2", ["web-01"], attack_type="port_scan", when=when)
+        # days=0 -> en az 1 güne sabitlenir; 2 gün önceki incident'ler pencereye girmez, bu
+        # yüzden kaynak IP'nin kendisi bile "pencerede görülmedi" sayılır.
+        self.assertEqual(hunting.similar_sources("203.0.113.1", days=0), [])
+
+    def test_days_and_limit_are_clamped_to_the_module_maximum(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.2", ["web-01"], attack_type="port_scan")
+        self.assertEqual(len(hunting.similar_sources("203.0.113.1", days=100000, limit=0)), 1)
+
+    def test_result_shape(self):
+        _incident_with_targets("203.0.113.1", ["web-01"], attack_type="port_scan")
+        _incident_with_targets("203.0.113.2", ["web-01"], attack_type="port_scan")
+
+        row = hunting.similar_sources("203.0.113.1", days=30)[0]
+
+        self.assertEqual(
+            set(row),
+            {
+                "source_ip", "shared_attack_type", "shared_targets",
+                "target_overlap_ratio", "same_risk_level", "score",
+            },
         )

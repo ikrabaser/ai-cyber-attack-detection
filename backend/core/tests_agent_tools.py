@@ -366,3 +366,17 @@ class NightHourEventsTests(TestCase):
 
     def test_no_events_returns_empty_list(self):
         self.assertEqual(agent_tools.night_hour_events(0, 0, days=7), [])
+
+
+class SimilarSourcesTests(TestCase):
+    """Asıl mantık hunting.similar_sources'ta (bkz. tests_hunting.py); burada yalnızca
+    agent_tools.similar_sources'ın ona doğru şekilde delege ettiği doğrulanır."""
+
+    def test_delegates_to_hunting(self):
+        send(ip="203.0.113.82", attack="port_scan")
+        send(ip="203.0.113.83", attack="port_scan")
+        result = agent_tools.similar_sources("203.0.113.82", days=30)
+        self.assertEqual([r["source_ip"] for r in result], ["203.0.113.83"])
+
+    def test_unknown_ip_returns_empty_list(self):
+        self.assertEqual(agent_tools.similar_sources("203.0.113.254", days=30), [])

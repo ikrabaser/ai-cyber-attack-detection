@@ -423,6 +423,10 @@ def _run_readonly_tool(name, tool_input):
             return agent_tools.night_hour_events(
                 tool_input["start_hour"], tool_input["end_hour"], tool_input.get("days", 7)
             )
+        if name == "similar_sources":
+            return agent_tools.similar_sources(
+                tool_input["source_ip"], tool_input.get("days", 30), tool_input.get("limit", 10)
+            )
         if name == "get_security_report":
             return agent_tools.get_security_report(
                 tool_input.get("hours", 24)

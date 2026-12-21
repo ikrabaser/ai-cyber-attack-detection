@@ -272,3 +272,10 @@ def night_hour_events(start_hour, end_hour, days=7):
     kaydedilmiş olaylar (bkz. hunting.night_hour_events). Saatler 0-23'e, `days` 1-90'a
     sabitlenir."""
     return hunting.night_hour_events(start_hour, end_hour, days=days)
+
+
+def similar_sources(source_ip, days=30, limit=10):
+    """Verilen kaynak IP'yle benzer saldırı davranışı (saldırı türü + hedef örtüşmesi + risk
+    düzeyi) gösteren diğer kaynak IP'ler (bkz. hunting.similar_sources). `days` 1-90, `limit`
+    1-50 ile sınırlanır."""
+    return hunting.similar_sources(source_ip, days=days, limit=limit)
