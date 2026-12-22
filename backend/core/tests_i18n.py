@@ -55,8 +55,18 @@ core/rules.py'nin olay özetleriyle aynı aile) BİLEREK çevrilmedi — ikisi d
 zaten ham metin olarak gösteriliyor/kapsam dışı. **Backend tarafı da genişledi:**
 `core/log_analysis.py`'deki `LogAnalysisError` mesajları (dosya eksik/çok büyük/okunamadı/boş)
 artık `gettext()` ile çevriliyor — aynı `event_filters.py`/`incident_detail.py` deseni (Adım 3/4).
+Adım 11: Kaynak incelemesi (sources — bir IP'ye tıklayınca açılan ayrıntı kartı) sekmesi: başlık/
+kapat düğmesi, dört KPI (Olay/İlk görülme/Son görülme/En yüksek risk), zaman-risk grafiği (başlık,
+aria-label, eşik çizgisi etiketleri, tooltip), olaylar ve ilgili eylemler tabloları, boş durum ve
+hata mesajları. **Önceden var olan bir çeviri hatası düzeltildi:** "En yüksek risk" msgid'i (Adım 4'te
+Incident ayrıntısı için eklenmişti) yanlışlıkla "High-risk events" olarak çevrilmişti — oysa her iki
+kullanım yerinde de (incd-risk, src-risk) bu etiket bir SAYI (en yüksek risk SKORU) gösteriyor, olay
+SAYISI değil; "Highest risk" olarak düzeltildi. `$('source-title')` için `gettext('Kaynak') + '
+' + sourceIp` deseni kullanıldı (yeni bir "Kaynak %(ip)s" msgid'i açmak yerine var olan "Kaynak"
+msgid'i + ham IP birleştirilerek) — ayraçsız birleştirmenin İngilizce ve Türkçede de doğal okunduğu
+durumlarda bu daha az katalog girdisi gerektiriyor.
 
-Henüz kapsam dışı: diğer sekmelerin (Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik
+Henüz kapsam dışı: diğer sekmelerin (Senaryo Analizi, Tüm kayıtlar) dinamik
 içeriği, CyberGuard (copilot sohbet), ve olay özetleri/triage kanıt metinleri gibi backend'in
 serbestçe ürettiği metin (core/rules.py, core/triage.py, sensor/rules.py'nin ürettiği
 `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak değerlendirilecek.
@@ -186,6 +196,18 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("No rule was triggered.", body)
         self.assertIn("READ-ONLY feature", body)
 
+    def test_source_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="source-title" tabindex="-1">Source<', body)
+        self.assertIn('id="source-close">Close<', body)
+        self.assertIn(">First seen<", body)
+        self.assertIn(">Highest risk<", body)
+        self.assertIn("Risk over time (dashed lines are thresholds)", body)
+        self.assertIn("No events for this source", body)
+        self.assertIn("Actions related to this source", body)
+        self.assertIn("No actions for this source.", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -273,6 +295,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Critical-risk devices", body)  # assets tab KPI label
         self.assertIn("Never triggered", body)  # attck tab chip label
         self.assertIn("Windows examined", body)  # loganalyzer tab KPI label
+        self.assertIn("protected IP, cannot be blocked", body)  # sources tab flag
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

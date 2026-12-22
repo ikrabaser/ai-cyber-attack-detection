@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-10):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-11):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -187,10 +187,17 @@ olarak servis edilse de kaynakta ayrılar:
   olarak gösteriliyor. Bu sekmede backend çevirisi de genişledi: `core/log_analysis.py`'deki
   `LogAnalysisError` mesajları (dosya eksik/çok büyük/okunamadı/boş) artık `gettext()` ile
   çevriliyor — aynı `event_filters.py`/`incident_detail.py` deseni.
-  **Henüz kapsam dışı:** diğer sekmelerin (Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
+  Kaynak incelemesi (sources) sekmesi (Adım 11) — bir IP'ye tıklayınca açılan ayrıntı kartı:
+  başlık/kapat düğmesi, dört KPI (Olay/İlk görülme/Son görülme/En yüksek risk), zaman-risk grafiği
+  (başlık, aria-label, eşik çizgisi etiketleri, tooltip), olaylar/ilgili eylemler tabloları, boş
+  durum ve hata mesajları. **Önceden var olan bir çeviri hatası burada düzeltildi:** "En yüksek risk"
+  msgid'i (Adım 4'te Incident ayrıntısı için eklenmişti) yanlışlıkla "High-risk events" olarak
+  çevrilmişti — oysa her iki kullanım yerinde de (`incd-risk`, `src-risk`) bu etiket bir SAYI (en
+  yüksek risk SKORU) gösteriyor, olay SAYISI değil; "Highest risk" olarak düzeltildi.
+  **Henüz kapsam dışı:** diğer sekmelerin (Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
-  `sensor/rules.py`'nin ürettiği `reasons`/`attack_type` — bu çok daha
+  `sensor/rules.py`'nin ürettiği `reasons`/`attack_type`) — bu çok daha
   büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin
   eklenince: şablonda `{% trans %}` kullanılıyorsa `makemessages -l en -d django`; JS içinde `gettext()`
   kullanılıyorsa `makemessages -l en -d djangojs -e html` (çıktıyı kontrol et, eksikse elle ekle);

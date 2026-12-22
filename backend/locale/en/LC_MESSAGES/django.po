@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:18+0300\n"
+"POT-Creation-Date: 2026-12-22 12:38+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -131,7 +131,7 @@ msgid "Canlı görünüm"
 msgstr "Live view"
 
 #: core/templates/core/panel.html:381 core/templates/core/panel.html:484
-#: core/templates/core/panel.html:941
+#: core/templates/core/panel.html:709 core/templates/core/panel.html:941
 msgid "Olaylar"
 msgstr "Events"
 
@@ -286,33 +286,36 @@ msgstr "Incident list"
 msgid "Tümü"
 msgstr "All"
 
-#: core/templates/core/panel.html:449
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:693
 msgid "Kaynak"
 msgstr "Source"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:476
 #: core/templates/core/panel.html:487 core/templates/core/panel.html:683
-#: core/templates/core/panel.html:946 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:712 core/templates/core/panel.html:946
+#: core/templates/core/panel.html:970
 msgid "Saldırı türü"
 msgstr "Attack type"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:476
 #: core/templates/core/panel.html:487 core/templates/core/panel.html:683
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:712 core/templates/core/panel.html:970
 msgid "Düzey"
 msgstr "Level"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:464
-#: core/templates/core/panel.html:933
+#: core/templates/core/panel.html:698 core/templates/core/panel.html:933
 msgid "Olay"
 msgstr "Event"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:643
+#: core/templates/core/panel.html:700
 msgid "Son görülme"
 msgstr "Last seen"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:463
 #: core/templates/core/panel.html:494 core/templates/core/panel.html:643
+#: core/templates/core/panel.html:712 core/templates/core/panel.html:719
 #: core/templates/core/panel.html:933 core/templates/core/panel.html:970
 msgid "Durum"
 msgstr "Status"
@@ -321,7 +324,7 @@ msgstr "Status"
 msgid "Henüz incident yok."
 msgstr "No incidents yet."
 
-#: core/templates/core/panel.html:459
+#: core/templates/core/panel.html:459 core/templates/core/panel.html:694
 msgid "Kapat"
 msgstr "Close"
 
@@ -329,9 +332,9 @@ msgstr "Close"
 msgid "İlk / son görülme"
 msgstr "First / last seen"
 
-#: core/templates/core/panel.html:466
+#: core/templates/core/panel.html:466 core/templates/core/panel.html:701
 msgid "En yüksek risk"
-msgstr "High-risk events"
+msgstr "Highest risk"
 
 #: core/templates/core/panel.html:469
 msgid "Incident kararı"
@@ -378,16 +381,18 @@ msgstr "Agent reviews"
 msgid "Henüz inceleme yok."
 msgstr "No reviews yet."
 
-#: core/templates/core/panel.html:487 core/templates/core/panel.html:957
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:712
+#: core/templates/core/panel.html:957 core/templates/core/panel.html:970
 msgid "Zaman"
 msgstr "Time"
 
-#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:712
+#: core/templates/core/panel.html:970
 msgid "Risk"
 msgstr "Risk"
 
-#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:712
+#: core/templates/core/panel.html:970
 msgid "Özet"
 msgstr "Summary"
 
@@ -395,20 +400,22 @@ msgstr "Summary"
 msgid "Eylemler"
 msgstr "Actions"
 
-#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:719
+#: core/templates/core/panel.html:933
 msgid "Tür"
 msgstr "Type"
 
 #: core/templates/core/panel.html:494 core/templates/core/panel.html:683
-#: core/templates/core/panel.html:933 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:719 core/templates/core/panel.html:933
+#: core/templates/core/panel.html:970
 msgid "Hedef"
 msgstr "Target"
 
-#: core/templates/core/panel.html:494
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:719
 msgid "Oluşturuldu"
 msgstr "Created"
 
-#: core/templates/core/panel.html:494
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:719
 msgid "Etki bitişi"
 msgstr "Effect ends"
 
@@ -699,11 +706,11 @@ msgid ""
 "gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca\n"
 "      kurallar)."
 msgstr ""
-"Analyzes a saved <code class=\"mono\">conn.log</code> file (optionally together with "
-"<code class=\"mono\">ssh.log</code>) with the SAME rule logic the sensor uses LIVE: "
-"\"what would this traffic trigger live?\" This is a READ-ONLY feature — it writes no "
-"Incident/Event, it only shows a report. ML models are out of scope in this first "
-"version (rules only)."
+"Analyzes a saved <code class=\"mono\">conn.log</code> file (optionally "
+"together with <code class=\"mono\">ssh.log</code>) with the SAME rule logic "
+"the sensor uses LIVE: \"what would this traffic trigger live?\" This is a "
+"READ-ONLY feature — it writes no Incident/Event, it only shows a report. ML "
+"models are out of scope in this first version (rules only)."
 
 #: core/templates/core/panel.html:673
 msgid "Zeek log yükle"
@@ -736,6 +743,30 @@ msgstr "Reasons"
 #: core/templates/core/panel.html:686
 msgid "Hiçbir kural tetiklenmedi."
 msgstr "No rule was triggered."
+
+#: core/templates/core/panel.html:699
+msgid "İlk görülme"
+msgstr "First seen"
+
+#: core/templates/core/panel.html:705
+msgid "Zamana göre risk (kesikli çizgiler eşikler)"
+msgstr "Risk over time (dashed lines are thresholds)"
+
+#: core/templates/core/panel.html:706
+msgid "Kaynağın zamana göre risk skoru"
+msgstr "Source's risk score over time"
+
+#: core/templates/core/panel.html:706
+msgid "Bu kaynak için olay yok"
+msgstr "No events for this source"
+
+#: core/templates/core/panel.html:716
+msgid "Bu kaynakla ilgili eylemler"
+msgstr "Actions related to this source"
+
+#: core/templates/core/panel.html:723
+msgid "Bu kaynak için eylem yok."
+msgstr "No actions for this source."
 
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"

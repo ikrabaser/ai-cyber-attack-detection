@@ -796,3 +796,40 @@ msgstr "Window length"
 
 msgid "Analiz edilemedi: %(msg)s"
 msgstr "Could not analyze: %(msg)s"
+
+# Kaynak incelemesi (sources) tab (step 11)
+msgid "geçersiz IP"
+msgstr "invalid IP"
+
+msgid "Kaynak ayrıntısı alınamadı: %(msg)s"
+msgstr "Could not load source detail: %(msg)s"
+
+msgid "Kaynak"
+msgstr "Source"
+
+msgid "Risk"
+msgstr "Risk"
+
+msgid "olay eşiği %(v)s"
+msgstr "event threshold %(v)s"
+
+msgid "orta %(v)s"
+msgstr "medium %(v)s"
+
+msgid "yüksek %(v)s"
+msgstr "high %(v)s"
+
+msgid "risk %(r)s · %(t)s"
+msgstr "risk %(r)s · %(t)s"
+
+msgid "· korumalı IP, engellenmez"
+msgstr "· protected IP, cannot be blocked"
+
+msgid "Zamana göre risk, en yeni %(n)s olay (toplam %(total)s); kesikli çizgiler eşikler"
+msgstr "Risk over time, most recent %(n)s events (of %(total)s total); dashed lines are thresholds"
+
+msgid "Zamana göre risk (kesikli çizgiler eşikler)"
+msgstr "Risk over time (dashed lines are thresholds)"
+
+msgid "%(ip)s kaynağının zamana göre risk skoru, %(n)s olay"
+msgstr "%(ip)s's risk score over time, %(n)s events"
