@@ -38,8 +38,16 @@ her tekrarı `pgettext`'e çevirmek katalog bakımını zorlaştırır.
 Adım 8: Varlık Yönetimi (assets) sekmesi — küçük ve sade bir sekme: KPI'lar (Varlık/Kritik
 riskli cihaz/Açık bulgu/Aktif istismar), envanter tablosu başlıkları, ASSET_CRIT (Düşük/Orta/
 Yüksek/Kritik msgid'leri ML ve LEVEL ile paylaşılıyor), "envanter alınamadı" hata mesajı.
+Adım 9: MITRE ATT&CK Matrisi (attck) sekmesi — küçük bir sekme: intro paragrafı
+({% blocktrans %}), tablo başlıkları (Taktik/Teknik/Durum — "Durum" Olaylar/Incident'ler ile
+paylaşılıyor/Tetiklenme/Son görülme — "Son görülme" Incident'ler ile paylaşılıyor), üç KPI
+(Tanınan teknik/Kapsanan teknik/Kapsama oranı), satır chip'leri (Henüz kapsanmıyor/Kapsanıyor/
+Hiç tetiklenmedi), özet metni ve hata mesajı. core/attck.py'deki taktik adları (Discovery,
+Credential Access, ...) ve teknik adları (Network Service Discovery, Brute Force, ...) MITRE'nin
+resmi İngilizce terminolojisi — ML_TYPE'daki DDoS/Bot/Heartbleed gibi (Adım 7) dil-bağımsız
+sabit terimler olarak bilerek çevrilmedi, her iki dilde de aynı kalıyor.
 
-Henüz kapsam dışı: diğer sekmelerin (MITRE ATT&CK, Zeek Log Analizi,
+Henüz kapsam dışı: diğer sekmelerin (Zeek Log Analizi,
 Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
 ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
 core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
@@ -149,6 +157,16 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Active exploit (KEV)", body)
         self.assertIn("No devices recorded.", body)
 
+    def test_attck_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="attck-title">MITRE ATT&CK Matrix', body)
+        self.assertIn("MITRE ATT&CK tactic coverage", body)
+        self.assertIn(">Tactic<", body)
+        self.assertIn(">Technique<", body)
+        self.assertIn(">Triggers<", body)
+        self.assertIn("the sensor RECOGNIZES", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -217,6 +235,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("False alarms", body)  # ml tab label-noise table header (pgettext)
         self.assertIn("False positive", body)  # events/incidents status label (plain gettext, same TR source text)
         self.assertIn("Critical-risk devices", body)  # assets tab KPI label
+        self.assertIn("Never triggered", body)  # attck tab chip label
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-8):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-9):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -163,7 +163,14 @@ olarak servis edilse de kaynakta ayrılar:
   tekrarı `pgettext`'e çevirmek katalog bakımını gereksiz zorlaştırır. Varlık Yönetimi (assets)
   sekmesi (Adım 8) — küçük, sade bir sekme: KPI'lar, envanter tablosu başlıkları, `ASSET_CRIT`
   (Düşük/Orta/Yüksek/Kritik msgid'leri ML sekmesi ve LEVEL ile paylaşılıyor, yeni çakışma yok),
-  "envanter alınamadı" hata mesajı.
+  "envanter alınamadı" hata mesajı. MITRE ATT&CK Matrisi (attck) sekmesi (Adım 9) — küçük bir
+  sekme: intro paragrafı (`{% blocktrans %}`), tablo başlıkları (Taktik/Teknik/Durum — "Durum"
+  paylaşılıyor/Tetiklenme/Son görülme — "Son görülme" paylaşılıyor), üç KPI (Tanınan teknik/
+  Kapsanan teknik/Kapsama oranı), satır chip'leri (Henüz kapsanmıyor/Kapsanıyor/Hiç tetiklenmedi),
+  özet metni ve hata mesajı. `core/attck.py`'deki taktik adları (Discovery, Credential Access, ...)
+  ve teknik adları (Network Service Discovery, Brute Force, ...) MITRE'nin resmi İngilizce
+  terminolojisi — ML_TYPE'daki (Adım 7) DDoS/Bot/Heartbleed gibi dil-bağımsız sabit terimler olarak
+  bilerek çevrilmedi.
   **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
   doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
   zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
@@ -173,7 +180,7 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (MITRE ATT&CK, Zeek Log Analizi,
+  **Henüz kapsam dışı:** diğer sekmelerin (Zeek Log Analizi,
   Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha

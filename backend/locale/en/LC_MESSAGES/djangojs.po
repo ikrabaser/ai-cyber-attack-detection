@@ -749,3 +749,28 @@ msgstr "%(n)s devices · %(m)s open findings"
 
 msgid "Varlık envanteri alınamadı: %(msg)s"
 msgstr "Could not load asset inventory: %(msg)s"
+
+# MITRE ATT&CK Matrisi (attck) tab (step 9)
+msgid "Tanınan teknik"
+msgstr "Recognized techniques"
+
+msgid "Kapsanan teknik"
+msgstr "Covered techniques"
+
+msgid "Kapsama oranı"
+msgstr "Coverage ratio"
+
+msgid "Henüz kapsanmıyor"
+msgstr "Not yet covered"
+
+msgid "Kapsanıyor"
+msgstr "Covered"
+
+msgid "Hiç tetiklenmedi"
+msgstr "Never triggered"
+
+msgid "%(covered)s/%(known)s teknik kapsanıyor"
+msgstr "%(covered)s/%(known)s techniques covered"
+
+msgid "ATT&CK matrisi alınamadı: %(msg)s"
+msgstr "Could not load ATT&CK matrix: %(msg)s"

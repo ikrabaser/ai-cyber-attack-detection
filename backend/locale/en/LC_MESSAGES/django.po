@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:55+0300\n"
+"POT-Creation-Date: 2026-12-22 12:13+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -119,7 +119,7 @@ msgstr "Model evaluation"
 msgid "Varlık Yönetimi"
 msgstr "Asset Management"
 
-#: core/templates/core/panel.html:387
+#: core/templates/core/panel.html:387 core/templates/core/panel.html:635
 msgid "MITRE ATT&CK Matrisi"
 msgstr "MITRE ATT&CK Matrix"
 
@@ -270,13 +270,13 @@ msgstr "Level"
 msgid "Olay"
 msgstr "Event"
 
-#: core/templates/core/panel.html:449
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:643
 msgid "Son görülme"
 msgstr "Last seen"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:463
-#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:643
+#: core/templates/core/panel.html:933 core/templates/core/panel.html:970
 msgid "Durum"
 msgstr "Status"
 
@@ -588,28 +588,69 @@ msgid ""
 "Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/"
 "Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten "
 "canlı sorgulanır, burada saklanmaz."
-msgstr "A manually recorded device inventory and known CVEs (see Admin → Device/Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS on every page load, and is not stored here."
+msgstr ""
+"A manually recorded device inventory and known CVEs (see Admin → Device/"
+"Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS on "
+"every page load, and is not stored here."
+
 #: core/templates/core/panel.html:624
 msgid "Varlık envanteri"
 msgstr "Asset inventory"
+
 #: core/templates/core/panel.html:625
 msgid "Cihaz"
 msgstr "Device"
+
 #: core/templates/core/panel.html:625
 msgid "Kritiklik"
 msgstr "Criticality"
+
 #: core/templates/core/panel.html:625
 msgid "İşletim sistemi"
 msgstr "Operating system"
+
 #: core/templates/core/panel.html:625
 msgid "Açık bulgu"
 msgstr "Open finding"
+
 #: core/templates/core/panel.html:625
 msgid "Aktif istismar (KEV)"
 msgstr "Active exploit (KEV)"
+
 #: core/templates/core/panel.html:628
 msgid "Kayıtlı cihaz yok."
 msgstr "No devices recorded."
+
+#: core/templates/core/panel.html:637
+msgid ""
+"Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm "
+"zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise "
+"matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre "
+"hesaplanır — kapsamımızı abartmayan dürüst bir oran. Boş taktikler, sensörün "
+"henüz o aşamayı tespit edemediğini açıkça gösterir."
+msgstr ""
+"The all-time trigger status, in real traffic, of the techniques the sensor "
+"RECOGNIZES (see core/attck.py). The coverage ratio is NOT against MITRE's "
+"whole enterprise matrix — only against the number of techniques the system "
+"recognizes — an honest ratio that does not overstate our coverage. Empty "
+"tactics plainly show that the sensor cannot yet detect that stage."
+
+#: core/templates/core/panel.html:642
+msgid "MITRE ATT&CK taktik kapsaması"
+msgstr "MITRE ATT&CK tactic coverage"
+
+#: core/templates/core/panel.html:643
+msgid "Taktik"
+msgstr "Tactic"
+
+#: core/templates/core/panel.html:643
+msgid "Teknik"
+msgstr "Technique"
+
+#: core/templates/core/panel.html:643
+msgid "Tetiklenme"
+msgstr "Triggers"
+
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"
 msgstr "Time remaining"

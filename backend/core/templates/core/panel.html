@@ -632,15 +632,15 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card" id="attck-card" aria-labelledby="attck-title">
     <h2>
-      <span><span id="attck-title">MITRE ATT&amp;CK Matrisi</span> <small id="attck-sub"></small></span>
+      <span><span id="attck-title">{% trans "MITRE ATT&CK Matrisi" %}</span> <small id="attck-sub"></small></span>
     </h2>
-    <p class="soc-intro">Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre hesaplanır — kapsamımızı abartmayan dürüst bir oran. Boş taktikler, sensörün henüz o aşamayı tespit edemediğini açıkça gösterir.</p>
+    <p class="soc-intro">{% blocktrans %}Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre hesaplanır — kapsamımızı abartmayan dürüst bir oran. Boş taktikler, sensörün henüz o aşamayı tespit edemediğini açıkça gösterir.{% endblocktrans %}</p>
     <div id="attck-msg" class="empty" role="status" hidden></div>
     <div id="attck-body" hidden>
       <div class="kpis" id="attck-kpis"></div>
       <div class="table-wrap">
-        <table id="attck-table" aria-label="MITRE ATT&amp;CK taktik kapsaması">
-          <thead><tr><th>Taktik</th><th>Teknik</th><th>Durum</th><th>Tetiklenme</th><th>Son görülme</th></tr></thead>
+        <table id="attck-table" aria-label="{% trans 'MITRE ATT&CK taktik kapsaması' %}">
+          <thead><tr><th>{% trans "Taktik" %}</th><th>{% trans "Teknik" %}</th><th>{% trans "Durum" %}</th><th>{% trans "Tetiklenme" %}</th><th>{% trans "Son görülme" %}</th></tr></thead>
           <tbody id="attck-rows"></tbody>
         </table>
       </div>
@@ -2295,9 +2295,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function renderAttck() {
     const d = attckData;
     $('attck-kpis').replaceChildren(
-      assetsKpi(d.known_technique_count, 'Tanınan teknik'),
-      assetsKpi(d.covered_technique_count, 'Kapsanan teknik'),
-      assetsKpi(Math.round(d.coverage_ratio * 100) + '%', 'Kapsama oranı'),
+      assetsKpi(d.known_technique_count, gettext('Tanınan teknik')),
+      assetsKpi(d.covered_technique_count, gettext('Kapsanan teknik')),
+      assetsKpi(Math.round(d.coverage_ratio * 100) + '%', gettext('Kapsama oranı')),
     );
     const rows = [];
     for (const t of d.tactics) {
@@ -2305,7 +2305,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         rows.push(el('tr', {},
           el('td', { text: t.tactic }),
           el('td', { cls: 'mono', text: '—' }),
-          el('td', {}, chip(['Henüz kapsanmıyor', 'muted'])),
+          el('td', {}, chip([gettext('Henüz kapsanmıyor'), 'muted'])),
           el('td', { cls: 'mono', text: '—' }),
           el('td', { cls: 'mono', text: '—' })));
       } else {
@@ -2313,14 +2313,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           rows.push(el('tr', {},
             el('td', { text: t.tactic }),
             el('td', { text: `${tech.id} ${tech.name}` }),
-            el('td', {}, tech.covered ? chip(['Kapsanıyor', 'ok']) : chip(['Hiç tetiklenmedi', 'warn'])),
+            el('td', {}, tech.covered ? chip([gettext('Kapsanıyor'), 'ok']) : chip([gettext('Hiç tetiklenmedi'), 'warn'])),
             el('td', { cls: 'mono', text: tech.incident_count }),
             el('td', { cls: 'mono', text: tech.last_seen ? fmtTime(tech.last_seen) : '—' })));
         }
       }
     }
     $('attck-rows').replaceChildren(...rows);
-    $('attck-sub').textContent = `${d.covered_technique_count}/${d.known_technique_count} teknik kapsanıyor`;
+    $('attck-sub').textContent = interpolate(
+      gettext('%(covered)s/%(known)s teknik kapsanıyor'),
+      { covered: d.covered_technique_count, known: d.known_technique_count }, true);
   }
 
   async function loadAttck() {
@@ -2336,7 +2338,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('attck-body').hidden = false;
       attckLoaded = true;
     } catch (err) {
-      $('attck-msg').textContent = 'ATT&CK matrisi alınamadı: ' + err.message;
+      $('attck-msg').textContent = interpolate(gettext('ATT&CK matrisi alınamadı: %(msg)s'), { msg: err.message }, true);
       $('attck-msg').hidden = false;
     } finally {
       attckBusy = false;
