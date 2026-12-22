@@ -95,6 +95,17 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
+**Dil desteği (TR-EN, Adım 1):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+`{% trans %}`, `django.views.i18n.JavaScriptCatalog`) — ayrı/elle tutulan bir çeviri sözlüğü değil,
+hem şablonlar hem panelin JS'i (`gettext()`/`ngettext()`, bkz. `/jsi18n/`) AYNI `.po` kataloğundan
+(`backend/locale/en/LC_MESSAGES/django.po`) okur. Üstteki başlık/sekmeler/KPI'lar gibi statik
+şablon metni çevrilidir; sağ üstteki TR/EN düğmeleriyle değiştirilir, çerezle kalıcı olur.
+**Henüz kapsam dışı:** panelin asıl içeriğini JS ile üreten ~3000 satırlık kısım (tablolar,
+chip'ler, hata mesajları, her sekmenin dinamik gövdesi) — bu, sekme sekme sonraki adımlarda
+eklenecek, aynı kataloğa yeni `gettext()` çağrıları eklemek yeterli (yeni altyapı gerekmiyor).
+Yeni Türkçe metin eklenince: `python manage.py makemessages -l en -d django`, `locale/en/LC_MESSAGES/django.po`
+dosyasına İngilizce çeviriyi ekle, `python manage.py compilemessages`.
+
 - **Onay bekleyen eylemler** kartlarında Onayla / Reddet. Kartta hedefin kimliği ve nedeni yazar
   (saldırı türü, risk, hedefin olayın kaynak adresi olup olmadığı, öneren); bu satırlar yalnızca
   yapılandırılmış alanlardan gelir, olayın serbest metni (özet, log) kartta gösterilmez. Host izolasyonu ve yapılandırma düzeltmesi

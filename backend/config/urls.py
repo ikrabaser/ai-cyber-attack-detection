@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.urls import include, path
+from django.views.i18n import JavaScriptCatalog
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Dil değiştirme (POST, bkz. core/templates/core/panel.html: dil formu) ve panelin JS'inin
+    # kullandığı gettext/ngettext çevirileri (bkz. core/log_analysis.py vb. hata mesajları ile
+    # AYNI .po kataloğundan — locale/en/LC_MESSAGES/django.po).
+    path("i18n/", include("django.conf.urls.i18n")),
+    # packages verilmez: ortak katalog ayarlardaki LOCALE_PATHS'ten (locale/) gelir, core
+    # uygulamasının kendi locale/ alt dizini yoktur — TEK kaynak, {% trans %} ile aynı .po.
+    path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
     path("", include("core.urls")),
 ]

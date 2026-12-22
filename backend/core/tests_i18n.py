@@ -1,0 +1,55 @@
+"""TR-EN dil desteği: panel varsayılan olarak Türkçe render eder, dil seçici (POST
+/i18n/setlang/) İngilizce'ye geçirir ve bu tercih çerez ile sonraki isteklerde kalıcı olur
+(bkz. core/templates/core/panel.html: dil formu, config/urls.py: set_language + jsi18n).
+
+Bu, İLK ADIM: başlık/sekmeler/üst KPI'lar gibi statik şablon metni çevrilidir. Panelin
+JS ile üretilen asıl içeriği (tablolar, chip'ler, hata mesajları) kapsam dışıdır — bunlar
+ayrı adımlarda, aynı altyapı (jsi18n kataloğu) üzerinden eklenecektir.
+"""
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+
+User = get_user_model()
+
+
+class LanguageSwitchTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.client.force_login(self.staff)
+
+    def test_default_language_is_turkish(self):
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('<html lang="tr"', body)
+        self.assertIn("Saldırı Tespit Paneli", body)
+        self.assertIn("Canlı görünüm", body)
+
+    def test_switching_to_english_translates_the_static_chrome(self):
+        resp = self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        self.assertEqual(resp.status_code, 302)
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('<html lang="en"', body)
+        self.assertIn("Attack Detection Panel", body)
+        self.assertIn("Live view", body)
+        self.assertIn("MITRE ATT&CK Matrix", body)
+
+    def test_language_choice_persists_across_requests_via_cookie(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        # Aynı istemci, yeni bir istek: çerez taşınır, tekrar dil seçmeye gerek yok.
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("Attack Detection Panel", body)
+
+    def test_invalid_language_code_is_rejected(self):
+        resp = self.client.post("/i18n/setlang/", {"language": "de", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("Saldırı Tespit Paneli", body)  # desteklenmeyen dil -> varsayılan (tr)
+
+
+class JavaScriptCatalogTests(TestCase):
+    def test_catalog_is_reachable_without_login(self):
+        # Panelin JS'i gettext()/ngettext() için buna ihtiyaç duyar; oturum açmamış bir
+        # istemci bile (panel sayfasının kendisi zaten staff-only) kataloğu okuyabilmeli,
+        # aksi halde panel-js hiç yüklenmeden patlar.
+        resp = self.client.get("/jsi18n/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("gettext", resp.content.decode())

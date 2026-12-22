@@ -1,0 +1,142 @@
+# English translations for the Attack Detection Panel (kaynak dil: Türkçe).
+msgid ""
+msgstr ""
+"Project-Id-Version: ai-cyber-attack-detection\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 11:05+0300\n"
+"PO-Revision-Date: 2026-12-22 11:05+0300\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: core/templates/core/panel.html:8 core/templates/core/panel.html:369
+msgid "Saldırı Tespit Paneli"
+msgstr "Attack Detection Panel"
+
+#: core/templates/core/panel.html:370
+msgid "Tema"
+msgstr "Theme"
+
+#: core/templates/core/panel.html:370
+msgid "Görünüm teması"
+msgstr "Display theme"
+
+#: core/templates/core/panel.html:370
+msgid "Sistem"
+msgstr "System"
+
+#: core/templates/core/panel.html:370
+msgid "Koyu"
+msgstr "Dark"
+
+#: core/templates/core/panel.html:370
+msgid "Açık"
+msgstr "Light"
+
+#: core/templates/core/panel.html:371
+msgid "Bağlanıyor…"
+msgstr "Connecting…"
+
+#: core/templates/core/panel.html:372
+msgid "Kademe"
+msgstr "Mode"
+
+#: core/templates/core/panel.html:377
+msgid "Yönetim"
+msgstr "Admin"
+
+#: core/templates/core/panel.html:379
+msgid "Operasyon bölümleri"
+msgstr "Operations sections"
+
+#: core/templates/core/panel.html:380
+msgid "Canlı görünüm"
+msgstr "Live view"
+
+#: core/templates/core/panel.html:381
+msgid "Olaylar"
+msgstr "Events"
+
+#: core/templates/core/panel.html:382
+msgid "Incident’ler"
+msgstr "Incidents"
+
+#: core/templates/core/panel.html:383
+msgid "Müdahaleler"
+msgstr "Responses"
+
+#: core/templates/core/panel.html:384
+msgid "Analizler"
+msgstr "Analytics"
+
+#: core/templates/core/panel.html:385
+msgid "Model değerlendirmesi"
+msgstr "Model evaluation"
+
+#: core/templates/core/panel.html:386
+msgid "Varlık Yönetimi"
+msgstr "Asset Management"
+
+#: core/templates/core/panel.html:387
+msgid "MITRE ATT&CK Matrisi"
+msgstr "MITRE ATT&CK Matrix"
+
+#: core/templates/core/panel.html:388
+msgid "Saldırı Tekrarı"
+msgstr "Attack Replay"
+
+#: core/templates/core/panel.html:389
+msgid "Zeek Log Analizi"
+msgstr "Zeek Log Analyzer"
+
+#: core/templates/core/panel.html:390
+msgid "Kaynak ayrıntısı"
+msgstr "Source detail"
+
+#: core/templates/core/panel.html:391
+msgid "Senaryo Analizi"
+msgstr "Scenario Analysis"
+
+#: core/templates/core/panel.html:392
+msgid "Tüm kayıtlar"
+msgstr "All records"
+
+#: core/templates/core/panel.html:395
+msgid "GÜVENLİK OPERASYONLARI"
+msgstr "SECURITY OPERATIONS"
+
+#: core/templates/core/panel.html:395
+msgid "Ağınızdaki hareketi izleyin."
+msgstr "Watch the activity on your network."
+
+#: core/templates/core/panel.html:395
+msgid "Gerçek olay kayıtları · Kaynaktan hedefe görünürlük"
+msgstr "Real event records · Source-to-target visibility"
+
+#: core/templates/core/panel.html:396
+msgid "Varlık isimleri"
+msgstr "Asset names"
+
+#: core/templates/core/panel.html:396
+msgid "Veriyi yenile"
+msgstr "Refresh data"
+
+#: core/templates/core/panel.html:403
+msgid "Onay bekleyen eylem"
+msgstr "Actions awaiting approval"
+
+#: core/templates/core/panel.html:404
+msgid "Aktif engel"
+msgstr "Active blocks"
+
+#: core/templates/core/panel.html:405
+msgid "Yüksek riskli olay"
+msgstr "High-risk events"
+
+#: core/templates/core/panel.html:406
+msgid "Korumalı hedef nedeniyle reddedilen"
+msgstr "Refused due to protected target"
