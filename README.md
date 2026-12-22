@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-6):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-7):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -145,6 +145,22 @@ olarak servis edilse de kaynakta ayrılar:
   (grafik x ekseni tarih/saat biçimi) `toLocaleDateString('tr-TR', ...)`/`toLocaleTimeString('tr-TR', ...)`
   çağrıları da `fmtTime()`'daki (Adım 2) ile aynı desene çekildi: `document.documentElement.lang`'a
   göre `'en-US'`/`'tr-TR'` seçiyor, artık dil İngilizce'yken de tarihler Türkçe biçimde kalmıyor.
+  Model değerlendirmesi (ML) sekmesi (Adım 7) — en hacimli tek sekme: KPI'lar, 4 Chart.js grafiği,
+  2 karışıklık matrisi, Autoencoder/Laboratuvar/H1/etiket gürültüsü tabloları ve uzun açıklama
+  metinleri, ML_CLASS/ML_FEATURE/ML_TYPE/ML_NOTES sözlükleri. Burada da `pct`/`pct2`/`f2`/`f3`/
+  `pct3` yardımcıları ve `toLocaleString('tr-TR')` çağrıları locale'e duyarlı hale getirildi
+  (`mlLocale()`/`decSep()` — aynı aileden bir hata daha, Adım 2/6'daki gibi). **Yeni bir i18n
+  deseni: msgid çakışması (`msgctxt`/`pgettext`).** ML sekmesindeki "Yanlış alarm" (tablo başlığı,
+  "False alarms") ile Olaylar/Incident'ler sekmelerindeki "Yanlış alarm" (durum etiketi, "False
+  positive") aynı Türkçe kaynak metin ama farklı İngilizce çeviri gerektiriyordu — gettext bir
+  msgid'e tek çeviri bağladığından `msgfmt` ikisini aynı anda tutunca "duplicate message
+  definition" hatası verdi. Çözüm: `djangojs.po`'da `msgctxt "ml_label_noise_table_header"` ile
+  ayrı bir çeviri birimi açıldı, JS tarafında da yalnızca o satırda `gettext()` yerine
+  `pgettext('ml_label_noise_table_header', 'Yanlış alarm')` çağrıldı — Django'nun JS kataloğu
+  (`django/views/templates/i18n_catalog.js`) `django.pgettext(context, msgid)`'i de üretiyor,
+  `context + '\x04' + msgid` anahtarıyla aratıyor. Aynı Türkçe metin başka bir sekmede de farklı
+  anlama geliyorsa bu desen tekrarlanabilir; ama yalnızca gerçek bir çakışma olduğunda — her
+  tekrarı `pgettext`'e çevirmek katalog bakımını gereksiz zorlaştırır.
   **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
   doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
   zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
@@ -154,7 +170,7 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Model değerlendirmesi, Varlık
+  **Henüz kapsam dışı:** diğer sekmelerin (Varlık
   Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha

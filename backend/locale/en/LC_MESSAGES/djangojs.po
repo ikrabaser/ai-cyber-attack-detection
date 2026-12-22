@@ -554,3 +554,179 @@ msgstr "Could not load chart data: %(msg)s"
 
 msgid "Chart.js yüklenemedi (dosya veya bütünlük kontrolü); grafikler gösterilemiyor."
 msgstr "Chart.js failed to load (file or integrity check); charts can't be shown."
+
+# ML (Model değerlendirmesi) tab (step 7)
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Port tarama"
+msgstr "Port scan"
+
+msgid "Kaba kuvvet"
+msgstr "Brute force"
+
+msgid "Bağlantı sayısı"
+msgstr "Connection count"
+
+msgid "Hedef port sayısı"
+msgstr "Destination port count"
+
+msgid "Hedef makine sayısı"
+msgstr "Destination host count"
+
+msgid "Başarısız oranı"
+msgstr "Failure ratio"
+
+msgid "Ort. süre"
+msgstr "Avg. duration"
+
+msgid "Ort. bayt"
+msgstr "Avg. bytes"
+
+msgid "En sık port payı"
+msgstr "Top port share"
+
+msgid "Test kümesinin neredeyse tamamı normal pencere; bu yüzden doğruluk (accuracy) yanıltıcıdır, sınıf başına kesinlik/duyarlılık ve makro-F1 esas alınır."
+msgstr "Almost the entire test set is normal windows, so accuracy is misleading; per-class precision/recall and macro-F1 are what matter."
+
+msgid "Port tarama testi yalnızca birkaç düzine pencere içerir ve testteki taramalar eğitimdekilerden daha geniştir (sağdaki dağılım grafiği); bu sınıfın skorları kesin bir sonuç değil, işarettir."
+msgstr "The port-scan test set has only a few dozen windows, and the test-set scans are broader than the training ones (see the distribution chart on the right); this class's scores are an indication, not a firm result."
+
+msgid "XGBoost’un “yanlış alarm” saydığı pencerelerin bir kısmı, saldırgan IP’sinin etiketsiz kalan pencereleri olabilir (etiket gürültüsü). Kurallar aynı veride çalıştırılır ve alarm verdikleri her pencere sayılır."
+msgstr "Some of the windows XGBoost counts as a “false alarm” may be unlabeled windows from the attacker IP (label noise). The rules are run on the same data and every window they alarm on is counted."
+
+msgid "Bu sekme panelin canlı kararlarını etkilemez."
+msgstr "This tab does not affect the panel's live decisions."
+
+msgid "Port tarama (test)"
+msgstr "Port scan (test)"
+
+msgid "Web: XSS"
+msgstr "Web: XSS"
+
+msgid "Web: kaba kuvvet"
+msgstr "Web: brute force"
+
+msgid "Web: SQL injection"
+msgstr "Web: SQL injection"
+
+msgid "gerçek \\ tahmin"
+msgstr "actual \\ predicted"
+
+msgid "Tür"
+msgstr "Type"
+
+msgid "Pencere"
+msgstr "Window"
+
+msgid "Kurallar"
+msgstr "Rules"
+
+msgid "Bağlantı eşiği"
+msgstr "Connection threshold"
+
+msgid "Autoenc."
+msgstr "Autoenc."
+
+msgid "Autoenc. (sıkı)"
+msgstr "Autoenc. (strict)"
+
+msgid "Yöntem"
+msgstr "Method"
+
+msgid "Sınıf"
+msgstr "Class"
+
+msgid "Hedef yanlış alarm"
+msgstr "Target false-alarm rate"
+
+msgid "Kurallar (gerçekleşen)"
+msgstr "Rules (achieved)"
+
+msgid "XGBoost (gerçekleşen)"
+msgstr "XGBoost (achieved)"
+
+msgid "Saldırı penceresi"
+msgstr "Attack windows"
+
+msgid "Değerlendirme"
+msgstr "Evaluation"
+
+msgid "Normal pencere"
+msgstr "Normal windows"
+
+msgctxt "ml_label_noise_table_header"
+msgid "Yanlış alarm"
+msgstr "False alarms"
+
+msgid "Yanlış alarm oranı"
+msgstr "False-alarm rate"
+
+msgid "Tarama kesinliği"
+msgstr "Scan precision"
+
+msgid "Tarama duyarlılığı"
+msgstr "Scan recall"
+
+msgid "Bağlantı sayısı eşiği"
+msgstr "Connection-count threshold"
+
+msgid "Eğitim (%(n)s pencere)"
+msgstr "Train (%(n)s windows)"
+
+msgid "Test (%(n)s pencere)"
+msgstr "Test (%(n)s windows)"
+
+msgid "penceredeki hedef port sayısı"
+msgstr "destination port count in the window"
+
+msgid "Kurallar makro-F1"
+msgstr "Rules macro-F1"
+
+msgid "XGBoost yanlış alarm oranı"
+msgstr "XGBoost false-alarm rate"
+
+msgid "Kurallar yanlış alarm oranı"
+msgstr "Rules false-alarm rate"
+
+msgid "Test penceresi"
+msgstr "Test windows"
+
+msgid "Autoencoder yalnızca normal pencerelerle eğitildi (7-%(hidden)s-7, %(seeds)s tohumun ortalaması); yeniden kurma hatası büyük olan pencere alarm sayılır. "
+msgstr "The Autoencoder was trained on normal windows only (7-%(hidden)s-7, averaged over %(seeds)s seeds); a window with a large reconstruction error counts as an alarm. "
+
+msgid "Yanlış alarm oranı: kurallar %(rules)s, XGBoost %(xgb)s, bağlantı sayısı eşiği %(volume)s, Autoencoder %(ae)s (sıkı eşikte %(ae_strict)s). "
+msgstr "False-alarm rate: rules %(rules)s, XGBoost %(xgb)s, connection-count threshold %(volume)s, Autoencoder %(ae)s (%(ae_strict)s at the strict threshold). "
+
+msgid "“Bağlantı sayısı eşiği” yalnızca bağlantı sayısına konan eşiktir, en basit rakiptir. Autoencoder bilinen sınıflarda değil, DoS ailesinde güçlüdür; web saldırıları ve bot bu 7 özellikle ayrılamıyor. * ile işaretli türlerde pencere sayısı azdır, sonuç bir işarettir."
+msgstr "The “connection-count threshold” is just a threshold on connection count, the simplest baseline. The Autoencoder is strong on the DoS family, not on the known classes; web attacks and bot can't be separated with these 7 features. Types marked with * have few windows, so the result is an indication only."
+
+msgid "%(date)s tarihli temiz koşu: %(runs)s koşu, %(windows)s tam pencere (%(unmeasured)s yarım pencere ölçüme alınmadı). "
+msgstr "Clean run from %(date)s: %(runs)s runs, %(windows)s full windows (%(unmeasured)s partial windows excluded from measurement). "
+
+msgid "Port tarama CIC’ten kendi ağımıza aktarıldı. Kaba kuvveti yalnızca ssh.log kullanan kural gördü: Hydra bir SSH bağlantısında birkaç parola dener, conn.log’ta bu normal bir oturumdan ayırt edilemez. Örnek küçüktür, sonuç bir işarettir."
+msgstr "Port scan was carried over from CIC to our own network. Only the rule that uses ssh.log caught brute force: Hydra tries a few passwords on one SSH connection, which conn.log can't tell apart from a normal session. The sample is small, so the result is an indication only."
+
+msgid "Her yöntem kendi eşiğinde karşılaştırılınca daha çok alarm veren daha çok saldırı yakalar; bu adil değil. Burada normal pencerelerin yalnızca belirtilen oranı yanlış alarm versin diye eşik ayarlanır ve o orandaki yakalama oranına bakılır. "
+msgstr "Comparing each method at its own threshold is unfair, since the one that alarms more also catches more. Here the threshold is tuned so only the stated share of normal windows false-alarm, and the catch rate at that share is what's compared. "
+
+msgid "Kuralların skoru birkaç değer alır; hedef orana ulaşılamıyorsa kuralın o orandaki en iyi noktası gösterilir (gerçekleşen oran parantezde). Güven aralıkları örtüşüyorsa fark kanıtlanmış sayılmaz."
+msgstr "The rules' score takes only a few values; if the target rate can't be hit exactly, the rules' best point at that rate is shown (the achieved rate is in parentheses). If the confidence intervals overlap, the difference isn't considered proven."
+
+msgid "CIC-IDS2017’de bütün saldırılar tek adresten (%(ip)s) gelir; aynı adresten “benign” etiketli %(n)s pencere de var. "
+msgstr "In CIC-IDS2017 all attacks come from one address (%(ip)s); there are also %(n)s windows labeled “benign” from that same address. "
+
+msgid "Bunların %(a)s’inde bağlantıların hepsi başarısız (diğer normal pencerelerde %(b)s) ve %(c)s’i aynı adresin bir saldırı penceresine %(sec)s sn’den yakın: tarama kuyruğuna benziyorlar. "
+msgstr "In %(a)s of these, all connections failed (vs. %(b)s in other normal windows), and %(c)s are within %(sec)s s of an attack window from the same address: they look like a scan tail. "
+
+msgid "Paket kaydı (pcap) olmadan bunun etiket hatası olduğu kanıtlanamaz; bu yüzden pencereler yeniden etiketlenmedi, yalnızca “şüpheli” işaretlenip sonuç iki şekilde verildi."
+msgstr "Without a packet capture (pcap), this can't be proven to be a labeling error; so the windows were not relabeled, only flagged “suspect”, and the result is given both ways."
+
+msgid " Model sayıları xgboost %(ver)s ile üretildi; başka sürümde küçük farklar çıkabilir."
+msgstr " The model numbers were produced with xgboost %(ver)s; small differences can occur with another version."
+
+msgid "%(dataset)s · %(window)s · rapor tarihi %(generated)s"
+msgstr "%(dataset)s · %(window)s · report date %(generated)s"
+
+msgid "Model raporu alınamadı: %(msg)s"
+msgstr "Could not load model report: %(msg)s"

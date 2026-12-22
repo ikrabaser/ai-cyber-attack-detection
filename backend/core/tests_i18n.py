@@ -18,8 +18,25 @@ Adım 6: Analizler (analytics) sekmesi (zaman aralığı düğmeleri, dört graf
 boş-durum metinleri, Chart.js veri etiketleri, grafik verisi alınamadı/Chart.js yüklenemedi hata
 mesajları) — bucketLabel()'daki tarih/saat biçimlendirmesi de artık document.documentElement.lang'a
 göre (fmtTime() ile aynı desen) locale seçiyor, önceden sabit 'tr-TR' kullanıyordu.
+Adım 7: Model değerlendirmesi (ML) sekmesi — en büyük tek sekme: KPI'lar, 4 grafik, 2 karışıklık
+matrisi, Autoencoder/Laboratuvar/H1/etiket gürültüsü tabloları ve açıklama metinleri, ML_CLASS/
+ML_FEATURE/ML_TYPE/ML_NOTES sözlükleri. Bu sekmede de locale'e duyarlı sayı biçimlendirmesi
+eklendi: `pct`/`pct2`/`f2`/`f3`/`pct3` artık ondalık ayracını (',' vs '.') dile göre seçiyor,
+`toLocaleString('tr-TR')` çağrıları `mlLocale()`'a çevrildi — önceden İngilizce modda bile
+Türkçe ondalık virgülü gösteriyordu (bkz. Adım 2'deki fmtTime() ve Adım 6'daki bucketLabel()
+ile aynı hata ailesi). **Yeni bir i18n deseni keşfedildi/kullanıldı — msgid çakışması:** ML
+sekmesinin "Yanlış alarm" (tablo başlığı, "False alarms" anlamında) ile Olaylar/Incident'ler
+sekmelerinin "Yanlış alarm" (durum etiketi, "False positive" anlamında) AYNI Türkçe metin ama
+FARKLI İngilizce çeviri gerektiriyor — gettext tek bir msgid'e tek çeviri bağlar, bu yüzden ikisi
+çakışırdı (`msgfmt` "duplicate message definition" hatası verdi). Çözüm: `djangojs.po`'da
+`msgctxt "ml_label_noise_table_header"` ile ayrı bir çeviri birimi tanımlandı, JS tarafında da
+o tek yerde `gettext()` yerine `pgettext('ml_label_noise_table_header', 'Yanlış alarm')`
+çağrıldı (Django'nun JS kataloğu `django.pgettext(context, msgid)`'i de destekliyor — bkz.
+`django/views/templates/i18n_catalog.js`). Aynı Türkçe metin farklı bağlamlarda farklı anlama
+geliyorsa bu desen tekrar kullanılabilir — ama yalnızca gerçekten gerektiğinde: gereksiz yere
+her tekrarı `pgettext`'e çevirmek katalog bakımını zorlaştırır.
 
-Henüz kapsam dışı: diğer sekmelerin (ML, Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
+Henüz kapsam dışı: diğer sekmelerin (Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
 Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
 ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
 core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
@@ -107,6 +124,17 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("No events in this range", body)
         self.assertIn("No actions in this range", body)
 
+    def test_ml_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="ml-title">Model evaluation', body)
+        self.assertIn("This tab shows an <b>offline</b> evaluation, not live traffic", body)
+        self.assertIn("Precision: how often the alert is right", body)
+        self.assertIn("Confusion matrices (test): row is true class, column is prediction", body)
+        self.assertIn("Comparison at equal false-alarm rate (H1)", body)
+        self.assertIn("Caught attack rate [95% confidence interval]", body)
+        self.assertIn("Notes on reading this", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -172,6 +200,8 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Confirm attack", body)  # incidents tab button
         self.assertIn("Roll back", body)  # actions tab button
         self.assertIn("last 24 hours", body)  # analytics tab stats-sub
+        self.assertIn("False alarms", body)  # ml tab label-noise table header (pgettext)
+        self.assertIn("False positive", body)  # events/incidents status label (plain gettext, same TR source text)
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()
