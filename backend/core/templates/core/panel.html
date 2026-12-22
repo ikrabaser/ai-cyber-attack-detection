@@ -426,14 +426,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card" id="flow-card" aria-labelledby="flow-title">
     <h2>
-      <span id="flow-title">Canlı akış <small id="flow-sub">sensörden eyleme her adım</small></span>
+      <span id="flow-title">{% trans "Canlı akış" %} <small id="flow-sub">{% trans "sensörden eyleme her adım" %}</small></span>
       <span class="flow-bar">
-        <small id="flow-paused" hidden>duraklatıldı</small>
-        <button type="button" class="btn small" id="flow-toggle" aria-pressed="false">Duraklat</button>
+        <small id="flow-paused" hidden>{% trans "duraklatıldı" %}</small>
+        <button type="button" class="btn small" id="flow-toggle" aria-pressed="false">{% trans "Duraklat" %}</button>
       </span>
     </h2>
     <ul id="flow-list" class="flow" aria-live="off"></ul>
-    <div id="flow-empty" class="empty" hidden>Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir.</div>
+    <div id="flow-empty" class="empty" hidden>{% trans "Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir." %}</div>
   </section>
 
   <section class="card" id="inc-card" aria-labelledby="inc-title">
@@ -1071,10 +1071,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // Akış etiketleri de yalnızca sabit tablolardan gelir; bilinmeyen fiil/sonuç ham metin olarak (textContent) gösterilir.
   const STAGE = {
-    ingest: ['Sensör', 'info'], enqueue: ['Kuyruk', 'muted'], investigate: ['Agent', 'info'],
-    propose: ['Politika', 'warn'], execute: ['Eylem', 'ok'], send: ['Bildirim', 'muted'],
-    reject: ['Karar', 'muted'], rollback: ['Karar', 'info'], expire: ['Sistem', 'muted'],
-    open: ['Incident', 'info'], close: ['Incident', 'muted'], confirm: ['Karar', 'bad'],
+    ingest: [gettext('Sensör'), 'info'], enqueue: [gettext('Kuyruk'), 'muted'], investigate: ['Agent', 'info'],
+    propose: [gettext('Politika'), 'warn'], execute: [gettext('Eylem'), 'ok'], send: [gettext('Bildirim'), 'muted'],
+    reject: [gettext('Karar'), 'muted'], rollback: [gettext('Karar'), 'info'], expire: [gettext('Sistem'), 'muted'],
+    open: ['Incident', 'info'], close: ['Incident', 'muted'], confirm: [gettext('Karar'), 'bad'],
   };
   const STEP_TONE = {
     created: 'ok', done: 'ok', sent: 'ok', executed: 'ok', rolled_back: 'ok', proposed: 'warn',
@@ -1097,25 +1097,31 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const kind = KIND[rest] || rest;
     const o = st.outcome;
     const T = {
-      ingest: { created: 'Sensörden olay alındı' },
-      enqueue: { skipped: 'İnceleme kuyruğa alınmadı (aynı IP için görev zaten bekliyor)' },
-      investigate: { done: 'Agent incelemeyi tamamladı', failed: 'Agent incelemesi başarısız' },
-      open: { created: 'Incident açıldı' },
-      confirm: { confirmed: 'Incident gerçek saldırı olarak onaylandı' },
-      close: { resolved: 'Incident çözüldü', false_positive: 'Incident yanlış alarm olarak kapandı' },
+      ingest: { created: gettext('Sensörden olay alındı') },
+      enqueue: { skipped: gettext('İnceleme kuyruğa alınmadı (aynı IP için görev zaten bekliyor)') },
+      investigate: { done: gettext('Agent incelemeyi tamamladı'), failed: gettext('Agent incelemesi başarısız') },
+      open: { created: gettext('Incident açıldı') },
+      confirm: { confirmed: gettext('Incident gerçek saldırı olarak onaylandı') },
+      close: { resolved: gettext('Incident çözüldü'), false_positive: gettext('Incident yanlış alarm olarak kapandı') },
       propose: {
-        proposed: `${kind} önerildi`, refused: `${kind} önerisi korumalı hedef nedeniyle reddedildi`,
-        deduplicated: `${kind} zaten var, tekrar açılmadı`,
+        proposed: interpolate(gettext('%(kind)s önerildi'), { kind }, true),
+        refused: interpolate(gettext('%(kind)s önerisi korumalı hedef nedeniyle reddedildi'), { kind }, true),
+        deduplicated: interpolate(gettext('%(kind)s zaten var, tekrar açılmadı'), { kind }, true),
       },
       execute: {
-        executed: `${kind} uygulandı`, dry_run: `${kind} kuru çalıştırıldı`,
-        expired: `${kind} onay süresi dolduğu için uygulanmadı`, refused: `${kind} korumalı hedef, uygulanmadı`,
-        failed: `${kind} uygulanamadı`,
+        executed: interpolate(gettext('%(kind)s uygulandı'), { kind }, true),
+        dry_run: interpolate(gettext('%(kind)s kuru çalıştırıldı'), { kind }, true),
+        expired: interpolate(gettext('%(kind)s onay süresi dolduğu için uygulanmadı'), { kind }, true),
+        refused: interpolate(gettext('%(kind)s korumalı hedef, uygulanmadı'), { kind }, true),
+        failed: interpolate(gettext('%(kind)s uygulanamadı'), { kind }, true),
       },
-      send: { sent: 'Bildirim e-postası gönderildi', skipped: 'Bildirim atlandı (bekleme süresi)', failed: 'Bildirim gönderilemedi' },
-      reject: { rejected: `${kind} operatör tarafından reddedildi` },
-      rollback: { rolled_back: `${kind} geri alındı`, failed: `${kind} geri alınamadı` },
-      expire: { expired: `${kind} süresi doldu` },
+      send: { sent: gettext('Bildirim e-postası gönderildi'), skipped: gettext('Bildirim atlandı (bekleme süresi)'), failed: gettext('Bildirim gönderilemedi') },
+      reject: { rejected: interpolate(gettext('%(kind)s operatör tarafından reddedildi'), { kind }, true) },
+      rollback: {
+        rolled_back: interpolate(gettext('%(kind)s geri alındı'), { kind }, true),
+        failed: interpolate(gettext('%(kind)s geri alınamadı'), { kind }, true),
+      },
+      expire: { expired: interpolate(gettext('%(kind)s süresi doldu'), { kind }, true) },
     };
     return (T[head] && T[head][o]) || `${st.verb} → ${o}`;
   }
@@ -1150,10 +1156,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   };
   // Kararı kim verdi? Sensör --model ile çalışıyorsa olayın features.detected_by alanı doludur (eski olaylarda boş).
   const DETECTED_BY = {
-    'model': ['Yalnızca model', 'warn', 'Kurallar tetiklenmedi; model bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,85, yüksek risk çıkmaz.'],
-    'rules+model': ['Kural + model', 'ok', 'Kural tetiklendi ve model de aynı saldırı türünü gördü.'],
-    'lstm': ['Yalnızca LSTM', 'warn', 'Kurallar ve model (varsa) tetiklenmedi; LSTM, aynı kaynaktan ardışık pencerelerin dizisine bakarak bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,80, yüksek risk çıkmaz.'],
-    'anomaly': ['Yalnızca anomali', 'warn', 'Kurallar ve model (varsa) tetiklenmedi; otomatik kodlayıcının yeniden kurma hatası eğitim eşiğini aştı. Belirli bir saldırı türü iddia etmez, skoru en çok 0,75, yüksek risk çıkmaz.'],
+    'model': [gettext('Yalnızca model'), 'warn', gettext('Kurallar tetiklenmedi; model bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,85, yüksek risk çıkmaz.')],
+    'rules+model': [gettext('Kural + model'), 'ok', gettext('Kural tetiklendi ve model de aynı saldırı türünü gördü.')],
+    'lstm': [gettext('Yalnızca LSTM'), 'warn', gettext('Kurallar ve model (varsa) tetiklenmedi; LSTM, aynı kaynaktan ardışık pencerelerin dizisine bakarak bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,80, yüksek risk çıkmaz.')],
+    'anomaly': [gettext('Yalnızca anomali'), 'warn', gettext('Kurallar ve model (varsa) tetiklenmedi; otomatik kodlayıcının yeniden kurma hatası eğitim eşiğini aştı. Belirli bir saldırı türü iddia etmez, skoru en çok 0,75, yüksek risk çıkmaz.')],
   };
   const sourceChip = (e) => {
     const t = DETECTED_BY[e.detected_by];
@@ -1164,7 +1170,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   };
   const fmtTime = (iso) => {
     const d = new Date(iso);
-    return isNaN(d) ? '' : d.toLocaleTimeString('tr-TR');
+    return isNaN(d) ? '' : d.toLocaleTimeString(document.documentElement.lang || 'tr');
   };
   function timer(untilIso) {
     const t = Date.parse(untilIso);
@@ -1176,7 +1182,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
   function remaining(t) {
     const s = Math.floor((t - Date.now()) / 1000);
-    if (s <= 0) return 'süre doldu';
+    if (s <= 0) return gettext('süre doldu');
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     const mm = String(m).padStart(2, '0'), rr = String(r).padStart(2, '0');
     return h ? `${h}:${mm}:${rr}` : `${m}:${rr}`;
@@ -3742,7 +3748,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         msg.append(document.createTextNode(' · '), el('span', { cls: 'mono', text: st.target }));
       }
       if (typeof st.incident_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(incident #' + st.incident_id + ')' }));
-      else if (typeof st.event_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(olay #' + st.event_id + ')' }));
+      else if (typeof st.event_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(' + gettext('olay') + ' #' + st.event_id + ')' }));
       const chipEl = el('span', { cls: 'chip ' + tone, text: stage[0] });
       const li = el('li', { cls: fresh.has(st.id) ? 'fresh' : '' }, el('span', { cls: 't mono', text: fmtTime(st.created_at) }), chipEl, msg);
       if (typeof st.note === 'string' && st.note) li.append(el('span', { cls: 'note', text: st.note }));
@@ -3756,7 +3762,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const btn = $('flow-toggle');
     btn.addEventListener('click', () => {
       flowPaused = !flowPaused;
-      btn.textContent = flowPaused ? 'Devam et' : 'Duraklat';
+      btn.textContent = flowPaused ? gettext('Devam et') : gettext('Duraklat');
       btn.setAttribute('aria-pressed', String(flowPaused));
       $('flow-paused').hidden = !flowPaused;
       if (!flowPaused) renderFlow();
@@ -3779,17 +3785,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     initFlow();
     initIncidents();
     if (typeof Centrifuge === 'undefined') {
-      setConn('bad', 'Canlı bağlantı yok');
-      banner([document.createTextNode('Centrifuge istemcisi yüklenemedi (dosya veya bütünlük kontrolü). Liste yüklendiğinde görünür ama canlı güncelleme ve butonlar çalışmaz.')]);
+      setConn('bad', gettext('Canlı bağlantı yok'));
+      banner([document.createTextNode(gettext('Centrifuge istemcisi yüklenemedi (dosya veya bütünlük kontrolü). Liste yüklendiğinde görünür ama canlı güncelleme ve butonlar çalışmaz.'))]);
       return;
     }
     client = new Centrifuge(cfg.wsUrl);
-    client.on('connecting', () => setConn('warn', 'Bağlanıyor…'));
-    client.on('connected', () => { setConn('ok', 'Canlı'); banner([]); loadSnapshot(); scheduleStats(); });
+    client.on('connecting', () => setConn('warn', gettext('Bağlanıyor…')));
+    client.on('connected', () => { setConn('ok', gettext('Canlı')); banner([]); loadSnapshot(); scheduleStats(); });
     client.on('disconnected', (ctx) => {
-      setConn('bad', 'Bağlantı yok');
+      setConn('bad', gettext('Bağlantı yok'));
       if (ctx && ctx.code === 4501) {
-        banner([document.createTextNode('Canlı bağlantı oturum doğrulamasından geçemedi. Sayfayı '), el('code', { text: 'localhost' }), document.createTextNode(' ile açtığından ve yönetici (is_staff) olarak giriş yaptığından emin ol. '), el('a', { text: 'Giriş', attrs: { href: '/admin/login/?next=/panel/' } })]);
+        banner([document.createTextNode(gettext('Canlı bağlantı oturum doğrulamasından geçemedi. Sayfayı ')), el('code', { text: 'localhost' }), document.createTextNode(gettext(' ile açtığından ve yönetici (is_staff) olarak giriş yaptığından emin ol. ')), el('a', { text: gettext('Giriş'), attrs: { href: '/admin/login/?next=/panel/' } })]);
       }
     });
     client.on('error', (ctx) => console.warn('centrifuge error', ctx));
@@ -3799,7 +3805,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       sub.on('subscribed', () => loadSnapshot());
       sub.on('error', (ctx) => {
         const err = ctx && ctx.error;
-        toast(`Kanal ${ch}: ${err && err.message ? err.message : 'abonelik hatası'}`, 'bad');
+        const msg = err && err.message ? err.message : gettext('abonelik hatası');
+        toast(interpolate(gettext('Kanal %(ch)s: %(msg)s'), { ch, msg }, true), 'bad');
       });
       sub.subscribe();
     }
@@ -3808,7 +3815,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
   const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
-  const socTitles = {overview:['Ağınızdaki hareketi izleyin.','Gerçek olay kayıtları · Kaynaktan hedefe görünürlük'],events:['Olay kayıtları','Kaynak, hedef, risk ve durum bazında inceleme'],incidents:['Incident incelemeleri','Kanıtlar, ajan çalışmaları ve analist kararları'],actions:['Müdahale merkezi','Onay, ret, engelleme süresi ve geri alma'],analytics:['Trafik ve risk analizi','Seçilen zaman aralığındaki sunucu istatistikleri'],ml:['Model değerlendirmesi','Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması'],assets:['Varlık Yönetimi','Cihaz envanteri, kritiklik ve bilinen CVE bulguları'],attck:['MITRE ATT&CK Matrisi','Tanınan tekniklerin gerçek trafikte kapsama durumu'],replay:['Saldırı Tekrarı (Attack Replay)','Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu'],loganalyzer:['Zeek Log Analizi','Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi'],sources:['Kaynak incelemesi','Bir kaynak IP seçerek zaman çizelgesini açın.'],scenario:['Senaryo Analizi (What-If)','Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla'],all:['Tüm operasyon kayıtları','Mevcut paneldeki bütün bölümler']};
+  const socTitles = {
+    overview: [gettext('Ağınızdaki hareketi izleyin.'), gettext('Gerçek olay kayıtları · Kaynaktan hedefe görünürlük')],
+    events: [gettext('Olay kayıtları'), gettext('Kaynak, hedef, risk ve durum bazında inceleme')],
+    incidents: [gettext('Incident incelemeleri'), gettext('Kanıtlar, ajan çalışmaları ve analist kararları')],
+    actions: [gettext('Müdahale merkezi'), gettext('Onay, ret, engelleme süresi ve geri alma')],
+    analytics: [gettext('Trafik ve risk analizi'), gettext('Seçilen zaman aralığındaki sunucu istatistikleri')],
+    ml: [gettext('Model değerlendirmesi'), gettext('Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması')],
+    assets: [gettext('Varlık Yönetimi'), gettext('Cihaz envanteri, kritiklik ve bilinen CVE bulguları')],
+    attck: [gettext('MITRE ATT&CK Matrisi'), gettext('Tanınan tekniklerin gerçek trafikte kapsama durumu')],
+    replay: [gettext('Saldırı Tekrarı (Attack Replay)'), gettext('Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu')],
+    loganalyzer: [gettext('Zeek Log Analizi'), gettext('Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi')],
+    sources: [gettext('Kaynak incelemesi'), gettext('Bir kaynak IP seçerek zaman çizelgesini açın.')],
+    scenario: [gettext('Senaryo Analizi (What-If)'), gettext('Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla')],
+    all: [gettext('Tüm operasyon kayıtları'), gettext('Mevcut paneldeki bütün bölümler')],
+  };
   const socGroups = new Map();
   const socDemo = [
     {id:-1,source_ip:'203.0.113.7',target_host:'DEMO İstanbul',attack_type:'brute_force',risk_level:'high',a:[-77,39],b:[29,41]},

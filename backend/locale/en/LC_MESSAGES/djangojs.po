@@ -1,0 +1,249 @@
+# English translations for the Attack Detection Panel's JS strings (kaynak dil: Türkçe).
+# Served to the browser via django.views.i18n.JavaScriptCatalog (gettext()/interpolate()).
+msgid ""
+msgstr ""
+"Project-Id-Version: ai-cyber-attack-detection\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 11:30+0300\n"
+"PO-Revision-Date: 2026-12-22 11:30+0300\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Ağınızdaki hareketi izleyin."
+msgstr "Watch the activity on your network."
+
+msgid "Gerçek olay kayıtları · Kaynaktan hedefe görünürlük"
+msgstr "Real event records · Source-to-target visibility"
+
+msgid "Olay kayıtları"
+msgstr "Event records"
+
+msgid "Kaynak, hedef, risk ve durum bazında inceleme"
+msgstr "Review by source, target, risk and status"
+
+msgid "Incident incelemeleri"
+msgstr "Incident reviews"
+
+msgid "Kanıtlar, ajan çalışmaları ve analist kararları"
+msgstr "Evidence, agent runs and analyst decisions"
+
+msgid "Müdahale merkezi"
+msgstr "Response center"
+
+msgid "Onay, ret, engelleme süresi ve geri alma"
+msgstr "Approval, rejection, block duration and rollback"
+
+msgid "Trafik ve risk analizi"
+msgstr "Traffic and risk analysis"
+
+msgid "Seçilen zaman aralığındaki sunucu istatistikleri"
+msgstr "Server statistics for the selected time range"
+
+msgid "Model değerlendirmesi"
+msgstr "Model evaluation"
+
+msgid "Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması"
+msgstr "Offline test: XGBoost vs. rule-based detection comparison"
+
+msgid "Varlık Yönetimi"
+msgstr "Asset Management"
+
+msgid "Cihaz envanteri, kritiklik ve bilinen CVE bulguları"
+msgstr "Device inventory, criticality and known CVE findings"
+
+msgid "MITRE ATT&CK Matrisi"
+msgstr "MITRE ATT&CK Matrix"
+
+msgid "Tanınan tekniklerin gerçek trafikte kapsama durumu"
+msgstr "Coverage of recognized techniques in real traffic"
+
+msgid "Saldırı Tekrarı (Attack Replay)"
+msgstr "Attack Replay"
+
+msgid "Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu"
+msgstr "Command to replay recorded lab traffic through the real detection pipeline"
+
+msgid "Zeek Log Analizi"
+msgstr "Zeek Log Analyzer"
+
+msgid "Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi"
+msgstr "Offline, read-only analysis of an uploaded conn.log/ssh.log file"
+
+msgid "Kaynak incelemesi"
+msgstr "Source review"
+
+msgid "Bir kaynak IP seçerek zaman çizelgesini açın."
+msgstr "Pick a source IP to open its timeline."
+
+msgid "Senaryo Analizi (What-If)"
+msgstr "Scenario Analysis (What-If)"
+
+msgid "Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla"
+msgstr "Without changing anything in the system: compute over the topology and rules"
+
+msgid "Tüm operasyon kayıtları"
+msgstr "All operations records"
+
+msgid "Mevcut paneldeki bütün bölümler"
+msgstr "Every section of the current panel"
+
+msgid "olay"
+msgstr "event"
+
+msgid "Devam et"
+msgstr "Resume"
+
+msgid "Duraklat"
+msgstr "Pause"
+
+msgid "Canlı bağlantı yok"
+msgstr "No live connection"
+
+msgid "Centrifuge istemcisi yüklenemedi (dosya veya bütünlük kontrolü). Liste yüklendiğinde görünür ama canlı güncelleme ve butonlar çalışmaz."
+msgstr "The Centrifuge client failed to load (file or integrity check). The list still appears once loaded, but live updates and buttons won't work."
+
+msgid "Bağlanıyor…"
+msgstr "Connecting…"
+
+msgid "Canlı"
+msgstr "Live"
+
+msgid "Bağlantı yok"
+msgstr "Disconnected"
+
+msgid "Canlı bağlantı oturum doğrulamasından geçemedi. Sayfayı "
+msgstr "The live connection failed session authentication. Make sure you opened the page with "
+
+msgid " ile açtığından ve yönetici (is_staff) olarak giriş yaptığından emin ol. "
+msgstr " and are logged in as a staff user. "
+
+msgid "Giriş"
+msgstr "Log in"
+
+msgid "abonelik hatası"
+msgstr "subscription error"
+
+msgid "Kanal %(ch)s: %(msg)s"
+msgstr "Channel %(ch)s: %(msg)s"
+
+msgid "Sensör"
+msgstr "Sensor"
+
+msgid "Kuyruk"
+msgstr "Queue"
+
+msgid "Politika"
+msgstr "Policy"
+
+msgid "Eylem"
+msgstr "Action"
+
+msgid "Bildirim"
+msgstr "Notification"
+
+msgid "Karar"
+msgstr "Decision"
+
+msgid "Sistem"
+msgstr "System"
+
+msgid "Sensörden olay alındı"
+msgstr "Event received from sensor"
+
+msgid "İnceleme kuyruğa alınmadı (aynı IP için görev zaten bekliyor)"
+msgstr "Review not queued (a task for this IP is already pending)"
+
+msgid "Agent incelemeyi tamamladı"
+msgstr "Agent finished the review"
+
+msgid "Agent incelemesi başarısız"
+msgstr "Agent review failed"
+
+msgid "Incident açıldı"
+msgstr "Incident opened"
+
+msgid "Incident gerçek saldırı olarak onaylandı"
+msgstr "Incident confirmed as a real attack"
+
+msgid "Incident çözüldü"
+msgstr "Incident resolved"
+
+msgid "Incident yanlış alarm olarak kapandı"
+msgstr "Incident closed as a false positive"
+
+msgid "%(kind)s önerildi"
+msgstr "%(kind)s proposed"
+
+msgid "%(kind)s önerisi korumalı hedef nedeniyle reddedildi"
+msgstr "%(kind)s proposal refused due to protected target"
+
+msgid "%(kind)s zaten var, tekrar açılmadı"
+msgstr "%(kind)s already exists, not reopened"
+
+msgid "%(kind)s uygulandı"
+msgstr "%(kind)s executed"
+
+msgid "%(kind)s kuru çalıştırıldı"
+msgstr "%(kind)s dry-run executed"
+
+msgid "%(kind)s onay süresi dolduğu için uygulanmadı"
+msgstr "%(kind)s not executed, approval window expired"
+
+msgid "%(kind)s korumalı hedef, uygulanmadı"
+msgstr "%(kind)s not executed, protected target"
+
+msgid "%(kind)s uygulanamadı"
+msgstr "%(kind)s could not be executed"
+
+msgid "Bildirim e-postası gönderildi"
+msgstr "Notification email sent"
+
+msgid "Bildirim atlandı (bekleme süresi)"
+msgstr "Notification skipped (cooldown)"
+
+msgid "Bildirim gönderilemedi"
+msgstr "Notification could not be sent"
+
+msgid "%(kind)s operatör tarafından reddedildi"
+msgstr "%(kind)s rejected by operator"
+
+msgid "%(kind)s geri alındı"
+msgstr "%(kind)s rolled back"
+
+msgid "%(kind)s geri alınamadı"
+msgstr "%(kind)s could not be rolled back"
+
+msgid "%(kind)s süresi doldu"
+msgstr "%(kind)s expired"
+
+msgid "Yalnızca model"
+msgstr "Model only"
+
+msgid "Kurallar tetiklenmedi; model bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,85, yüksek risk çıkmaz."
+msgstr "No rules triggered; the model saw an attack class with high probability. Score caps at 0.85, never comes out high risk."
+
+msgid "Kural + model"
+msgstr "Rule + model"
+
+msgid "Kural tetiklendi ve model de aynı saldırı türünü gördü."
+msgstr "A rule triggered and the model saw the same attack type."
+
+msgid "Yalnızca LSTM"
+msgstr "LSTM only"
+
+msgid "Kurallar ve model (varsa) tetiklenmedi; LSTM, aynı kaynaktan ardışık pencerelerin dizisine bakarak bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,80, yüksek risk çıkmaz."
+msgstr "Neither rules nor the model (if any) triggered; LSTM, looking at the sequence of consecutive windows from the same source, saw an attack class with high probability. Score caps at 0.80, never comes out high risk."
+
+msgid "Yalnızca anomali"
+msgstr "Anomaly only"
+
+msgid "Kurallar ve model (varsa) tetiklenmedi; otomatik kodlayıcının yeniden kurma hatası eğitim eşiğini aştı. Belirli bir saldırı türü iddia etmez, skoru en çok 0,75, yüksek risk çıkmaz."
+msgstr "Neither rules nor the model (if any) triggered; the autoencoder's reconstruction error exceeded the training threshold. Does not claim a specific attack type, score caps at 0.75, never comes out high risk."
+
+msgid "süre doldu"
+msgstr "expired"

@@ -95,16 +95,33 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
-`{% trans %}`, `django.views.i18n.JavaScriptCatalog`) — ayrı/elle tutulan bir çeviri sözlüğü değil,
-hem şablonlar hem panelin JS'i (`gettext()`/`ngettext()`, bkz. `/jsi18n/`) AYNI `.po` kataloğundan
-(`backend/locale/en/LC_MESSAGES/django.po`) okur. Üstteki başlık/sekmeler/KPI'lar gibi statik
-şablon metni çevrilidir; sağ üstteki TR/EN düğmeleriyle değiştirilir, çerezle kalıcı olur.
-**Henüz kapsam dışı:** panelin asıl içeriğini JS ile üreten ~3000 satırlık kısım (tablolar,
-chip'ler, hata mesajları, her sekmenin dinamik gövdesi) — bu, sekme sekme sonraki adımlarda
-eklenecek, aynı kataloğa yeni `gettext()` çağrıları eklemek yeterli (yeni altyapı gerekmiyor).
-Yeni Türkçe metin eklenince: `python manage.py makemessages -l en -d django`, `locale/en/LC_MESSAGES/django.po`
-dosyasına İngilizce çeviriyi ekle, `python manage.py compilemessages`.
+**Dil desteği (TR-EN, Adım 1-2):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+`{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
+çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
+olarak servis edilse de kaynakta ayrılar:
+  - `locale/en/LC_MESSAGES/django.po` — şablonlardaki (`{% trans %}`) statik metin: başlık, sekme
+    isimleri, KPI etiketleri, `flow-card` gibi statik kart metinleri.
+  - `locale/en/LC_MESSAGES/djangojs.po` — panelin JS'inde (`gettext()`/`interpolate()`, STAGE,
+    stepText, DETECTED_BY, socTitles, bağlantı durumu mesajları gibi) kullanılan metin.
+  **Önemli:** `manage.py makemessages -d django` panel.html içindeki `<script>` bloklarını TARAMAZ
+  (yalnızca `{% trans %}` şablon etiketlerini bulur); JS'teki `gettext()` çağrıları için
+  `makemessages -d djangojs -e html` çalıştırmak gerekir — ki bu da JS-içinde-HTML ayrıştırmasının
+  kırılganlığı yüzünden bazı dizeleri atlayabiliyor (özellikle virgüllü/çok satırlı dict literal'ları).
+  Bu adımda bazı JS dizeleri elle kontrol edilip `djangojs.po`'ya elle eklendi — yeni JS metni eklerken
+  hem `makemessages` çıktısını hem elle eklenen kaydı kontrol et. `gettext()` çağrısı **doğrudan**
+  yapılmalı (bir sarmalayıcı fonksiyon üzerinden değil — `xgettext` yalnızca `gettext(...)`/`ngettext(...)`
+  gibi literal çağrıları tanır, kendi yazdığın bir yardımcı fonksiyonun içini görmez).
+  Değişken içeren metinlerde `interpolate(gettext('%(x)s ...'), {x}, true)` kalıbı kullanılıyor.
+  Kapsanan: üst başlık/sekmeler/KPI'lar (Adım 1) + Canlı görünüm sekmesi (akış listesi, duraklat/devam
+  düğmesi, bağlantı durumu mesajları, STAGE/DETECTED_BY gibi tüm sekmelerde paylaşılan yardımcılar,
+  `socTitles` — sekme başlıkları artık dil değişince de güncelleniyor) (Adım 2).
+  **Henüz kapsam dışı:** diğer sekmelerin (Olaylar, Incident'ler, Müdahaleler, Analizler, Model
+  değerlendirmesi, Varlık Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo
+  Analizi, Tüm kayıtlar) kendi dinamik tablo/chip/hata metinleri — sonraki adımlarda sekme sekme
+  eklenecek. Yeni Türkçe metin eklenince: şablonda `{% trans %}` kullanılıyorsa
+  `makemessages -l en -d django`; JS içinde `gettext()` kullanılıyorsa `makemessages -l en -d djangojs -e html`
+  (çıktıyı kontrol et, eksikse elle ekle), sonra ilgili `.po` dosyasına İngilizce çeviriyi ekle,
+  `python manage.py compilemessages`.
 
 - **Onay bekleyen eylemler** kartlarında Onayla / Reddet. Kartta hedefin kimliği ve nedeni yazar
   (saldırı türü, risk, hedefin olayın kaynak adresi olup olmadığı, öneren); bu satırlar yalnızca

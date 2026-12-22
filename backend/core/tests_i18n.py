@@ -32,6 +32,8 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Attack Detection Panel", body)
         self.assertIn("Live view", body)
         self.assertIn("MITRE ATT&CK Matrix", body)
+        self.assertIn("Live feed", body)  # flow-card başlığı ("Canlı akış")
+        self.assertIn("Pause", body)      # flow-toggle düğmesinin varsayılan metni
 
     def test_language_choice_persists_across_requests_via_cookie(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
@@ -53,3 +55,18 @@ class JavaScriptCatalogTests(TestCase):
         resp = self.client.get("/jsi18n/")
         self.assertEqual(resp.status_code, 200)
         self.assertIn("gettext", resp.content.decode())
+
+    def test_catalog_contains_the_actual_js_translations_in_english(self):
+        # "gettext" kelimesinin geçmesi sadece sarmalayıcı kodun yüklendiğini gösterir;
+        # asıl çeviri verisinin (djangojs domain) katalogda olup olmadığını KANITLAMAZ.
+        # Bu yüzden burada gerçek bir çeviriyi arıyoruz (panel.html'deki JS: STAGE dict,
+        # flow-toggle metni) — jsi18n.po dosyası django yerine djangojs domain'inde
+        # tutulmazsa bu test başarısız olur.
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/jsi18n/").content.decode()
+        self.assertIn("Resume", body)   # "Devam et"
+        self.assertIn("Sensor", body)   # STAGE["ingest"]
+
+    def test_catalog_stays_turkish_when_language_not_switched(self):
+        body = self.client.get("/jsi18n/").content.decode()
+        self.assertNotIn("Resume", body)

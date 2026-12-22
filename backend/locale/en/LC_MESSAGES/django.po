@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:05+0300\n"
+"POT-Creation-Date: 2026-12-22 11:11+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -140,3 +140,23 @@ msgstr "High-risk events"
 #: core/templates/core/panel.html:406
 msgid "Korumalı hedef nedeniyle reddedilen"
 msgstr "Refused due to protected target"
+
+#: core/templates/core/panel.html:429
+msgid "Canlı akış"
+msgstr "Live feed"
+
+#: core/templates/core/panel.html:429
+msgid "sensörden eyleme her adım"
+msgstr "every step from sensor to action"
+
+#: core/templates/core/panel.html:431
+msgid "duraklatıldı"
+msgstr "paused"
+
+#: core/templates/core/panel.html:432
+msgid "Duraklat"
+msgstr "Pause"
+
+#: core/templates/core/panel.html:436
+msgid "Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir."
+msgstr "No steps yet. The feed appears here once the sensor sends an event."
