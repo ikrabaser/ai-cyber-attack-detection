@@ -1,43 +1,38 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>CyberGuard — Security Operations</title>
-
-    <script nonce="{{ nonce }}">
-        try {
-            document.documentElement.dataset.theme =
-                localStorage.getItem("landing-theme") ||
-                (matchMedia("(prefers-color-scheme: dark)").matches
-                    ? "dark" : "light");
-        } catch {}
-    </script>
-
-    <style nonce="{{ nonce }}">
-        {% include "website/landing.css" %}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CyberGuard — Security Operations</title>
+<script nonce="{{ nonce }}">
+try {
+    document.documentElement.dataset.theme =
+        localStorage.getItem("landing-theme") ||
+        (matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark" : "light");
+} catch {}
+</script>
+<style nonce="{{ nonce }}">
+{% include "website/landing.css" %}
+</style>
 </head>
-
 <body>
+
 <header class="nav">
-    <a href="/" class="brand">
-        <span class="brand-mark">C</span>
+    <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"></span>
         CyberGuard
     </a>
 
     <nav class="nav-links">
         <a href="#platform">{{ copy.platform }}</a>
         <a href="#architecture">{{ copy.architecture }}</a>
-        <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">
-            GitHub
-        </a>
+        <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
     </nav>
 
     <div class="nav-actions">
-        <form action="{% url 'set_language' %}" method="post"
-              class="language" aria-label="{{ copy.language }}">
+        <form action="{% url 'set_language' %}" method="post" class="language">
             {% csrf_token %}
             <input type="hidden" name="next" value="/">
             <button name="language" value="tr"
@@ -45,128 +40,426 @@
             <button name="language" value="en"
                 class="{% if lang == 'en' %}active{% endif %}">EN</button>
         </form>
-
         <button id="theme-toggle" class="theme-button"
                 aria-label="{{ copy.theme }}">&#9680;</button>
-
-        <a href="/panel/" class="button small">{{ copy.signin }} &rarr;</a>
+        <a class="button nav-button" href="/panel/">
+            {{ copy.signin }} <span>&#8599;</span>
+        </a>
     </div>
 </header>
 
 <main>
-    <section class="hero">
-        <p class="eyebrow">{{ copy.eyebrow }}</p>
-        <h1>{{ copy.title }}</h1>
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow">
+            <span class="indicator"></span>
+            {{ copy.eyebrow }}
+        </div>
+
+        {% if lang == "tr" %}
+        <h1>Tehditleri görün.<span>Kontrol sizde.</span></h1>
+        {% else %}
+        <h1>See threats.<span>Stay in control.</span></h1>
+        {% endif %}
+
         <p class="description">{{ copy.description }}</p>
 
         <div class="hero-actions">
-            <a href="/panel/" class="button">{{ copy.signin }} &rarr;</a>
-            <a href="#platform" class="secondary">{{ copy.explore }}</a>
-        </div>
-    </section>
-
-    <section class="preview" aria-label="{{ copy.preview }}">
-        <div class="preview-header">
-            <strong>CyberGuard / Workspace</strong>
-            <span>{{ copy.preview }}</span>
+            <a href="/panel/" class="button">
+                {{ copy.signin }} <span>&#8599;</span>
+            </a>
+            <a href="#platform" class="secondary">
+                {{ copy.explore }} <span>&darr;</span>
+            </a>
         </div>
 
-        <div class="workspace">
-            <aside class="sidebar">
-                <span class="selected">{{ copy.overview }}</span>
+        <div class="hero-details">
+            <div>
+                <strong>ML</strong>
+                <small>{{ copy.detect }}</small>
+            </div>
+            <div>
+                <strong>AI</strong>
+                <small>{{ copy.analyze }}</small>
+            </div>
+            <div>
+                <strong>SOC</strong>
+                <small>{{ copy.respond }}</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="product">
+        <div class="product-top">
+            <div class="window-dots"><i></i><i></i><i></i></div>
+            <span>CyberGuard / Workspace</span>
+            <span class="demo-label">DEMO</span>
+        </div>
+
+        <div class="console">
+            <div class="console-head">
+                <div class="console-brand">
+                    <span class="mini-brand"></span>
+                    <strong>CyberGuard</strong>
+                </div>
+
+                <div class="console-status">
+                    <i></i>
+                    {% if lang == "tr" %}Simülasyon{% else %}Simulation{% endif %}
+                </div>
+            </div>
+
+            <div class="console-nav">
+                <span class="selected">
+                    {% if lang == "tr" %}Canlı görünüm{% else %}Live view{% endif %}
+                </span>
                 <span>{{ copy.incidents }}</span>
-                <span>Threat Intelligence</span>
                 <span>{{ copy.assets }}</span>
-                <span>{{ copy.response }}</span>
                 <span>ML Analytics</span>
-            </aside>
+            </div>
 
-            <div class="dashboard">
-                <h2>{{ copy.overview }}</h2>
+            <div class="console-content">
+                <div class="console-title">
+                    <div>
+                        <p>NETWORK OPERATIONS</p>
+                        <h2>
+                            {% if lang == "tr" %}
+                                Ağ görünürlüğü
+                            {% else %}
+                                Network visibility
+                            {% endif %}
+                        </h2>
+                    </div>
+                    <button id="motion-toggle" class="motion-button">
+                        {% if lang == "tr" %}Duraklat{% else %}Pause{% endif %}
+                    </button>
+                </div>
 
                 <div class="metrics">
                     <article>
-                        <small>{{ copy.total }}</small>
-                        <strong>1,284</strong>
+                        <span>
+                            {% if lang == "tr" %}Yüksek risk{% else %}High risk{% endif %}
+                        </span>
+                        <strong class="critical">12</strong>
                     </article>
                     <article>
-                        <small>{{ copy.critical }}</small>
-                        <strong class="critical">08</strong>
+                        <span>
+                            {% if lang == "tr" %}Aktif engel{% else %}Active blocks{% endif %}
+                        </span>
+                        <strong>02</strong>
                     </article>
                     <article>
-                        <small>{{ copy.pending }}</small>
+                        <span>{{ copy.pending }}</span>
                         <strong>03</strong>
                     </article>
                 </div>
 
-                <div class="chart">
-                    <h3>{{ copy.activity }}</h3>
-                    <div class="bars" aria-hidden="true">
-                        <i></i><i></i><i></i><i></i><i></i><i></i>
-                        <i></i><i></i><i></i><i></i><i></i><i></i>
-                        <i></i><i></i><i></i><i></i><i></i><i></i>
+                <div class="network">
+                    <div class="network-header">
+                        <span>
+                            {% if lang == "tr" %}Yerel ağ / Şematik{% else %}Local network / Schematic{% endif %}
+                        </span>
+                        <span>5 &rarr; 3</span>
+                    </div>
+                    <canvas id="network-canvas"
+                            aria-label="{{ copy.preview }}"></canvas>
+                    <div class="network-legend">
+                        <span><i class="dot red"></i>High</span>
+                        <span><i class="dot amber"></i>Medium</span>
+                        <span><i class="dot green"></i>Low</span>
                     </div>
                 </div>
 
-                <div class="event">
-                    <span>Brute Force</span>
-                    <code>192.0.2.41</code>
-                    <span class="critical">High</span>
-                </div>
-                <div class="event">
-                    <span>Port Scan</span>
-                    <code>198.51.100.8</code>
-                    <span>Medium</span>
+                <div class="event-list">
+                    <div class="event">
+                        <span>Brute Force</span>
+                        <code>192.0.2.41</code>
+                        <span class="critical">High</span>
+                    </div>
+                    <div class="event">
+                        <span>Port Scan</span>
+                        <code>198.51.100.8</code>
+                        <span class="warning">Medium</span>
+                    </div>
                 </div>
             </div>
         </div>
-    </section>
 
-    <section id="platform" class="section">
+        <div class="product-caption">
+            {{ copy.preview }}
+        </div>
+    </div>
+</section>
+
+<section class="technology">
+    <span>Zeek</span>
+    <span>XGBoost</span>
+    <span>Autoencoder</span>
+    <span>LSTM</span>
+    <span>Django</span>
+    <span>Centrifugo</span>
+</section>
+
+<section id="platform" class="section">
+    <div class="section-heading">
         <h2>{{ copy.capabilities }}</h2>
-        <div class="features">
-            <article>
+        <p>{{ copy.description }}</p>
+    </div>
+
+    <div class="features">
+        <article class="feature">
+            <div class="feature-visual detection">
+                <div class="signal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="signal-line"></div>
+            </div>
+            <div class="feature-content">
                 <h3>{{ copy.detect }}</h3>
                 <p>{{ copy.detect_desc }}</p>
-            </article>
-            <article>
+                <div class="tags"><span>XGBoost</span><span>LSTM</span></div>
+            </div>
+        </article>
+
+        <article class="feature">
+            <div class="feature-visual analysis">
+                <div class="terminal-line">event.classification</div>
+                <div class="terminal-result">anomaly_detected</div>
+                <div class="terminal-line">model.explain()</div>
+                <div class="terminal-result">feature_contributions</div>
+            </div>
+            <div class="feature-content">
                 <h3>{{ copy.analyze }}</h3>
                 <p>{{ copy.analyze_desc }}</p>
-            </article>
-            <article>
+                <div class="tags"><span>AI Agent</span><span>XAI</span></div>
+            </div>
+        </article>
+
+        <article class="feature">
+            <div class="feature-visual remediation">
+                <div class="response-card">
+                    <span class="response-icon">&#10003;</span>
+                    <div>
+                        <strong>Human approval</strong>
+                        <small>Policy verification</small>
+                    </div>
+                </div>
+                <div class="response-card">
+                    <span class="response-icon">&#8634;</span>
+                    <div>
+                        <strong>Rollback</strong>
+                        <small>Reversible action</small>
+                    </div>
+                </div>
+            </div>
+            <div class="feature-content">
                 <h3>{{ copy.respond }}</h3>
                 <p>{{ copy.respond_desc }}</p>
-            </article>
-        </div>
-    </section>
+                <div class="tags"><span>Policy</span><span>Audit</span></div>
+            </div>
+        </article>
+    </div>
+</section>
 
-    <section id="architecture" class="section">
-        <h2>{{ copy.architecture_title }}</h2>
-        <div class="pipeline">
-            <span>Zeek</span><b>&rarr;</b>
-            <span>XGBoost / LSTM</span><b>&rarr;</b>
-            <span>Django</span><b>&rarr;</b>
-            <span>AI Agent</span><b>&rarr;</b>
-            <span>Response</span>
-        </div>
-    </section>
+<section id="architecture" class="architecture section">
+    <h2>{{ copy.architecture_title }}</h2>
+    <div class="pipeline">
+        <div><strong>Zeek</strong><small>Network telemetry</small></div>
+        <b>&rarr;</b>
+        <div><strong>ML Engine</strong><small>Risk scoring</small></div>
+        <b>&rarr;</b>
+        <div><strong>Django</strong><small>Event correlation</small></div>
+        <b>&rarr;</b>
+        <div><strong>AI Agent</strong><small>Investigation</small></div>
+        <b>&rarr;</b>
+        <div><strong>Response</strong><small>Policy control</small></div>
+    </div>
+</section>
 </main>
 
 <footer>
-    <strong>CyberGuard</strong>
-    <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+    <a class="brand" href="/">
+        <span class="brand-mark"></span>CyberGuard
+    </a>
+    <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub &#8599;</a>
 </footer>
 
 <script nonce="{{ nonce }}">
-    document.getElementById("theme-toggle").addEventListener("click", () => {
-        const root = document.documentElement;
-        const theme = root.dataset.theme === "dark" ? "light" : "dark";
-        root.dataset.theme = theme;
+const root = document.documentElement;
 
-        try {
-            localStorage.setItem("landing-theme", theme);
-        } catch {}
+document.getElementById("theme-toggle").addEventListener("click", () => {
+    const theme = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = theme;
+    try { localStorage.setItem("landing-theme", theme); } catch {}
+});
+
+const canvas = document.getElementById("network-canvas");
+const ctx = canvas.getContext("2d");
+const toggle = document.getElementById("motion-toggle");
+const tr = root.lang === "tr";
+
+let running = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let visible = true;
+let frame = null;
+let width = 0;
+let height = 0;
+
+const sources = [
+    "192.0.2.41",
+    "192.0.2.50",
+    "198.51.100.8",
+    "198.51.100.77",
+    "203.0.113.9"
+];
+
+const targets = ["web-01", "db-01", "gateway"];
+const links = [
+    [0, 0, "#ca7775"],
+    [1, 1, "#ca7775"],
+    [2, 0, "#bfa16a"],
+    [3, 2, "#80bab6"],
+    [4, 1, "#ca7775"]
+];
+
+function bezier(a, b, c, d, t) {
+    const u = 1 - t;
+    return u*u*u*a + 3*u*u*t*b + 3*u*t*t*c + t*t*t*d;
+}
+
+function render(time = 0) {
+    if (!ctx || !width || !height) return;
+
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.strokeStyle = "#1d2a33";
+    ctx.lineWidth = .6;
+    ctx.beginPath();
+    for (let x = 16; x < width; x += 24) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+    }
+    for (let y = 16; y < height; y += 24) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    const x1 = width * .28;
+    const x2 = width * .76;
+    const sourceY = sources.map((_, i) => 42 + i * (height-75)/4);
+    const targetY = targets.map((_, i) => 55 + i * (height-105)/2);
+
+    ctx.font = "10px monospace";
+    ctx.fillStyle = "#6c828f";
+    ctx.textAlign = "center";
+    ctx.fillText(tr ? "KAYNAKLAR" : "SOURCES", x1, 20);
+    ctx.fillText(tr ? "HEDEFLER" : "TARGETS", x2, 20);
+
+    links.forEach(([from, to, color], i) => {
+        const y1 = sourceY[from];
+        const y2 = targetY[to];
+        const c1 = x1 + (x2-x1)*.35;
+        const c2 = x2 - (x2-x1)*.35;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(c1, y1-24, c2, y2-24, x2, y2);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = .48;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        const t = (time / (3700+i*320) + i*.21) % 1;
+        const px = bezier(x1, c1, c2, x2, t);
+        const py = bezier(y1, y1-24, y2-24, y2, t);
+
+        ctx.beginPath();
+        ctx.arc(px, py, 2.7, 0, Math.PI*2);
+        ctx.fillStyle = color;
+        ctx.fill();
     });
+
+    sources.forEach((name, i) => {
+        ctx.beginPath();
+        ctx.arc(x1, sourceY[i], 4, 0, Math.PI*2);
+        ctx.fillStyle = "#101a22";
+        ctx.fill();
+        ctx.strokeStyle = "#719d9f";
+        ctx.stroke();
+
+        ctx.textAlign = "right";
+        ctx.font = "10px monospace";
+        ctx.fillStyle = "#a6b5c0";
+        ctx.fillText(name, x1-12, sourceY[i]+3);
+    });
+
+    targets.forEach((name, i) => {
+        ctx.beginPath();
+        ctx.arc(x2, targetY[i], 10, 0, Math.PI*2);
+        ctx.strokeStyle = "#355c61";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x2, targetY[i], 4, 0, Math.PI*2);
+        ctx.fillStyle = "#80bab6";
+        ctx.fill();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#a6b5c0";
+        ctx.fillText(name, x2+14, targetY[i]+3);
+    });
+}
+
+function loop(time) {
+    render(time);
+    frame = running && visible ? requestAnimationFrame(loop) : null;
+}
+
+function syncAnimation() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+
+    toggle.textContent = running
+        ? (tr ? "Duraklat" : "Pause")
+        : (tr ? "Oynat" : "Play");
+
+    if (running && visible) {
+        frame = requestAnimationFrame(loop);
+    } else {
+        render(1200);
+    }
+}
+
+function resize() {
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.round(width*dpr);
+    canvas.height = Math.round(height*dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render(1200);
+}
+
+if (ctx) {
+    new ResizeObserver(resize).observe(canvas);
+
+    new IntersectionObserver(entries => {
+        visible = entries[0].isIntersecting;
+        syncAnimation();
+    }).observe(canvas);
+
+    toggle.addEventListener("click", () => {
+        running = !running;
+        syncAnimation();
+    });
+
+    resize();
+    syncAnimation();
+} else {
+    toggle.hidden = true;
+}
 </script>
 </body>
 </html>
