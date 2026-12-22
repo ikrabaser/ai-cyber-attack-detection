@@ -5,6 +5,7 @@ sayıları ve sabit metinleri döndürür.
 """
 
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext as _
 
 from . import correlation, realtime, triage
 from .models import Action, AnalysisRun, Incident
@@ -27,11 +28,13 @@ class IncidentNotFound(LookupError):
 def parse_id(raw):
     raw = (raw or "").strip()
     if not raw.isascii() or not raw.isdigit() or len(raw) > 12:
-        raise IncidentError("geçersiz incident numarası")
+        raise IncidentError(_("geçersiz incident numarası"))
     return int(raw)
 
 
-SYSTEM_DECIDERS = {"system:idle": "otomatik (hareketsizlik)"}
+def _system_deciders():
+    # Request anındaki aktif dile göre çevrilsin diye fonksiyon içinde (modül yüklenirken değil).
+    return {"system:idle": _("otomatik (hareketsizlik)")}
 
 
 def decider_label(decided_by):
@@ -41,8 +44,8 @@ def decider_label(decided_by):
     if decided_by.startswith("user:") and decided_by[5:].isdigit():
         User = get_user_model()
         name = User.objects.filter(pk=int(decided_by[5:])).values_list(User.USERNAME_FIELD, flat=True).first()
-        return name or f"silinmiş kullanıcı #{decided_by[5:]}"
-    return SYSTEM_DECIDERS.get(decided_by, "sistem")
+        return name or _("silinmiş kullanıcı #%(id)s") % {"id": decided_by[5:]}
+    return _system_deciders().get(decided_by, _("sistem"))
 
 
 def _run_item(run):
@@ -72,7 +75,7 @@ def build_incident(raw_id):
     try:
         incident = Incident.objects.get(pk=pk)
     except Incident.DoesNotExist:
-        raise IncidentNotFound("incident bulunamadı")
+        raise IncidentNotFound(_("incident bulunamadı"))
 
     events = list(incident.events.order_by("-created_at", "-id")[:MAX_EVENTS])
     runs = AnalysisRun.objects.filter(incident=incident).order_by("-started_at", "-id")[:MAX_RUNS]

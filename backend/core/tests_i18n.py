@@ -62,6 +62,15 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Medium and above", body)
         self.assertIn("No events yet.", body)
 
+    def test_incidents_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="inc-title">Incidents ', body)
+        self.assertIn("Related incidents", body)
+        self.assertIn("Shared target", body)
+        self.assertIn("No incidents yet.", body)
+        self.assertIn("No actions for this incident.", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -81,6 +90,28 @@ class BackendErrorMessageTests(TestCase):
         resp = self.client.get("/panel/api/events/", {"min_level": "nope"})
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(resp.json()["error"], "invalid level")
+
+    def test_incident_not_found_error_is_turkish_by_default(self):
+        resp = self.client.get("/panel/api/incident/", {"id": "999999"})
+        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp.json()["error"], "incident bulunamadı")
+
+    def test_incident_not_found_error_is_english_after_language_switch(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        resp = self.client.get("/panel/api/incident/", {"id": "999999"})
+        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp.json()["error"], "incident not found")
+
+    def test_system_decider_label_is_translated(self):
+        # decider_label()'daki SYSTEM_DECIDERS artık bir fonksiyon (modül yüklenirken değil,
+        # her çağrıda aktif dile göre çevrilsin diye) — bunu burada doğrudan test ediyoruz.
+        from core.incident_detail import decider_label
+
+        self.assertEqual(decider_label("system:idle"), "otomatik (hareketsizlik)")
+        from django.utils import translation
+
+        with translation.override("en"):
+            self.assertEqual(decider_label("system:idle"), "automatic (idle)")
 
 
 class JavaScriptCatalogTests(TestCase):
@@ -102,6 +133,7 @@ class JavaScriptCatalogTests(TestCase):
         body = self.client.get("/jsi18n/").content.decode()
         self.assertIn("Resume", body)   # "Devam et"
         self.assertIn("Sensor", body)   # STAGE["ingest"]
+        self.assertIn("Confirm attack", body)  # incidents tab button
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

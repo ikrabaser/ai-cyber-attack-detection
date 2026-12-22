@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:19+0300\n"
+"POT-Creation-Date: 2026-12-22 11:25+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -29,6 +29,27 @@ msgstr "invalid level"
 msgid "geçersiz zaman aralığı"
 msgstr "invalid time range"
 
+#: core/incident_detail.py:31
+msgid "geçersiz incident numarası"
+msgstr "invalid incident number"
+
+#: core/incident_detail.py:37
+msgid "otomatik (hareketsizlik)"
+msgstr "automatic (idle)"
+
+#: core/incident_detail.py:47
+#, python-format
+msgid "silinmiş kullanıcı #%(id)s"
+msgstr "deleted user #%(id)s"
+
+#: core/incident_detail.py:48
+msgid "sistem"
+msgstr "System"
+
+#: core/incident_detail.py:78
+msgid "incident bulunamadı"
+msgstr "incident not found"
+
 #: core/templates/core/panel.html:8 core/templates/core/panel.html:369
 msgid "Saldırı Tespit Paneli"
 msgstr "Attack Detection Panel"
@@ -49,7 +70,7 @@ msgstr "System"
 msgid "Koyu"
 msgstr "Dark"
 
-#: core/templates/core/panel.html:370
+#: core/templates/core/panel.html:370 core/templates/core/panel.html:443
 msgid "Açık"
 msgstr "Light"
 
@@ -73,7 +94,8 @@ msgstr "Operations sections"
 msgid "Canlı görünüm"
 msgstr "Live view"
 
-#: core/templates/core/panel.html:381 core/templates/core/panel.html:941
+#: core/templates/core/panel.html:381 core/templates/core/panel.html:484
+#: core/templates/core/panel.html:941
 msgid "Olaylar"
 msgstr "Events"
 
@@ -177,6 +199,148 @@ msgstr "Pause"
 msgid "Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir."
 msgstr "No steps yet. The feed appears here once the sensor sends an event."
 
+#: core/templates/core/panel.html:441
+msgid "Incident'ler"
+msgstr "Incidents"
+
+#: core/templates/core/panel.html:441
+msgid "aynı kaynağın olayları tek saldırı olarak"
+msgstr "the same source's events as one attack"
+
+#: core/templates/core/panel.html:442
+msgid "Incident listesi"
+msgstr "Incident list"
+
+#: core/templates/core/panel.html:444 core/templates/core/panel.html:952
+#: core/templates/core/panel.html:959
+msgid "Tümü"
+msgstr "All"
+
+#: core/templates/core/panel.html:449
+msgid "Kaynak"
+msgstr "Source"
+
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:476
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:946
+#: core/templates/core/panel.html:970
+msgid "Saldırı türü"
+msgstr "Attack type"
+
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:476
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+msgid "Düzey"
+msgstr "Level"
+
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:464
+msgid "Olay"
+msgstr "Event"
+
+#: core/templates/core/panel.html:449
+msgid "Son görülme"
+msgstr "Last seen"
+
+#: core/templates/core/panel.html:449 core/templates/core/panel.html:463
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:970
+msgid "Durum"
+msgstr "Status"
+
+#: core/templates/core/panel.html:453
+msgid "Henüz incident yok."
+msgstr "No incidents yet."
+
+#: core/templates/core/panel.html:459
+msgid "Kapat"
+msgstr "Close"
+
+#: core/templates/core/panel.html:465
+msgid "İlk / son görülme"
+msgstr "First / last seen"
+
+#: core/templates/core/panel.html:466
+msgid "En yüksek risk"
+msgstr "High-risk events"
+
+#: core/templates/core/panel.html:469
+msgid "Incident kararı"
+msgstr "Incidents"
+
+#: core/templates/core/panel.html:470
+msgid "Triage"
+msgstr "Triage"
+
+#: core/templates/core/panel.html:470
+msgid "kanıtlar ve öneri; karar senin"
+msgstr "evidence and a recommendation; the decision is yours"
+
+#: core/templates/core/panel.html:473
+msgid "İlişkili incident'ler"
+msgstr "Related incidents"
+
+#: core/templates/core/panel.html:473
+msgid "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil"
+msgstr "same target, different source IP, close in time — not a firm verdict"
+
+#: core/templates/core/panel.html:476 core/templates/core/panel.html:970
+msgid "Kaynak IP"
+msgstr "Source IP"
+
+#: core/templates/core/panel.html:476
+msgid "Paylaşılan hedef"
+msgstr "Shared target"
+
+#: core/templates/core/panel.html:476
+msgid "Zincir"
+msgstr "Chain"
+
+#: core/templates/core/panel.html:480
+msgid "İlişkili incident bulunamadı."
+msgstr "No related incidents found."
+
+#: core/templates/core/panel.html:481
+msgid "Ajan incelemeleri"
+msgstr "Agent reviews"
+
+#: core/templates/core/panel.html:483
+msgid "Henüz inceleme yok."
+msgstr "No reviews yet."
+
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:957
+#: core/templates/core/panel.html:970
+msgid "Zaman"
+msgstr "Time"
+
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+msgid "Risk"
+msgstr "Risk"
+
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+msgid "Özet"
+msgstr "Summary"
+
+#: core/templates/core/panel.html:491
+msgid "Eylemler"
+msgstr "Actions"
+
+#: core/templates/core/panel.html:494
+msgid "Tür"
+msgstr "Type"
+
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:970
+msgid "Hedef"
+msgstr "Target"
+
+#: core/templates/core/panel.html:494
+msgid "Oluşturuldu"
+msgstr "Created"
+
+#: core/templates/core/panel.html:494
+msgid "Etki bitişi"
+msgstr "Effect ends"
+
+#: core/templates/core/panel.html:498
+msgid "Bu incident için eylem yok."
+msgstr "No actions for this incident."
+
 #: core/templates/core/panel.html:942
 msgid "Olay filtreleri"
 msgstr "Event filters"
@@ -184,12 +348,6 @@ msgstr "Event filters"
 #: core/templates/core/panel.html:943
 msgid "Kaynak IP (önek)"
 msgstr "Source IP (prefix)"
-
-#: core/templates/core/panel.html:946 core/templates/core/panel.html:970
-#, fuzzy
-#| msgid "Saldırı Tekrarı"
-msgid "Saldırı türü"
-msgstr "Attack Replay"
 
 #: core/templates/core/panel.html:947
 msgid "tümü"
@@ -199,10 +357,6 @@ msgstr "all"
 msgid "En az düzey"
 msgstr "Minimum level"
 
-#: core/templates/core/panel.html:952 core/templates/core/panel.html:959
-msgid "Tümü"
-msgstr "All"
-
 #: core/templates/core/panel.html:953
 msgid "Orta ve üstü"
 msgstr "Medium and above"
@@ -210,10 +364,6 @@ msgstr "Medium and above"
 #: core/templates/core/panel.html:954
 msgid "Yalnız yüksek"
 msgstr "High only"
-
-#: core/templates/core/panel.html:957 core/templates/core/panel.html:970
-msgid "Zaman"
-msgstr "Time"
 
 #: core/templates/core/panel.html:960
 msgid "Son 1 saat"
@@ -230,30 +380,6 @@ msgstr "Last 7 days"
 #: core/templates/core/panel.html:965
 msgid "Temizle"
 msgstr "Clear"
-
-#: core/templates/core/panel.html:970
-msgid "Kaynak IP"
-msgstr "Source IP"
-
-#: core/templates/core/panel.html:970
-msgid "Hedef"
-msgstr "Target"
-
-#: core/templates/core/panel.html:970
-msgid "Risk"
-msgstr "Risk"
-
-#: core/templates/core/panel.html:970
-msgid "Düzey"
-msgstr "Level"
-
-#: core/templates/core/panel.html:970
-msgid "Durum"
-msgstr "Status"
-
-#: core/templates/core/panel.html:970
-msgid "Özet"
-msgstr "Summary"
 
 #: core/templates/core/panel.html:974
 msgid "Henüz olay yok."

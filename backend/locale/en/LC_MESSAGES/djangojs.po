@@ -293,3 +293,130 @@ msgstr "Open this source's timeline"
 
 msgid "Olay ayrıntısını aç"
 msgstr "Open event detail"
+
+# Incidents tab (step 4)
+msgid "bilinen kötü IP"
+msgstr "known bad IP"
+
+msgid "Ayrıntı"
+msgstr "Detail"
+
+msgid "Açık incident yok."
+msgstr "No open incidents."
+
+msgid "Henüz incident yok."
+msgstr "No incidents yet."
+
+msgid "%(open)s açık · %(total)s kayıt"
+msgstr "%(open)s open · %(total)s records"
+
+msgid "Incident %(id)s ayrıntısı"
+msgstr "Incident %(id)s detail"
+
+msgid "Emin misin?"
+msgstr "Are you sure?"
+
+msgid "incident bulunamadı"
+msgstr "incident not found"
+
+msgid "Incident ayrıntısı alınamadı: %(msg)s"
+msgstr "Could not retrieve incident detail: %(msg)s"
+
+msgid "Yükleniyor…"
+msgstr "Loading…"
+
+msgid "Saldırıyı onayla"
+msgstr "Confirm attack"
+
+msgid "Çöz"
+msgstr "Resolve"
+
+msgid "canlı bağlantı yok"
+msgstr "no live connection"
+
+msgid "tamam"
+msgstr "done"
+
+msgid "hata"
+msgstr "error"
+
+msgid "Incident #%(id)s: %(status)s"
+msgstr "Incident #%(id)s: %(status)s"
+
+msgid "Incident #%(id)s: %(msg)s%(code)s"
+msgstr "Incident #%(id)s: %(msg)s%(code)s"
+
+msgid "Saldırı olası"
+msgstr "Likely attack"
+
+msgid "Yanlış alarm olası"
+msgstr "Likely false positive"
+
+msgid "Belirsiz"
+msgstr "Uncertain"
+
+msgid "puan %(score)s · güven %%(conf)s"
+msgstr "score %(score)s · confidence %%(conf)s"
+
+msgid "Taktik:"
+msgstr "Tactic:"
+
+msgid "Saldırı yönünde"
+msgstr "Toward attack"
+
+msgid "Yanlış alarm yönünde"
+msgstr "Toward false positive"
+
+msgid "Bilgi"
+msgstr "Info"
+
+msgid "Karar veren"
+msgstr "Decided by"
+
+msgid "Kanıtlar (%(n)s)"
+msgstr "Evidence (%(n)s)"
+
+msgid "korumalı IP, engellenmez"
+msgstr "protected IP, won't be blocked"
+
+msgid "Onaylandı"
+msgstr "Confirmed"
+
+msgid "IP engelle"
+msgstr "Block IP"
+
+msgid "Host izole et"
+msgstr "Isolate host"
+
+msgid "Yapılandırma düzeltmesi"
+msgstr "Config fix"
+
+msgid "Onay bekliyor"
+msgstr "Pending approval"
+
+msgid "Uygulandı"
+msgstr "Executed"
+
+msgid "Kuru çalıştırma"
+msgstr "Dry run"
+
+msgid "Reddedildi"
+msgstr "Rejected"
+
+msgid "Korumalı hedef, reddedildi"
+msgstr "Protected target, refused"
+
+msgid "Süre doldu"
+msgstr "Expired"
+
+msgid "Geri alındı"
+msgstr "Rolled back"
+
+msgid "Başarısız"
+msgstr "Failed"
+
+msgid "Çalışıyor"
+msgstr "Running"
+
+msgid "Tamamlandı"
+msgstr "Completed"

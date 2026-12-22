@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-3):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-4):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -112,24 +112,40 @@ olarak servis edilse de kaynakta ayrılar:
   yapılmalı (bir sarmalayıcı fonksiyon üzerinden değil — `xgettext` yalnızca `gettext(...)`/`ngettext(...)`
   gibi literal çağrıları tanır, kendi yazdığın bir yardımcı fonksiyonun içini görmez).
   Değişken içeren metinlerde `interpolate(gettext('%(x)s ...'), {x}, true)` kalıbı kullanılıyor.
+  **Önemli (Adım 4'te yakalanan bir hata):** `makemessages -d django` yeni msgid'ler eklerken, hiç
+  alakasız ama metin olarak BENZEYEN eski bir msgid'in çevirisini "fuzzy" (`#, fuzzy` + `#| msgid "..."`
+  yorumuyla) otomatik kopyalayabiliyor — örneğin `"Saldırı türü"` → `"Saldırı Tekrarı"`'nin çevirisi
+  `"Attack Replay"` olarak kopyalanmıştı (yanlış). İyi haber: `compilemessages`/`msgfmt` varsayılan
+  olarak fuzzy girdileri `.mo`'ya DAHİL ETMİYOR (yani yanlış İngilizce metin asla kullanıcıya gösterilmez,
+  en kötü ihtimalle çeviri eksik kalır — Türkçe'ye düşer). Ama yine de: her `makemessages -d django`
+  çalıştırmasından sonra `grep "^#, fuzzy" -A2 django.po` ile kontrol et, fuzzy bulunan her girdiye
+  GERÇEK bir çeviri yaz ve `#, fuzzy`/`#| msgid "..."` yorum satırlarını SİL (yoksa msgstr dolu olsa
+  bile yine atlanır). Derledikten sonra `msgfmt --statistics` çıktısında "0 fuzzy" görmek hedef.
   Kapsanan: üst başlık/sekmeler/KPI'lar (Adım 1) + Canlı görünüm sekmesi (akış listesi, duraklat/devam
   düğmesi, bağlantı durumu mesajları, STAGE/DETECTED_BY gibi tüm sekmelerde paylaşılan yardımcılar,
   `socTitles` — sekme başlıkları artık dil değişince de güncelleniyor) (Adım 2) + Olaylar sekmesi
-  (filtre formu, tablo başlıkları, LEVEL/EVSTATUS, filtre hata mesajları) (Adım 3).
-  **Backend tarafı çeviri de başladı:** `core/event_filters.py`'deki doğrulama hataları artık
-  `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware` zaten aktif olduğu için
-  request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi. Aynı desen başka
+  (filtre formu, tablo başlıkları, LEVEL/EVSTATUS, filtre hata mesajları) (Adım 3) + Incident'ler
+  sekmesi (liste + ayrıntı paneli: triage, ilişkili incident'ler, ajan incelemeleri, olaylar/eylemler
+  alt tabloları, KIND/STATUS/INCSTATUS/RUNSTATUS/TRIAGE_VERDICT gibi paylaşılan yardımcılar) (Adım 4).
+  **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
+  doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
+  zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
+  **Dikkat:** modül yüklenirken bir KEZ hesaplanan bir sözlük/sabit içine (`SYSTEM_DECIDERS = {...}`
+  gibi) doğrudan `gettext()` koymak YANLIŞ — modül import anındaki dil ne ise o dilde donar kalır,
+  sonraki isteklerde değişmez. Bunun yerine her çağrıda yeniden hesaplanan bir fonksiyon içine konmalı
+  (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Incident'ler, Müdahaleler, Analizler, Model
-  değerlendirmesi, Varlık Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo
-  Analizi, Tüm kayıtlar) kendi dinamik tablo/chip/hata metinleri, ve olay özetleri gibi backend'in
-  serbestçe ürettiği metin (`core/rules.py` — bu çok daha büyük bir iş, ayrıca değerlendirilmeli)
-  — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin eklenince: şablonda `{% trans %}`
-  kullanılıyorsa `makemessages -l en -d django`; JS içinde `gettext()` kullanılıyorsa
-  `makemessages -l en -d djangojs -e html` (çıktıyı kontrol et, eksikse elle ekle); Python
-  tarafında `gettext as _` kullanılıyorsa yine `makemessages -l en -d django`; sonra ilgili
-  `.po` dosyasına İngilizce çeviriyi ekle, `python manage.py compilemessages`.
+  **Henüz kapsam dışı:** diğer sekmelerin (Müdahaleler, Analizler, Model değerlendirmesi, Varlık
+  Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
+  dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
+  metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha
+  büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin
+  eklenince: şablonda `{% trans %}` kullanılıyorsa `makemessages -l en -d django`; JS içinde `gettext()`
+  kullanılıyorsa `makemessages -l en -d djangojs -e html` (çıktıyı kontrol et, eksikse elle ekle);
+  Python tarafında `gettext as _` kullanılıyorsa yine `makemessages -l en -d django`; her ikisinde de
+  fuzzy girdi kontrolü yap (yukarıya bkz.); sonra ilgili `.po` dosyasına İngilizce çeviriyi ekle,
+  `python manage.py compilemessages`.
 
 - **Onay bekleyen eylemler** kartlarında Onayla / Reddet. Kartta hedefin kimliği ve nedeni yazar
   (saldırı türü, risk, hedefin olayın kaynak adresi olup olmadığı, öneren); bu satırlar yalnızca
