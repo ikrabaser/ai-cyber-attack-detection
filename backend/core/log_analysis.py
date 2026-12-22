@@ -21,6 +21,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from django.utils.translation import gettext as _
+
 # sensor/ içeriği Docker'da buraya salt-okunur bağlanır (bkz. docker-compose.yml: backend
 # servisi). Docker dışında (örn. `python manage.py test --settings=config.settings_test`,
 # bkz. settings_test.py'nin kendi amacı) bu bağlama noktası yoktur; onun yerine depodaki
@@ -72,16 +74,18 @@ def analyze(conn_log_file, ssh_log_file=None):
         import zeek_reader
     except ImportError as exc:
         raise LogAnalysisError(
-            "Sensör kütüphanesi bulunamadı (sensor/ bu ortamda salt-okunur bağlanmamış "
-            "olabilir — bkz. docker-compose.yml)."
+            _("Sensör kütüphanesi bulunamadı (sensor/ bu ortamda salt-okunur bağlanmamış "
+              "olabilir — bkz. docker-compose.yml).")
         ) from exc
 
     if conn_log_file is None:
-        raise LogAnalysisError("conn.log dosyası gerekli.")
+        raise LogAnalysisError(_("conn.log dosyası gerekli."))
     if conn_log_file.size > MAX_UPLOAD_BYTES:
-        raise LogAnalysisError(f"conn.log çok büyük (en fazla {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
+        raise LogAnalysisError(
+            _("conn.log çok büyük (en fazla %(mb)s MB).") % {"mb": MAX_UPLOAD_BYTES // (1024 * 1024)})
     if ssh_log_file is not None and ssh_log_file.size > MAX_UPLOAD_BYTES:
-        raise LogAnalysisError(f"ssh.log çok büyük (en fazla {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
+        raise LogAnalysisError(
+            _("ssh.log çok büyük (en fazla %(mb)s MB).") % {"mb": MAX_UPLOAD_BYTES // (1024 * 1024)})
 
     window = features.WINDOW_SECONDS
     conn_path = _write_temp(conn_log_file)
@@ -90,16 +94,16 @@ def analyze(conn_log_file, ssh_log_file=None):
         try:
             records = list(zeek_reader.read_log(conn_path))
         except (ValueError, OSError) as exc:
-            raise LogAnalysisError(f"conn.log okunamadı: {exc}") from exc
+            raise LogAnalysisError(_("conn.log okunamadı: %(err)s") % {"err": exc}) from exc
         if not records:
-            raise LogAnalysisError("conn.log boş ya da hiç bağlantı kaydı içermiyor.")
+            raise LogAnalysisError(_("conn.log boş ya da hiç bağlantı kaydı içermiyor."))
 
         ssh_records = []
         if ssh_path is not None:
             try:
                 ssh_records = list(zeek_reader.read_log(ssh_path))
             except (ValueError, OSError) as exc:
-                raise LogAnalysisError(f"ssh.log okunamadı: {exc}") from exc
+                raise LogAnalysisError(_("ssh.log okunamadı: %(err)s") % {"err": exc}) from exc
 
         rows = features.extract(records, window=window, ssh_records=ssh_records)
         found = rules.detect(rows, window=window)

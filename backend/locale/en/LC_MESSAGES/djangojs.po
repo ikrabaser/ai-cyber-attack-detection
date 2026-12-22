@@ -774,3 +774,25 @@ msgstr "%(covered)s/%(known)s techniques covered"
 
 msgid "ATT&CK matrisi alınamadı: %(msg)s"
 msgstr "Could not load ATT&CK matrix: %(msg)s"
+
+# Zeek Log Analizi (loganalyzer) tab (step 10)
+msgid "conn.log dosyası seçin."
+msgstr "Select a conn.log file."
+
+msgid "Analiz ediliyor…"
+msgstr "Analyzing…"
+
+msgid "İncelenen pencere"
+msgstr "Windows examined"
+
+msgid "Tetiklenen kural"
+msgstr "Rules triggered"
+
+msgid "%(s)s sn"
+msgstr "%(s)s s"
+
+msgid "Pencere uzunluğu"
+msgstr "Window length"
+
+msgid "Analiz edilemedi: %(msg)s"
+msgstr "Could not analyze: %(msg)s"

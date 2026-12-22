@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:13+0300\n"
+"POT-Creation-Date: 2026-12-22 12:18+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -49,6 +49,42 @@ msgstr "System"
 #: core/incident_detail.py:78
 msgid "incident bulunamadı"
 msgstr "incident not found"
+
+#: core/log_analysis.py:77
+msgid ""
+"Sensör kütüphanesi bulunamadı (sensor/ bu ortamda salt-okunur bağlanmamış "
+"olabilir — bkz. docker-compose.yml)."
+msgstr ""
+"Sensor library not found (sensor/ may not be mounted read-only in this "
+"environment — see docker-compose.yml)."
+
+#: core/log_analysis.py:82
+msgid "conn.log dosyası gerekli."
+msgstr "conn.log file is required."
+
+#: core/log_analysis.py:85
+#, python-format
+msgid "conn.log çok büyük (en fazla %(mb)s MB)."
+msgstr "conn.log is too large (max %(mb)s MB)."
+
+#: core/log_analysis.py:88
+#, python-format
+msgid "ssh.log çok büyük (en fazla %(mb)s MB)."
+msgstr "ssh.log is too large (max %(mb)s MB)."
+
+#: core/log_analysis.py:97
+#, python-format
+msgid "conn.log okunamadı: %(err)s"
+msgstr "Could not read conn.log: %(err)s"
+
+#: core/log_analysis.py:99
+msgid "conn.log boş ya da hiç bağlantı kaydı içermiyor."
+msgstr "conn.log is empty or contains no connection records."
+
+#: core/log_analysis.py:106
+#, python-format
+msgid "ssh.log okunamadı: %(err)s"
+msgstr "Could not read ssh.log: %(err)s"
 
 #: core/templates/core/panel.html:8 core/templates/core/panel.html:369
 msgid "Saldırı Tespit Paneli"
@@ -127,7 +163,7 @@ msgstr "MITRE ATT&CK Matrix"
 msgid "Saldırı Tekrarı"
 msgstr "Attack Replay"
 
-#: core/templates/core/panel.html:389
+#: core/templates/core/panel.html:389 core/templates/core/panel.html:667
 msgid "Zeek Log Analizi"
 msgstr "Zeek Log Analyzer"
 
@@ -255,13 +291,14 @@ msgid "Kaynak"
 msgstr "Source"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:476
-#: core/templates/core/panel.html:487 core/templates/core/panel.html:946
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:683
+#: core/templates/core/panel.html:946 core/templates/core/panel.html:970
 msgid "Saldırı türü"
 msgstr "Attack type"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:476
-#: core/templates/core/panel.html:487 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:487 core/templates/core/panel.html:683
+#: core/templates/core/panel.html:970
 msgid "Düzey"
 msgstr "Level"
 
@@ -316,7 +353,8 @@ msgstr "Related incidents"
 msgid "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil"
 msgstr "same target, different source IP, close in time — not a firm verdict"
 
-#: core/templates/core/panel.html:476 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:476 core/templates/core/panel.html:683
+#: core/templates/core/panel.html:970
 msgid "Kaynak IP"
 msgstr "Source IP"
 
@@ -361,8 +399,8 @@ msgstr "Actions"
 msgid "Tür"
 msgstr "Type"
 
-#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:683
+#: core/templates/core/panel.html:933 core/templates/core/panel.html:970
 msgid "Hedef"
 msgstr "Target"
 
@@ -650,6 +688,54 @@ msgstr "Technique"
 #: core/templates/core/panel.html:643
 msgid "Tetiklenme"
 msgstr "Triggers"
+
+#: core/templates/core/panel.html:669
+msgid ""
+"Kaydedilmiş bir <code class=\"mono\">conn.log</code> dosyasını (isteğe bağlı "
+"<code class=\"mono\">ssh.log</code> ile\n"
+"      birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: "
+"\"bu trafik canlıda ne tetiklerdi?\" SALT-OKUNUR bir\n"
+"      özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor "
+"gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca\n"
+"      kurallar)."
+msgstr ""
+"Analyzes a saved <code class=\"mono\">conn.log</code> file (optionally together with "
+"<code class=\"mono\">ssh.log</code>) with the SAME rule logic the sensor uses LIVE: "
+"\"what would this traffic trigger live?\" This is a READ-ONLY feature — it writes no "
+"Incident/Event, it only shows a report. ML models are out of scope in this first "
+"version (rules only)."
+
+#: core/templates/core/panel.html:673
+msgid "Zeek log yükle"
+msgstr "Upload Zeek log"
+
+#: core/templates/core/panel.html:675
+msgid "isteğe bağlı"
+msgstr "optional"
+
+#: core/templates/core/panel.html:676
+msgid "Analiz et"
+msgstr "Analyze"
+
+#: core/templates/core/panel.html:682
+msgid "Zeek log analiz sonuçları"
+msgstr "Zeek log analysis results"
+
+#: core/templates/core/panel.html:683
+msgid "Pencere"
+msgstr "Window"
+
+#: core/templates/core/panel.html:683
+msgid "Skor"
+msgstr "Score"
+
+#: core/templates/core/panel.html:683
+msgid "Nedenler"
+msgstr "Reasons"
+
+#: core/templates/core/panel.html:686
+msgid "Hiçbir kural tetiklenmedi."
+msgstr "No rule was triggered."
 
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"

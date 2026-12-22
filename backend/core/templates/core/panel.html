@@ -664,26 +664,26 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card" id="loganalyzer-card" aria-labelledby="loganalyzer-title">
     <h2>
-      <span><span id="loganalyzer-title">Zeek Log Analizi</span></span>
+      <span><span id="loganalyzer-title">{% trans "Zeek Log Analizi" %}</span></span>
     </h2>
-    <p class="soc-intro">Kaydedilmiş bir <code class="mono">conn.log</code> dosyasını (isteğe bağlı <code class="mono">ssh.log</code> ile
+    <p class="soc-intro">{% blocktrans %}Kaydedilmiş bir <code class="mono">conn.log</code> dosyasını (isteğe bağlı <code class="mono">ssh.log</code> ile
       birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: "bu trafik canlıda ne tetiklerdi?" SALT-OKUNUR bir
       özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca
-      kurallar).</p>
-    <form id="loganalyzer-form" class="sl-form" autocomplete="off" aria-label="Zeek log yükle">
+      kurallar).{% endblocktrans %}</p>
+    <form id="loganalyzer-form" class="sl-form" autocomplete="off" aria-label="{% trans 'Zeek log yükle' %}">
       <label>conn.log <input type="file" id="loganalyzer-conn" required></label>
-      <label>ssh.log (isteğe bağlı) <input type="file" id="loganalyzer-ssh"></label>
-      <button type="submit" class="btn">Analiz et</button>
+      <label>ssh.log ({% trans "isteğe bağlı" %}) <input type="file" id="loganalyzer-ssh"></label>
+      <button type="submit" class="btn">{% trans "Analiz et" %}</button>
     </form>
     <div id="loganalyzer-msg" class="empty" role="status" hidden></div>
     <div id="loganalyzer-body" hidden>
       <div class="kpis" id="loganalyzer-kpis"></div>
       <div class="table-wrap">
-        <table id="loganalyzer-table" aria-label="Zeek log analiz sonuçları">
-          <thead><tr><th>Pencere</th><th>Kaynak IP</th><th>Hedef</th><th>Saldırı türü</th><th>Düzey</th><th>Skor</th><th>Nedenler</th></tr></thead>
+        <table id="loganalyzer-table" aria-label="{% trans 'Zeek log analiz sonuçları' %}">
+          <thead><tr><th>{% trans "Pencere" %}</th><th>{% trans "Kaynak IP" %}</th><th>{% trans "Hedef" %}</th><th>{% trans "Saldırı türü" %}</th><th>{% trans "Düzey" %}</th><th>{% trans "Skor" %}</th><th>{% trans "Nedenler" %}</th></tr></thead>
           <tbody id="loganalyzer-rows"></tbody>
         </table>
-        <p class="cv-empty" id="loganalyzer-empty" hidden>Hiçbir kural tetiklenmedi.</p>
+        <p class="cv-empty" id="loganalyzer-empty" hidden>{% trans "Hiçbir kural tetiklenmedi." %}</p>
       </div>
     </div>
   </section>
@@ -2348,13 +2348,13 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   async function loganalyzerRunAnalysis(evt) {
     evt.preventDefault();
     const connFile = $('loganalyzer-conn').files[0];
-    if (!connFile) { toast('conn.log dosyası seçin.', 'bad'); return; }
+    if (!connFile) { toast(gettext('conn.log dosyası seçin.'), 'bad'); return; }
     const sshFile = $('loganalyzer-ssh').files[0];
     const form = new FormData();
     form.append('conn_log', connFile);
     if (sshFile) form.append('ssh_log', sshFile);
     $('loganalyzer-body').hidden = true;
-    $('loganalyzer-msg').textContent = 'Analiz ediliyor…';
+    $('loganalyzer-msg').textContent = gettext('Analiz ediliyor…');
     $('loganalyzer-msg').hidden = false;
     try {
       const r = await fetch(cfg.logAnalyzerUrl, {
@@ -2367,9 +2367,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('loganalyzer-msg').hidden = true;
       $('loganalyzer-body').hidden = false;
       $('loganalyzer-kpis').replaceChildren(
-        assetsKpi(d.windows_examined, 'İncelenen pencere'),
-        assetsKpi(d.detections.length, 'Tetiklenen kural'),
-        assetsKpi(d.window_seconds + ' sn', 'Pencere uzunluğu'),
+        assetsKpi(d.windows_examined, gettext('İncelenen pencere')),
+        assetsKpi(d.detections.length, gettext('Tetiklenen kural')),
+        assetsKpi(interpolate(gettext('%(s)s sn'), { s: d.window_seconds }, true), gettext('Pencere uzunluğu')),
       );
       $('loganalyzer-rows').replaceChildren(...d.detections.map((det) => el('tr', {},
         el('td', { cls: 'mono', text: fmtTime(det.window_start) }),
@@ -2381,7 +2381,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         el('td', { text: det.reasons.join('; ') }))));
       $('loganalyzer-empty').hidden = d.detections.length !== 0;
     } catch (err) {
-      $('loganalyzer-msg').textContent = 'Analiz edilemedi: ' + err.message;
+      $('loganalyzer-msg').textContent = interpolate(gettext('Analiz edilemedi: %(msg)s'), { msg: err.message }, true);
       $('loganalyzer-msg').hidden = false;
     }
   }

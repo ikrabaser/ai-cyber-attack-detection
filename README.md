@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-9):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-10):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -180,10 +180,17 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Zeek Log Analizi,
-  Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
+  Zeek Log Analizi (loganalyzer) sekmesi (Adım 10) — yükleme formu, sonuç tablosu başlıkları
+  (Pencere/Skor/Nedenler yeni; Kaynak IP/Hedef/Saldırı türü/Düzey diğer sekmelerle paylaşılıyor),
+  KPI'lar, boş durum/hata mesajları. `det.attack_type` ve `det.reasons` (sensor/rules.py'nin
+  ürettiği serbest metin) BİLEREK çevrilmedi — `e.attack_type` gibi projenin genelinde ham metin
+  olarak gösteriliyor. Bu sekmede backend çevirisi de genişledi: `core/log_analysis.py`'deki
+  `LogAnalysisError` mesajları (dosya eksik/çok büyük/okunamadı/boş) artık `gettext()` ile
+  çevriliyor — aynı `event_filters.py`/`incident_detail.py` deseni.
+  **Henüz kapsam dışı:** diğer sekmelerin (Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
-  metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha
+  metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
+  `sensor/rules.py`'nin ürettiği `reasons`/`attack_type` — bu çok daha
   büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin
   eklenince: şablonda `{% trans %}` kullanılıyorsa `makemessages -l en -d django`; JS içinde `gettext()`
   kullanılıyorsa `makemessages -l en -d djangojs -e html` (çıktıyı kontrol et, eksikse elle ekle);

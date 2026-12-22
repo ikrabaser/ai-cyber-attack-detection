@@ -46,12 +46,20 @@ Hiç tetiklenmedi), özet metni ve hata mesajı. core/attck.py'deki taktik adlar
 Credential Access, ...) ve teknik adları (Network Service Discovery, Brute Force, ...) MITRE'nin
 resmi İngilizce terminolojisi — ML_TYPE'daki DDoS/Bot/Heartbleed gibi (Adım 7) dil-bağımsız
 sabit terimler olarak bilerek çevrilmedi, her iki dilde de aynı kalıyor.
+Adım 10: Zeek Log Analizi (loganalyzer) sekmesi — yükleme formu (conn.log/ssh.log etiketleri,
+"Analiz et" düğmesi), sonuç tablosu başlıkları (Pencere/Skor/Nedenler yeni, Kaynak IP/Hedef/
+Saldırı türü/Düzey diğer sekmelerle paylaşılıyor), KPI'lar (İncelenen pencere/Tetiklenen kural/
+Pencere uzunluğu), boş durum ve hata mesajları. `det.attack_type` (olay/incident tablolarındaki
+`e.attack_type` ile aynı desen) ve `det.reasons` (sensor/rules.py'nin ürettiği serbest metin,
+core/rules.py'nin olay özetleriyle aynı aile) BİLEREK çevrilmedi — ikisi de projenin genelinde
+zaten ham metin olarak gösteriliyor/kapsam dışı. **Backend tarafı da genişledi:**
+`core/log_analysis.py`'deki `LogAnalysisError` mesajları (dosya eksik/çok büyük/okunamadı/boş)
+artık `gettext()` ile çevriliyor — aynı `event_filters.py`/`incident_detail.py` deseni (Adım 3/4).
 
-Henüz kapsam dışı: diğer sekmelerin (Zeek Log Analizi,
-Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
-ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
-core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
-üzerinden eklenecektir.
+Henüz kapsam dışı: diğer sekmelerin (Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik
+içeriği, CyberGuard (copilot sohbet), ve olay özetleri/triage kanıt metinleri gibi backend'in
+serbestçe ürettiği metin (core/rules.py, core/triage.py, sensor/rules.py'nin ürettiği
+`reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak değerlendirilecek.
 """
 
 from django.contrib.auth import get_user_model
@@ -167,6 +175,17 @@ class LanguageSwitchTests(TestCase):
         self.assertIn(">Triggers<", body)
         self.assertIn("the sensor RECOGNIZES", body)
 
+    def test_loganalyzer_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="loganalyzer-title">Zeek Log Analyzer', body)
+        self.assertIn(">Analyze<", body)
+        self.assertIn(">Window<", body)
+        self.assertIn(">Score<", body)
+        self.assertIn(">Reasons<", body)
+        self.assertIn("No rule was triggered.", body)
+        self.assertIn("READ-ONLY feature", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -209,6 +228,23 @@ class BackendErrorMessageTests(TestCase):
         with translation.override("en"):
             self.assertEqual(decider_label("system:idle"), "automatic (idle)")
 
+    def test_log_analysis_error_is_translated(self):
+        # core/log_analysis.py: LogAnalysisError mesajları artık gettext() ile çevriliyor
+        # (Adım 9/10). analyze(None) dosya I/O'suna hiç girmeden hemen bu hatayı fırlatır,
+        # bu yüzden burada doğrudan çağırıp translation.override ile test ediyoruz.
+        from core.log_analysis import LogAnalysisError, analyze
+
+        with self.assertRaises(LogAnalysisError) as cm:
+            analyze(None)
+        self.assertEqual(str(cm.exception), "conn.log dosyası gerekli.")
+
+        from django.utils import translation
+
+        with translation.override("en"):
+            with self.assertRaises(LogAnalysisError) as cm:
+                analyze(None)
+            self.assertEqual(str(cm.exception), "conn.log file is required.")
+
 
 class JavaScriptCatalogTests(TestCase):
     def test_catalog_is_reachable_without_login(self):
@@ -236,6 +272,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("False positive", body)  # events/incidents status label (plain gettext, same TR source text)
         self.assertIn("Critical-risk devices", body)  # assets tab KPI label
         self.assertIn("Never triggered", body)  # attck tab chip label
+        self.assertIn("Windows examined", body)  # loganalyzer tab KPI label
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()
