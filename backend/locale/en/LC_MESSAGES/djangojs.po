@@ -420,3 +420,112 @@ msgstr "Running"
 
 msgid "Tamamlandı"
 msgstr "Completed"
+
+# Actions tab (step 5) + overview-tab map gaps found along the way
+msgid "Onay bekleyen eylemler"
+msgstr "Pending approval actions"
+
+msgid "karar senin"
+msgstr "the decision is yours"
+
+msgid "Saldırı Tespit Paneli"
+msgstr "Attack Detection Panel"
+
+msgid "Onay bekleyen eylem yok."
+msgstr "No actions pending approval."
+
+msgid "Olay #%(id)s · kalan "
+msgstr "Event #%(id)s · remaining "
+
+msgid " · engel süresi %(min)s dk"
+msgstr " · block duration %(min)s min"
+
+msgid "Onayla"
+msgstr "Approve"
+
+msgid "Reddet"
+msgstr "Reject"
+
+msgid "Geri al"
+msgstr "Roll back"
+
+msgid "risk %(score)s%(level)s"
+msgstr "risk %(score)s%(level)s"
+
+msgid "Neden: %(why)s"
+msgstr "Reason: %(why)s"
+
+msgid "hedef olayın kaynak adresi"
+msgstr "target is the event's source address"
+
+msgid "öneren: %(who)s"
+msgstr "proposed by: %(who)s"
+
+msgid "DİKKAT: hedef olayın kaynağından (%(ip)s) farklı"
+msgstr "WARNING: target differs from the event's source (%(ip)s)"
+
+msgid "DİKKAT: kaynak IP bilinen kötü amaçlı listede (statik, çevrimdışı liste)"
+msgstr "WARNING: source IP is on the known-malicious list (static, offline list)"
+
+msgid "Kritik"
+msgstr "Critical"
+
+msgid "🔎 Dijital ikiz: bu hedef ağ envanterinde bir cihaz değil — bilinen bir bağımlılığı etkilemesi beklenmiyor."
+msgstr "🔎 Digital twin: this target is not a device in the network inventory — not expected to affect any known dependency."
+
+msgid "🔎 Dijital ikiz: \"%(device)s\"%(crit)s"
+msgstr "🔎 Digital twin: \"%(device)s\"%(crit)s"
+
+msgid "%(n)s zorunlu bağımlı"
+msgstr "%(n)s hard dependents"
+
+msgid "Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın."
+msgstr "Click an IP address in the Live view, Events or Incidents section to see its source detail."
+
+msgid "Saldırı Tespit Paneli · Yetkili operasyon oturumu"
+msgstr "Attack Detection Panel · Authorized operations session"
+
+msgid "Son başarılı veri alımı: bekleniyor"
+msgstr "Last successful data fetch: waiting"
+
+msgid "Yüklenen · Onay bekleyen"
+msgstr "Loaded · Pending approval"
+
+msgid "Yüklenen · Aktif engel"
+msgstr "Loaded · Active blocks"
+
+msgid "Yüklenen · Yüksek risk"
+msgstr "Loaded · High risk"
+
+msgid "Yüklenen · Korumalı hedef reddi"
+msgstr "Loaded · Protected-target refusals"
+
+msgid "YEREL AĞ / ŞEMATİK GÖRÜNÜM"
+msgstr "LOCAL NETWORK / SCHEMATIC VIEW"
+
+msgid "DÜNYA HARİTASI / COĞRAFİ GÖRÜNÜM"
+msgstr "WORLD MAP / GEOGRAPHIC VIEW"
+
+msgid "Demoyu kapat"
+msgstr "Turn off demo"
+
+msgid "Demoyu aç"
+msgstr "Turn on demo"
+
+msgid "Animasyonu sürdür"
+msgstr "Resume animation"
+
+msgid "Animasyonu duraklat"
+msgstr "Pause animation"
+
+msgid "Bağlantılar, yüklenen olayların kaynak ve hedef alanlarından oluşturulur."
+msgstr "Connections are built from the source and target fields of the loaded events."
+
+msgid "Yerel ağ"
+msgstr "Local network"
+
+msgid "Dünya haritası"
+msgstr "World map"
+
+msgid "Bilinmiyor"
+msgstr "Unknown"

@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-4):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-5):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -126,7 +126,19 @@ olarak servis edilse de kaynakta ayrılar:
   `socTitles` — sekme başlıkları artık dil değişince de güncelleniyor) (Adım 2) + Olaylar sekmesi
   (filtre formu, tablo başlıkları, LEVEL/EVSTATUS, filtre hata mesajları) (Adım 3) + Incident'ler
   sekmesi (liste + ayrıntı paneli: triage, ilişkili incident'ler, ajan incelemeleri, olaylar/eylemler
-  alt tabloları, KIND/STATUS/INCSTATUS/RUNSTATUS/TRIAGE_VERDICT gibi paylaşılan yardımcılar) (Adım 4).
+  alt tabloları, KIND/STATUS/INCSTATUS/RUNSTATUS/TRIAGE_VERDICT gibi paylaşılan yardımcılar) (Adım 4) +
+  Müdahaleler (actions) sekmesi (onay bekleyen eylem kartları, eylemler tablosu, "neden" satırları,
+  dijital ikiz özeti, SL_DEMO_IMPACT_LABEL) (Adım 5). **Adım 5'te ayrıca Canlı görünüm sekmesinde
+  (Adım 2'de kaçırılan) birkaç gerçek eksik bulunup düzeltildi:** üst KPI kartlarının etiketleri
+  (`$('kpi-pending')...textContent='Yüklenen · Onay bekleyen'` gibi) `initSoc()` içinde sayfa
+  yüklenirken sabit Türkçe metinle eziliyordu — `socTitles`'taki sekme başlığı hatasıyla aynı aile:
+  statik HTML'de `{% trans %}` ile çevrilmiş bir etiketi, sonradan çalışan JS sabit Türkçe metinle
+  üzerine yazabiliyor. Ayrıca ağ haritasının kontrol düğmeleri (Yerel ağ/Dünya haritası/Demo
+  aç-kapa/Animasyon duraklat) ve açıklama metinleri de statik HTML'de çevrilmemiş kalmıştı, bu adımda
+  eklendi. **Ders:** bir JS fonksiyonunun `.textContent=` ile üzerine yazdığı HER statik etiket için,
+  o fonksiyonun "ilk yüklemede bir kere mi" yoksa "her tab değişiminde/periyodik mi" çalıştığından
+  bağımsız olarak, aynı metnin gettext ile çevrilip çevrilmediği ayrıca kontrol edilmeli — `{% trans %}`
+  yalnızca İLK render'daki HTML'i çevirir, sonradan JS'in yazdığı metni değil.
   **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
   doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
   zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
@@ -136,7 +148,7 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Müdahaleler, Analizler, Model değerlendirmesi, Varlık
+  **Henüz kapsam dışı:** diğer sekmelerin (Analizler, Model değerlendirmesi, Varlık
   Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha

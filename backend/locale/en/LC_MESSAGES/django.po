@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:25+0300\n"
+"POT-Creation-Date: 2026-12-22 11:32+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -179,6 +179,41 @@ msgstr "High-risk events"
 msgid "Korumalı hedef nedeniyle reddedilen"
 msgstr "Refused due to protected target"
 
+#: core/templates/core/panel.html:410
+msgid "YEREL AĞ / ŞEMATİK GÖRÜNÜM"
+msgstr "LOCAL NETWORK / SCHEMATIC VIEW"
+
+#: core/templates/core/panel.html:410
+msgid ""
+"Bağlantılar, yüklenen olayların kaynak ve hedef alanlarından oluşturulur."
+msgstr ""
+"Connections are built from the source and target fields of the loaded "
+"events."
+
+#: core/templates/core/panel.html:411
+msgid "Yerel ağ"
+msgstr "Local network"
+
+#: core/templates/core/panel.html:411
+msgid "Dünya haritası"
+msgstr "World map"
+
+#: core/templates/core/panel.html:411
+msgid "Demoyu aç"
+msgstr "Turn on demo"
+
+#: core/templates/core/panel.html:411
+msgid "Animasyonu duraklat"
+msgstr "Pause animation"
+
+#: core/templates/core/panel.html:423
+msgid "Onay bekleyen eylemler"
+msgstr "Pending approval actions"
+
+#: core/templates/core/panel.html:423
+msgid "karar senin"
+msgstr "the decision is yours"
+
 #: core/templates/core/panel.html:429
 msgid "Canlı akış"
 msgstr "Live feed"
@@ -232,6 +267,7 @@ msgid "Düzey"
 msgstr "Level"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:464
+#: core/templates/core/panel.html:933
 msgid "Olay"
 msgstr "Event"
 
@@ -240,7 +276,8 @@ msgid "Son görülme"
 msgstr "Last seen"
 
 #: core/templates/core/panel.html:449 core/templates/core/panel.html:463
-#: core/templates/core/panel.html:494 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
+#: core/templates/core/panel.html:970
 msgid "Durum"
 msgstr "Status"
 
@@ -317,15 +354,16 @@ msgstr "Risk"
 msgid "Özet"
 msgstr "Summary"
 
-#: core/templates/core/panel.html:491
+#: core/templates/core/panel.html:491 core/templates/core/panel.html:930
 msgid "Eylemler"
 msgstr "Actions"
 
-#: core/templates/core/panel.html:494
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
 msgid "Tür"
 msgstr "Type"
 
-#: core/templates/core/panel.html:494 core/templates/core/panel.html:970
+#: core/templates/core/panel.html:494 core/templates/core/panel.html:933
+#: core/templates/core/panel.html:970
 msgid "Hedef"
 msgstr "Target"
 
@@ -340,6 +378,14 @@ msgstr "Effect ends"
 #: core/templates/core/panel.html:498
 msgid "Bu incident için eylem yok."
 msgstr "No actions for this incident."
+
+#: core/templates/core/panel.html:933
+msgid "Kalan süre"
+msgstr "Time remaining"
+
+#: core/templates/core/panel.html:937
+msgid "Henüz eylem yok."
+msgstr "No actions yet."
 
 #: core/templates/core/panel.html:942
 msgid "Olay filtreleri"

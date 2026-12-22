@@ -8,11 +8,18 @@ socTitles, akış listesi).
 Adım 3: Olaylar sekmesi (filtre formu, tablo başlıkları, LEVEL/EVSTATUS, filtre hata mesajları) —
 backend tarafındaki filtre doğrulama hataları da (core/event_filters.py) artık Django'nun
 Python-tarafı gettext()'i ile LocaleMiddleware'in aktif dilini kullanıyor.
+Adım 4: Incident'ler sekmesi (liste + ayrıntı paneli, triage, ilişkili incident'ler, ajan
+incelemeleri) — core/incident_detail.py'deki hata mesajları da çevrildi.
+Adım 5: Müdahaleler (actions) sekmesi (onay bekleyenler, eylemler tablosu, nedenler, dijital
+ikiz özeti) + bu sırada Canlı görünüm sekmesinde (Adım 2'de kaçırılan) birkaç gerçek eksik
+yakalandı ve düzeltildi: üst KPI etiketlerini JS'in sonradan sabit Türkçe metinle ezmesi,
+ve ağ haritası kontrolleri (yerel/dünya haritası, demo, animasyon duraklat düğmeleri).
 
-Henüz kapsam dışı: diğer sekmelerin (Incident'ler, Müdahaleler, Analizler, ML, Varlıklar,
-MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik
-içeriği ve olay özetleri gibi backend'in ürettiği serbest metin (bkz. core/rules.py) — bunlar
-ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext) üzerinden eklenecektir.
+Henüz kapsam dışı: diğer sekmelerin (Analizler, ML, Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
+Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
+ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
+core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
+üzerinden eklenecektir.
 """
 
 from django.contrib.auth import get_user_model
@@ -70,6 +77,16 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Shared target", body)
         self.assertIn("No incidents yet.", body)
         self.assertIn("No actions for this incident.", body)
+
+    def test_actions_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("Pending approval actions", body)
+        self.assertIn("the decision is yours", body)
+        self.assertIn("Time remaining", body)
+        self.assertIn("No actions yet.", body)
+        self.assertIn("LOCAL NETWORK / SCHEMATIC VIEW", body)
+        self.assertIn("World map", body)
 
 
 class BackendErrorMessageTests(TestCase):
@@ -134,6 +151,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Resume", body)   # "Devam et"
         self.assertIn("Sensor", body)   # STAGE["ingest"]
         self.assertIn("Confirm attack", body)  # incidents tab button
+        self.assertIn("Roll back", body)  # actions tab button
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()
