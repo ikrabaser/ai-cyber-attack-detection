@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>CyberGuard — Security Operations</title>
+
+    <script nonce="{{ nonce }}">
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("landing-theme") ||
+                (matchMedia("(prefers-color-scheme: dark)").matches
+                    ? "dark" : "light");
+        } catch {}
+    </script>
+
+    <style nonce="{{ nonce }}">
+        {% include "website/landing.css" %}
+    </style>
+</head>
+
+<body>
+<header class="nav">
+    <a href="/" class="brand">
+        <span class="brand-mark">C</span>
+        CyberGuard
+    </a>
+
+    <nav class="nav-links">
+        <a href="#platform">{{ copy.platform }}</a>
+        <a href="#architecture">{{ copy.architecture }}</a>
+        <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">
+            GitHub
+        </a>
+    </nav>
+
+    <div class="nav-actions">
+        <form action="{% url 'set_language' %}" method="post"
+              class="language" aria-label="{{ copy.language }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/">
+            <button name="language" value="tr"
+                class="{% if lang == 'tr' %}active{% endif %}">TR</button>
+            <button name="language" value="en"
+                class="{% if lang == 'en' %}active{% endif %}">EN</button>
+        </form>
+
+        <button id="theme-toggle" class="theme-button"
+                aria-label="{{ copy.theme }}">&#9680;</button>
+
+        <a href="/panel/" class="button small">{{ copy.signin }} &rarr;</a>
+    </div>
+</header>
+
+<main>
+    <section class="hero">
+        <p class="eyebrow">{{ copy.eyebrow }}</p>
+        <h1>{{ copy.title }}</h1>
+        <p class="description">{{ copy.description }}</p>
+
+        <div class="hero-actions">
+            <a href="/panel/" class="button">{{ copy.signin }} &rarr;</a>
+            <a href="#platform" class="secondary">{{ copy.explore }}</a>
+        </div>
+    </section>
+
+    <section class="preview" aria-label="{{ copy.preview }}">
+        <div class="preview-header">
+            <strong>CyberGuard / Workspace</strong>
+            <span>{{ copy.preview }}</span>
+        </div>
+
+        <div class="workspace">
+            <aside class="sidebar">
+                <span class="selected">{{ copy.overview }}</span>
+                <span>{{ copy.incidents }}</span>
+                <span>Threat Intelligence</span>
+                <span>{{ copy.assets }}</span>
+                <span>{{ copy.response }}</span>
+                <span>ML Analytics</span>
+            </aside>
+
+            <div class="dashboard">
+                <h2>{{ copy.overview }}</h2>
+
+                <div class="metrics">
+                    <article>
+                        <small>{{ copy.total }}</small>
+                        <strong>1,284</strong>
+                    </article>
+                    <article>
+                        <small>{{ copy.critical }}</small>
+                        <strong class="critical">08</strong>
+                    </article>
+                    <article>
+                        <small>{{ copy.pending }}</small>
+                        <strong>03</strong>
+                    </article>
+                </div>
+
+                <div class="chart">
+                    <h3>{{ copy.activity }}</h3>
+                    <div class="bars" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i><i></i><i></i>
+                        <i></i><i></i><i></i><i></i><i></i><i></i>
+                        <i></i><i></i><i></i><i></i><i></i><i></i>
+                    </div>
+                </div>
+
+                <div class="event">
+                    <span>Brute Force</span>
+                    <code>192.0.2.41</code>
+                    <span class="critical">High</span>
+                </div>
+                <div class="event">
+                    <span>Port Scan</span>
+                    <code>198.51.100.8</code>
+                    <span>Medium</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="platform" class="section">
+        <h2>{{ copy.capabilities }}</h2>
+        <div class="features">
+            <article>
+                <h3>{{ copy.detect }}</h3>
+                <p>{{ copy.detect_desc }}</p>
+            </article>
+            <article>
+                <h3>{{ copy.analyze }}</h3>
+                <p>{{ copy.analyze_desc }}</p>
+            </article>
+            <article>
+                <h3>{{ copy.respond }}</h3>
+                <p>{{ copy.respond_desc }}</p>
+            </article>
+        </div>
+    </section>
+
+    <section id="architecture" class="section">
+        <h2>{{ copy.architecture_title }}</h2>
+        <div class="pipeline">
+            <span>Zeek</span><b>&rarr;</b>
+            <span>XGBoost / LSTM</span><b>&rarr;</b>
+            <span>Django</span><b>&rarr;</b>
+            <span>AI Agent</span><b>&rarr;</b>
+            <span>Response</span>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <strong>CyberGuard</strong>
+    <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+</footer>
+
+<script nonce="{{ nonce }}">
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const root = document.documentElement;
+        const theme = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = theme;
+
+        try {
+            localStorage.setItem("landing-theme", theme);
+        } catch {}
+    });
+</script>
+</body>
+</html>

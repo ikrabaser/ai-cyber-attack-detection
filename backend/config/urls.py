@@ -2,7 +2,10 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
+from core.views_website import landing
+
 urlpatterns = [
+    path("", landing, name="landing"),
     path("admin/", admin.site.urls),
     # Dil değiştirme (POST, bkz. core/templates/core/panel.html: dil formu) ve panelin JS'inin
     # kullandığı gettext/ngettext çevirileri (bkz. core/log_analysis.py vb. hata mesajları ile
