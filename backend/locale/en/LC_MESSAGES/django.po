@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:38+0300\n"
+"POT-Creation-Date: 2026-12-22 12:43+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -406,8 +406,8 @@ msgid "Tür"
 msgstr "Type"
 
 #: core/templates/core/panel.html:494 core/templates/core/panel.html:683
-#: core/templates/core/panel.html:719 core/templates/core/panel.html:933
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:719 core/templates/core/panel.html:815
+#: core/templates/core/panel.html:933 core/templates/core/panel.html:970
 msgid "Hedef"
 msgstr "Target"
 
@@ -642,7 +642,7 @@ msgstr ""
 msgid "Varlık envanteri"
 msgstr "Asset inventory"
 
-#: core/templates/core/panel.html:625
+#: core/templates/core/panel.html:625 core/templates/core/panel.html:775
 msgid "Cihaz"
 msgstr "Device"
 
@@ -768,6 +768,412 @@ msgstr "Actions related to this source"
 msgid "Bu kaynak için eylem yok."
 msgstr "No actions for this source."
 
+#: core/templates/core/panel.html:729
+msgid "Güvenlik Operasyonları / Simülasyon"
+msgstr "Security Operations / Simulation"
+
+#: core/templates/core/panel.html:731
+msgid ""
+"Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR "
+"DEĞİŞİKLİK yapılmaz."
+msgstr "Evaluate security decisions before putting them into effect. NO CHANGE is made to the system."
+
+#: core/templates/core/panel.html:733
+msgid "Sandbox"
+msgstr "Sandbox"
+
+#: core/templates/core/panel.html:737
+msgid "Ağ varlıkları"
+msgstr "Network assets"
+
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:897
+msgid "Bağımlılıklar"
+msgstr "Dependencies"
+
+#: core/templates/core/panel.html:739
+msgid "Kayıtlı senaryolar"
+msgstr "Saved scenarios"
+
+#: core/templates/core/panel.html:740
+msgid "Yüksek riskli senaryolar"
+msgstr "High-risk scenarios"
+
+#: core/templates/core/panel.html:742
+msgid ""
+"Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/"
+"bağımlılık verisine hiç dokunulmaz, kaydedilmez."
+msgstr "Sandbox mode: everything below is sample (demo) data — real device/dependency data is never touched or saved."
+
+#: core/templates/core/panel.html:746
+msgid "Ağ haritası"
+msgstr "Network map"
+
+#: core/templates/core/panel.html:746
+msgid "tüm cihaz ve bağımlılıklar, hiçbir senaryo çalıştırılmadan"
+msgstr "all devices and dependencies, before running any scenario"
+
+#: core/templates/core/panel.html:747
+msgid "Yenile"
+msgstr "Refresh"
+
+#: core/templates/core/panel.html:750
+msgid "Yükleniyor…"
+msgstr "Loading…"
+
+#: core/templates/core/panel.html:754 core/templates/core/panel.html:885
+msgid "Düşük"
+msgstr "Low"
+
+#: core/templates/core/panel.html:755 core/templates/core/panel.html:886
+msgid "Orta"
+msgstr "Medium"
+
+#: core/templates/core/panel.html:756 core/templates/core/panel.html:887
+msgid "Yüksek"
+msgstr "High"
+
+#: core/templates/core/panel.html:757 core/templates/core/panel.html:888
+msgid "Kritik"
+msgstr "Critical"
+
+#: core/templates/core/panel.html:763
+msgid "Senaryo yapılandırma"
+msgstr "Scenario configuration"
+
+#: core/templates/core/panel.html:764
+msgid "What-If senaryo seçimi"
+msgstr "What-If scenario selection"
+
+#: core/templates/core/panel.html:765
+msgid "Senaryo"
+msgstr "Scenario"
+
+#: core/templates/core/panel.html:767
+msgid "Bir portu kapatırsam?"
+msgstr "What if I close a port?"
+
+#: core/templates/core/panel.html:768
+msgid "Bir cihazı izole edersem?"
+msgstr "What if I isolate a device?"
+
+#: core/templates/core/panel.html:769
+msgid "Bir firewall kuralını değiştirirsem?"
+msgstr "What if I change a firewall rule?"
+
+#: core/templates/core/panel.html:770
+msgid "Bir güvenlik açığını gidermezsem?"
+msgstr "What if I do not remediate a vulnerability?"
+
+#: core/templates/core/panel.html:771
+msgid "Bir alarmı yanlış pozitif işaretlersem?"
+msgstr "What if I mark an alert as a false positive?"
+
+#: core/templates/core/panel.html:772
+msgid "Bu cihaz ele geçirilirse nereye sıçrar?"
+msgstr "Where would it spread if this device were compromised?"
+
+#: core/templates/core/panel.html:776
+msgid "cihaz seç"
+msgstr "select device"
+
+#: core/templates/core/panel.html:778
+msgid "Port"
+msgstr "Port"
+
+#: core/templates/core/panel.html:779
+msgid "örn. 5432"
+msgstr "e.g. 5432"
+
+#: core/templates/core/panel.html:781
+msgid "Protokol"
+msgstr "Protocol"
+
+#: core/templates/core/panel.html:784
+msgid "Firewall kuralı"
+msgstr "Firewall rule"
+
+#: core/templates/core/panel.html:785
+msgid "kural seç"
+msgstr "select rule"
+
+#: core/templates/core/panel.html:787
+msgid "Değişiklik"
+msgstr "Change"
+
+#: core/templates/core/panel.html:789
+msgid "\"Engelle\" olarak değiştir"
+msgstr "Change to \"Deny\""
+
+#: core/templates/core/panel.html:790
+msgid "\"İzin ver\" olarak değiştir"
+msgstr "Change to \"Allow\""
+
+#: core/templates/core/panel.html:791
+msgid "Devre dışı bırak"
+msgstr "Disable"
+
+#: core/templates/core/panel.html:794
+msgid "CVE kimliği"
+msgstr "CVE ID"
+
+#: core/templates/core/panel.html:797
+msgid "Olay numarası (#)"
+msgstr "Event number (#)"
+
+#: core/templates/core/panel.html:798
+msgid "örn. 128"
+msgstr "e.g. 128"
+
+#: core/templates/core/panel.html:800
+msgid "Simülasyonu çalıştır"
+msgstr "Run simulation"
+
+#: core/templates/core/panel.html:801
+msgid "Salt okunur analiz — sistemde hiçbir şey değiştirilmez"
+msgstr "Read-only analysis — nothing in the system is changed"
+
+#: core/templates/core/panel.html:806
+msgid "Ağ etkisi"
+msgstr "Network impact"
+
+#: core/templates/core/panel.html:808
+msgid "Bir senaryo çalıştırın."
+msgstr "Run a scenario."
+
+#: core/templates/core/panel.html:812
+msgid "Etkilenmiyor"
+msgstr "Unaffected"
+
+#: core/templates/core/panel.html:813
+msgid "Dolaylı"
+msgstr "Indirect"
+
+#: core/templates/core/panel.html:814
+msgid "Etkileniyor"
+msgstr "Affected"
+
+#: core/templates/core/panel.html:823
+msgid "Simülasyon sonuçları"
+msgstr "Simulation results"
+
+#: core/templates/core/panel.html:825
+msgid "Operasyonel risk"
+msgstr "Operational risk"
+
+#: core/templates/core/panel.html:826
+msgid "Etkilenen servis"
+msgstr "Affected services"
+
+#: core/templates/core/panel.html:827
+msgid "Güvenlik kazancı"
+msgstr "Security benefit"
+
+#: core/templates/core/panel.html:833
+msgid "Servis"
+msgstr "Service"
+
+#: core/templates/core/panel.html:833
+msgid "Bağımlılık"
+msgstr "Dependency"
+
+#: core/templates/core/panel.html:833
+msgid "Etki"
+msgstr "Impact"
+
+#: core/templates/core/panel.html:837
+msgid "Yapılandırılmış bağımlılık yok."
+msgstr "No dependencies configured."
+
+#: core/templates/core/panel.html:839
+msgid "Senaryoyu kaydet"
+msgstr "Save scenario"
+
+#: core/templates/core/panel.html:840
+msgid "Karşılaştırmaya ekle"
+msgstr "Add to comparison"
+
+#: core/templates/core/panel.html:841
+msgid "CyberGuard ile analiz et"
+msgstr "Analyze with CyberGuard"
+
+#: core/templates/core/panel.html:846
+msgid "Son simülasyonlar"
+msgstr "Recent simulations"
+
+#: core/templates/core/panel.html:848
+msgid "Henüz kaydedilmiş senaryo yok."
+msgstr "No scenarios saved yet."
+
+#: core/templates/core/panel.html:852
+msgid "Karşılaştırma"
+msgstr "Comparison"
+
+#: core/templates/core/panel.html:852 core/templates/core/panel.html:965
+msgid "Temizle"
+msgstr "Clear"
+
+#: core/templates/core/panel.html:857
+msgid ""
+"Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django "
+"Admin'e gitmeden"
+msgstr "Manage network inventory (device, service, dependency, firewall rule) — without going to Django Admin"
+
+#: core/templates/core/panel.html:860
+msgid "Cihazlar"
+msgstr "Devices"
+
+#: core/templates/core/panel.html:862
+msgid "ad (ör. web-sunucu-02)"
+msgstr "name (e.g. web-server-02)"
+
+#: core/templates/core/panel.html:863
+msgid "IP adresi"
+msgstr "IP address"
+
+#: core/templates/core/panel.html:865
+msgid "rol (opsiyonel)"
+msgstr "role (optional)"
+
+#: core/templates/core/panel.html:866
+msgid "web sunucu"
+msgstr "web server"
+
+#: core/templates/core/panel.html:867
+msgid "API sunucu"
+msgstr "API server"
+
+#: core/templates/core/panel.html:868
+msgid "veritabanı sunucu"
+msgstr "database server"
+
+#: core/templates/core/panel.html:869
+msgid "dosya sunucu"
+msgstr "file server"
+
+#: core/templates/core/panel.html:870
+msgid "DNS sunucu"
+msgstr "DNS server"
+
+#: core/templates/core/panel.html:871
+msgid "mail sunucu"
+msgstr "mail server"
+
+#: core/templates/core/panel.html:872
+msgid "güvenlik duvarı (firewall)"
+msgstr "firewall"
+
+#: core/templates/core/panel.html:873
+msgid "yük dengeleyici"
+msgstr "load balancer"
+
+#: core/templates/core/panel.html:874
+msgid "izleme / loglama sunucu"
+msgstr "monitoring / logging server"
+
+#: core/templates/core/panel.html:875
+msgid "yedekleme sunucu"
+msgstr "backup server"
+
+#: core/templates/core/panel.html:876
+msgid "proxy sunucu"
+msgstr "proxy server"
+
+#: core/templates/core/panel.html:877
+msgid "VPN ağ geçidi"
+msgstr "VPN gateway"
+
+#: core/templates/core/panel.html:878
+msgid "kimlik doğrulama sunucu"
+msgstr "authentication server"
+
+#: core/templates/core/panel.html:879
+msgid "sensör"
+msgstr "sensor"
+
+#: core/templates/core/panel.html:880
+msgid "istemci / iş istasyonu"
+msgstr "client / workstation"
+
+#: core/templates/core/panel.html:881
+msgid "Diğer (elle yaz)…"
+msgstr "Other (type manually)…"
+
+#: core/templates/core/panel.html:883
+msgid "rol yaz…"
+msgstr "type a role…"
+
+#: core/templates/core/panel.html:890
+msgid "Cihaz ekle"
+msgstr "Add device"
+
+#: core/templates/core/panel.html:893
+msgid "Henüz cihaz yok."
+msgstr "No devices yet."
+
+#: core/templates/core/panel.html:899
+msgid "kaynak cihaz"
+msgstr "source device"
+
+#: core/templates/core/panel.html:900
+msgid "hedef cihaz"
+msgstr "target device"
+
+#: core/templates/core/panel.html:901 core/templates/core/panel.html:916
+msgid "port (ops.)"
+msgstr "port (opt.)"
+
+#: core/templates/core/panel.html:903
+msgid "Zorunlu"
+msgstr "Required"
+
+#: core/templates/core/panel.html:903
+msgid "Esnek"
+msgstr "Flexible"
+
+#: core/templates/core/panel.html:904
+msgid "Bağımlılık ekle"
+msgstr "Add dependency"
+
+#: core/templates/core/panel.html:907
+msgid "Henüz bağımlılık yok."
+msgstr "No dependencies yet."
+
+#: core/templates/core/panel.html:911
+msgid "Firewall kuralları"
+msgstr "Firewall rules"
+
+#: core/templates/core/panel.html:913
+msgid "ad"
+msgstr "name"
+
+#: core/templates/core/panel.html:914
+msgid "kaynak (IP/CIDR/any)"
+msgstr "source (IP/CIDR/any)"
+
+#: core/templates/core/panel.html:915
+msgid "hedef (IP/CIDR/any)"
+msgstr "destination (IP/CIDR/any)"
+
+#: core/templates/core/panel.html:918
+msgid "İzin ver"
+msgstr "Allow"
+
+#: core/templates/core/panel.html:918
+msgid "Engelle"
+msgstr "Deny"
+
+#: core/templates/core/panel.html:919
+msgid "öncelik"
+msgstr "priority"
+
+#: core/templates/core/panel.html:920
+msgid "Kural ekle"
+msgstr "Add rule"
+
+#: core/templates/core/panel.html:923
+msgid "Henüz firewall kuralı yok."
+msgstr "No firewall rules yet."
+
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"
 msgstr "Time remaining"
@@ -811,10 +1217,6 @@ msgstr "Last 24 hours"
 #: core/templates/core/panel.html:962
 msgid "Son 7 gün"
 msgstr "Last 7 days"
-
-#: core/templates/core/panel.html:965
-msgid "Temizle"
-msgstr "Clear"
 
 #: core/templates/core/panel.html:974
 msgid "Henüz olay yok."

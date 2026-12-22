@@ -833,3 +833,235 @@ msgstr "Risk over time (dashed lines are thresholds)"
 
 msgid "%(ip)s kaynağının zamana göre risk skoru, %(n)s olay"
 msgstr "%(ip)s's risk score over time, %(n)s events"
+
+# Senaryo Analizi / Scenario Lab (step 12)
+msgid "\"%(name)s\" cihazını silmek bağımlılıklarını ve servislerini de siler. Emin misiniz?"
+msgstr "Deleting \"%(name)s\" will also delete its dependencies and services. Are you sure?"
+
+msgid "\"%(name)s\" kuralını silmek istiyor musunuz?"
+msgstr "Delete the rule \"%(name)s\"?"
+
+msgid "%(cve)s riski"
+msgstr "%(cve)s risk"
+
+msgid "%(device)s ele geçirilirse yanal hareket riski"
+msgstr "Lateral movement risk if %(device)s is compromised"
+
+msgid "%(device)s izolasyonu"
+msgstr "%(device)s isolation"
+
+msgid "%(device)s · %(port)s/%(protocol)s portunu kapatma"
+msgstr "Close port %(port)s/%(protocol)s on %(device)s"
+
+msgid "%(hops)s adımda (üzerinden: %(via)s)"
+msgstr "in %(hops)s hops (via: %(via)s)"
+
+msgid "Aç"
+msgstr "Open"
+
+msgid "Açık"
+msgstr "Enabled"
+
+msgid "Açılacak (risk artışı)"
+msgstr "Will be opened (increased risk)"
+
+msgid "Açılamadı"
+msgstr "Could not be opened"
+
+msgid "Ağ haritası yüklenemedi: %(msg)s"
+msgstr "Could not load network map: %(msg)s"
+
+msgid "Bu bağımlılığı silmek istiyor musunuz?"
+msgstr "Delete this dependency?"
+
+msgid "Bu kaydı silmek istiyor musunuz?"
+msgstr "Delete this record?"
+
+msgid "Bu senaryo türü sandbox modunda henüz desteklenmiyor — gerçek moda geçin."
+msgstr "This scenario type is not yet supported in sandbox mode — switch to live mode."
+
+msgid "Bu senaryo türü topolojik bir kavram değil — ağ grafiği uygulanamaz."
+msgstr "This scenario type is not a topological concept — the network graph does not apply."
+
+msgid "Bugün 11:20"
+msgstr "Today 11:20"
+
+msgid "Bugün 12:45"
+msgstr "Today 12:45"
+
+msgid "Buna bağımlı"
+msgstr "Depends on this"
+
+msgid "Buna bağımlı (gözlemlenen)"
+msgstr "Depends on this (observed)"
+
+msgid "Bunun bağımlı olduğu"
+msgstr "This depends on"
+
+msgid "Bunun bağımlı olduğu (gözlemlenen)"
+msgstr "This depends on (observed)"
+
+msgid "Devre dışı bırak"
+msgstr "Disable"
+
+msgid "Dolaylı"
+msgstr "Indirect"
+
+msgid "Dolaylı (gözlemlenen ×%(n)s)"
+msgstr "Indirect (observed ×%(n)s)"
+
+msgid "Doğrudan"
+msgstr "Direct"
+
+msgid "Dün"
+msgstr "Yesterday"
+
+msgid "Düşük risk"
+msgstr "Low risk"
+
+msgid "Dış IP kısıtlaması"
+msgstr "External IP restriction"
+
+msgid "Eklenemedi"
+msgstr "Could not be added"
+
+msgid "Eklenemedi: %(msg)s"
+msgstr "Could not be added: %(msg)s"
+
+msgid "Engelle"
+msgstr "Deny"
+
+msgid "Envanter yüklenemedi: %(msg)s"
+msgstr "Could not load inventory: %(msg)s"
+
+msgid "Esnek"
+msgstr "Flexible"
+
+msgid "Etki düzeyi"
+msgstr "Impact level"
+
+msgid "Etkilenen cihaz bulunamadı."
+msgstr "No affected device found."
+
+msgid "Etkileniyor"
+msgstr "Affected"
+
+msgid "Etkilenmiyor"
+msgstr "Unaffected"
+
+msgid "Etkinleştir"
+msgstr "Enable"
+
+msgid "Firewall kuralı #%(id)s değişikliği"
+msgstr "Firewall rule #%(id)s change"
+
+msgid "Geçmiş yüklenemedi: %(msg)s"
+msgstr "Could not load history: %(msg)s"
+
+msgid "Güncellenemedi"
+msgstr "Could not be updated"
+
+msgid "Güvenlik kazancı"
+msgstr "Security benefit"
+
+msgid "Hedef"
+msgstr "Target"
+
+msgid "Henüz cihaz yok — aşağıdan ekleyin."
+msgstr "No devices yet — add one below."
+
+msgid "Henüz hiç cihaz tanımlanmamış — aşağıdaki \"Ağ envanteri yönetimi\" bölümünden ekleyin."
+msgstr "No devices have been defined yet — add one from the \"Network inventory management\" section below."
+
+msgid "Hesaplanıyor…"
+msgstr "Calculating…"
+
+msgid "Kapalı"
+msgstr "Disabled"
+
+msgid "Kaydedilemedi: %(msg)s"
+msgstr "Could not be saved: %(msg)s"
+
+msgid "Kesilecek"
+msgstr "Will be cut"
+
+msgid "Kesilecek (kritik)"
+msgstr "Will be cut (critical)"
+
+msgid "Olay #%(id)s yanlış pozitif kontrolü"
+msgstr "Event #%(id)s false-positive check"
+
+msgid "Operasyonel risk"
+msgstr "Operational risk"
+
+msgid "Orta risk"
+msgstr "Medium risk"
+
+msgid "Sandbox"
+msgstr "Sandbox"
+
+msgid "Sandbox açık"
+msgstr "Sandbox on"
+
+msgid "Sandbox modunda CyberGuard analizi devre dışı"
+msgstr "CyberGuard analysis is disabled in sandbox mode"
+
+msgid "Sandbox modunda sonuçlar kaydedilmez"
+msgstr "Results are not saved in sandbox mode"
+
+msgid "Senaryo kaydedildi."
+msgstr "Scenario saved."
+
+msgid "Senaryo çalıştırılamadı: %(msg)s"
+msgstr "Scenario could not be run: %(msg)s"
+
+msgid "Silinemedi"
+msgstr "Could not be deleted"
+
+msgid "Topoloji verisi yüklenemedi: %(msg)s"
+msgstr "Could not load topology data: %(msg)s"
+
+msgid "Veritabanı port kısıtlaması"
+msgstr "Database port restriction"
+
+msgid "Web sunucu izolasyonu"
+msgstr "Web server isolation"
+
+msgid "Yok"
+msgstr "None"
+
+msgid "Yüksek risk"
+msgstr "High risk"
+
+msgid "Zorunlu"
+msgstr "Required"
+
+msgid "cihaz bulunamadı: %(device)s"
+msgstr "device not found: %(device)s"
+
+msgid "cihaz seç"
+msgstr "select device"
+
+msgid "gözlemlenen"
+msgstr "observed"
+
+msgid "hedef cihaz"
+msgstr "target device"
+
+msgid "kapalı"
+msgstr "disabled"
+
+msgid "kaynak cihaz"
+msgstr "source device"
+
+msgid "kural seç"
+msgstr "select rule"
+
+msgid "rol yok"
+msgstr "no role"
+
+msgid "İstatistikler yüklenemedi: %(msg)s"
+msgstr "Could not load statistics: %(msg)s"
+
+msgid "İzin ver"
+msgstr "Allow"

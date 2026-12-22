@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-11):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-12):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -194,11 +194,27 @@ olarak servis edilse de kaynakta ayrılar:
   msgid'i (Adım 4'te Incident ayrıntısı için eklenmişti) yanlışlıkla "High-risk events" olarak
   çevrilmişti — oysa her iki kullanım yerinde de (`incd-risk`, `src-risk`) bu etiket bir SAYI (en
   yüksek risk SKORU) gösteriyor, olay SAYISI değil; "Highest risk" olarak düzeltildi.
-  **Henüz kapsam dışı:** diğer sekmelerin (Senaryo Analizi, Tüm kayıtlar) kendi
+  Senaryo Analizi / Scenario Lab (whatif) sekmesi (Adım 12) — ML'den sonra en hacimli tek sekme:
+  başlık/KPI'lar, ağ haritası paneli (`tg-panel`, criticality legend'i), senaryo yapılandırma formu
+  (6 senaryo seçeneği + koşullu alanlar), ağ etkisi grafiği (etki-düzeyi legend'i), simülasyon
+  sonuçları (KPI'lar, etki tablosu, aksiyon düğmeleri), son simülasyonlar geçmişi, karşılaştırma
+  paneli, ve Django Admin'e gitmeden envanter yönetimi (cihaz/bağımlılık/firewall kuralı CRUD
+  formları, 15 seçenekli rol listesi dahil). `slImpactRows`/`slBenefitLabel`/`slScenarioLabel` gibi
+  JS yardımcılarının ürettiği tüm etiketler de çevrildi. **Kapsam kararı — sandbox (demo) modunun
+  `verdict.note`/`security_benefit.note` serbest metni bilerek çevrilmedi:** bu notlar gerçek
+  backend'in (`core/whatif.py`) ürettiği aynı alanlarla TAMAMEN AYNI yere (`sl-verdict-note`/
+  `sl-benefit-note`) yazılıyor; gerçek mod zaten kapsam dışı serbest metin sayıldığından (bkz. Adım
+  10), yalnızca demo modunu çevirmek dil değişince tutarsız görünürdü — ikisi de Türkçe bırakıldı.
+  Buna karşılık sandbox'ın kendi hata/durum mesajları normal UI metni sayılıp çevrildi. CyberGuard'a
+  gönderilen özet metni (`slCyberGuardAnalyze`) kullanıcıya gösterilmeyen bir LLM promptu olduğundan
+  çevrilmedi (CyberGuard zaten kapsam dışı). `SL_DEMO_*` sabitlerindeki örnek (sandbox) veri —
+  cihaz/bağımlılık/kural listeleri, geçmiş etiketleri/zamanları — gerçek arayüzü birebir yansıtan
+  tanıtım içeriği olduğundan normal statik metin gibi çevrildi.
+  **Henüz kapsam dışı:** Tüm kayıtlar sekmesinin kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
-  `sensor/rules.py`'nin ürettiği `reasons`/`attack_type`) — bu çok daha
-  büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin
+  `core/whatif.py`/`core/actions.py`, `sensor/rules.py`'nin ürettiği `reasons`/`attack_type`) — bu çok
+  daha büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin
   eklenince: şablonda `{% trans %}` kullanılıyorsa `makemessages -l en -d django`; JS içinde `gettext()`
   kullanılıyorsa `makemessages -l en -d djangojs -e html` (çıktıyı kontrol et, eksikse elle ekle);
   Python tarafında `gettext as _` kullanılıyorsa yine `makemessages -l en -d django`; her ikisinde de

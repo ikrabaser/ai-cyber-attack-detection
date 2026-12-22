@@ -65,11 +65,33 @@ SAYISI değil; "Highest risk" olarak düzeltildi. `$('source-title')` için `get
 ' + sourceIp` deseni kullanıldı (yeni bir "Kaynak %(ip)s" msgid'i açmak yerine var olan "Kaynak"
 msgid'i + ham IP birleştirilerek) — ayraçsız birleştirmenin İngilizce ve Türkçede de doğal okunduğu
 durumlarda bu daha az katalog girdisi gerektiriyor.
+Adım 12: Senaryo Analizi (Scenario Lab / What-If) sekmesi — bugüne kadarki en büyük tek sekme
+(ML'den sonra): başlık/KPI'lar, ağ haritası paneli (tg-panel, criticality legend'i), iki panelli
+grid (senaryo yapılandırma formu — 6 senaryo seçeneği + koşullu alanlar; ağ etkisi grafiği —
+etki-düzeyi legend'i), simülasyon sonuçları (KPI'lar, etki tablosu, aksiyon düğmeleri), son
+simülasyonlar geçmişi, karşılaştırma paneli, ve Django Admin'e gitmeden envanter yönetimi
+(cihaz/bağımlılık/firewall kuralı CRUD formları — 15 seçenekli rol listesi dahil). JS tarafında
+`tgRenderGraph`/`slRenderGraph` (SVG ağ grafikleri), `wfRunScenario` (form gönderimi), `slImpactRows`
+(etki tablosu satır etiketleri: Doğrudan/Dolaylı/Buna bağımlı/Kesilecek/vb.), `slBenefitLabel`,
+`slScenarioLabel` (geçmiş/karşılaştırma listelerinde gösterilen senaryo özeti — interpolate ile),
+ve üç envanter CRUD bölümünün tamamı (satır render, silme onayı, ekleme formu) çevrildi. **Kapsam
+kararı — sandbox (demo) modunun `verdict.note`/`security_benefit.note` serbest metni BİLEREK
+çevrilmedi:** `slDemoCompute()`'un ürettiği bu notlar, gerçek backend'in (core/whatif.py) ürettiği
+aynı alanlarla TAMAMEN AYNI textContent hedefine yazılıyor (`sl-verdict-note`/`sl-benefit-note`) —
+gerçek mod zaten kapsam dışı serbest metin sayıldığından (bkz. Adım 10'daki backend-free-text kararı),
+demo modunu çevirip gerçek modu çevirmemek dil değişince tutarsız görünürdü; ikisi de Türkçe kalıyor.
+Buna karşılık sandbox'ın KENDİ hata/durum mesajları (`cihaz bulunamadı: ...`, "henüz desteklenmiyor"
+vb.) normal UI hata mesajı sayılıp çevrildi. CyberGuard'a gönderilen özet metni (`slCyberGuardAnalyze`)
+de kullanıcıya gösterilmeyen bir LLM promptu olduğundan çevrilmedi (CyberGuard sohbeti zaten kapsam
+dışı). SL_DEMO_* sabitlerindeki örnek (demo) veri — cihaz/bağımlılık/kural listeleri, geçmiş
+etiketleri/zamanları — gerçek UI'yi birebir yansıtan tanıtım içeriği olduğundan (ML/assets'teki
+gerçek veri gibi değil) normal statik metin gibi çevrildi.
 
-Henüz kapsam dışı: diğer sekmelerin (Senaryo Analizi, Tüm kayıtlar) dinamik
+Henüz kapsam dışı: Tüm kayıtlar sekmesinin dinamik
 içeriği, CyberGuard (copilot sohbet), ve olay özetleri/triage kanıt metinleri gibi backend'in
-serbestçe ürettiği metin (core/rules.py, core/triage.py, sensor/rules.py'nin ürettiği
-`reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak değerlendirilecek.
+serbestçe ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py,
+sensor/rules.py'nin ürettiği `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak
+değerlendirilecek.
 """
 
 from django.contrib.auth import get_user_model
@@ -208,6 +230,28 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Actions related to this source", body)
         self.assertIn("No actions for this source.", body)
 
+    def test_scenario_lab_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("Security Operations / Simulation", body)
+        self.assertIn(">Network assets<", body)
+        self.assertIn(">Saved scenarios<", body)
+        self.assertIn(">High-risk scenarios<", body)
+        self.assertIn("<h3>Network map <small", body)
+        self.assertIn(">Scenario configuration<", body)
+        self.assertIn("What if I close a port?", body)
+        self.assertIn("Where would it spread if this device were compromised?", body)
+        self.assertIn(">Run simulation<", body)
+        self.assertIn(">Network impact<", body)
+        self.assertIn("Recent simulations <small", body)
+        self.assertIn("No scenarios saved yet.", body)
+        self.assertIn("without going to Django Admin", body)
+        self.assertIn("+ Add device<", body)
+        self.assertIn("No devices yet.", body)
+        self.assertIn("+ Add dependency<", body)
+        self.assertIn("+ Add rule<", body)
+        self.assertIn("No firewall rules yet.", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -296,6 +340,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Never triggered", body)  # attck tab chip label
         self.assertIn("Windows examined", body)  # loganalyzer tab KPI label
         self.assertIn("protected IP, cannot be blocked", body)  # sources tab flag
+        self.assertIn("Could not load network map", body)  # scenario lab tg-panel error
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

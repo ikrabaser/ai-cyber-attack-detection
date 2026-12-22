@@ -726,93 +726,93 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   <section class="card scenario-lab" id="scenario-card" aria-labelledby="scenario-title">
     <div class="sl-head">
       <div>
-        <div class="sl-eyebrow">Güvenlik Operasyonları / Simülasyon</div>
+        <div class="sl-eyebrow">{% trans "Güvenlik Operasyonları / Simülasyon" %}</div>
         <h2><span id="scenario-title" tabindex="-1">Scenario Lab</span></h2>
-        <p class="soc-sub">Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR DEĞİŞİKLİK yapılmaz.</p>
+        <p class="soc-sub">{% trans "Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR DEĞİŞİKLİK yapılmaz." %}</p>
       </div>
-      <button type="button" class="btn small sl-sandbox-toggle" id="sl-demo-toggle" aria-pressed="false">Sandbox</button>
+      <button type="button" class="btn small sl-sandbox-toggle" id="sl-demo-toggle" aria-pressed="false">{% trans "Sandbox" %}</button>
     </div>
 
     <div class="sl-stats" id="sl-stats">
-      <div class="kpi"><div class="n" id="sl-stat-assets">—</div><div class="l">Ağ varlıkları</div></div>
-      <div class="kpi"><div class="n" id="sl-stat-deps">—</div><div class="l">Bağımlılıklar</div></div>
-      <div class="kpi"><div class="n" id="sl-stat-saved">—</div><div class="l">Kayıtlı senaryolar</div></div>
-      <div class="kpi" id="sl-stat-highrisk-kpi"><div class="n" id="sl-stat-highrisk">—</div><div class="l">Yüksek riskli senaryolar</div></div>
+      <div class="kpi"><div class="n" id="sl-stat-assets">—</div><div class="l">{% trans "Ağ varlıkları" %}</div></div>
+      <div class="kpi"><div class="n" id="sl-stat-deps">—</div><div class="l">{% trans "Bağımlılıklar" %}</div></div>
+      <div class="kpi"><div class="n" id="sl-stat-saved">—</div><div class="l">{% trans "Kayıtlı senaryolar" %}</div></div>
+      <div class="kpi" id="sl-stat-highrisk-kpi"><div class="n" id="sl-stat-highrisk">—</div><div class="l">{% trans "Yüksek riskli senaryolar" %}</div></div>
     </div>
-    <p class="soc-sub" id="sl-demo-note" hidden>Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/bağımlılık verisine hiç dokunulmaz, kaydedilmez.</p>
+    <p class="soc-sub" id="sl-demo-note" hidden>{% trans "Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/bağımlılık verisine hiç dokunulmaz, kaydedilmez." %}</p>
 
     <div class="tg-panel" id="tg-panel">
       <div class="tg-head">
-        <h3>Ağ haritası <small class="muted">— tüm cihaz ve bağımlılıklar, hiçbir senaryo çalıştırılmadan</small></h3>
-        <button type="button" class="btn small" id="tg-refresh">↻ Yenile</button>
+        <h3>{% trans "Ağ haritası" %} <small class="muted">— {% trans "tüm cihaz ve bağımlılıklar, hiçbir senaryo çalıştırılmadan" %}</small></h3>
+        <button type="button" class="btn small" id="tg-refresh">↻ {% trans "Yenile" %}</button>
       </div>
       <div class="tg-wrap">
-        <div class="empty" id="tg-empty">Yükleniyor…</div>
+        <div class="empty" id="tg-empty">{% trans "Yükleniyor…" %}</div>
         <svg id="tg-graph" viewBox="0 0 560 260" hidden></svg>
       </div>
       <div class="tg-legend" id="tg-legend" hidden>
-        <span><span class="sl-dot low"></span>Düşük</span>
-        <span><span class="sl-dot medium"></span>Orta</span>
-        <span><span class="sl-dot high"></span>Yüksek</span>
-        <span><span class="sl-dot critical"></span>Kritik</span>
+        <span><span class="sl-dot low"></span>{% trans "Düşük" %}</span>
+        <span><span class="sl-dot medium"></span>{% trans "Orta" %}</span>
+        <span><span class="sl-dot high"></span>{% trans "Yüksek" %}</span>
+        <span><span class="sl-dot critical"></span>{% trans "Kritik" %}</span>
       </div>
     </div>
 
     <div class="sl-grid">
       <div class="sl-panel">
-        <h3>Senaryo yapılandırma</h3>
-        <form id="wf-form" class="sl-form" autocomplete="off" aria-label="What-If senaryo seçimi">
-          <label>Senaryo
+        <h3>{% trans "Senaryo yapılandırma" %}</h3>
+        <form id="wf-form" class="sl-form" autocomplete="off" aria-label="{% trans 'What-If senaryo seçimi' %}">
+          <label>{% trans "Senaryo" %}
             <select id="wf-scenario">
-              <option value="close_port">Bir portu kapatırsam?</option>
-              <option value="isolate_host">Bir cihazı izole edersem?</option>
-              <option value="firewall_rule_change">Bir firewall kuralını değiştirirsem?</option>
-              <option value="vulnerability_risk">Bir güvenlik açığını gidermezsem?</option>
-              <option value="false_positive_safety">Bir alarmı yanlış pozitif işaretlersem?</option>
-              <option value="lateral_movement_risk">Bu cihaz ele geçirilirse nereye sıçrar?</option>
+              <option value="close_port">{% trans "Bir portu kapatırsam?" %}</option>
+              <option value="isolate_host">{% trans "Bir cihazı izole edersem?" %}</option>
+              <option value="firewall_rule_change">{% trans "Bir firewall kuralını değiştirirsem?" %}</option>
+              <option value="vulnerability_risk">{% trans "Bir güvenlik açığını gidermezsem?" %}</option>
+              <option value="false_positive_safety">{% trans "Bir alarmı yanlış pozitif işaretlersem?" %}</option>
+              <option value="lateral_movement_risk">{% trans "Bu cihaz ele geçirilirse nereye sıçrar?" %}</option>
             </select>
           </label>
-          <label data-wf-field="device">Cihaz
-            <select id="wf-device"><option value="">— cihaz seç —</option></select>
+          <label data-wf-field="device">{% trans "Cihaz" %}
+            <select id="wf-device"><option value="">— {% trans "cihaz seç" %} —</option></select>
           </label>
-          <label data-wf-field="port">Port
-            <input type="number" id="wf-port" min="1" max="65535" placeholder="örn. 5432">
+          <label data-wf-field="port">{% trans "Port" %}
+            <input type="number" id="wf-port" min="1" max="65535" placeholder="{% trans 'örn. 5432' %}">
           </label>
-          <label data-wf-field="protocol">Protokol
+          <label data-wf-field="protocol">{% trans "Protokol" %}
             <select id="wf-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
           </label>
-          <label data-wf-field="rule">Firewall kuralı
-            <select id="wf-rule"><option value="">— kural seç —</option></select>
+          <label data-wf-field="rule">{% trans "Firewall kuralı" %}
+            <select id="wf-rule"><option value="">— {% trans "kural seç" %} —</option></select>
           </label>
-          <label data-wf-field="rule_change">Değişiklik
+          <label data-wf-field="rule_change">{% trans "Değişiklik" %}
             <select id="wf-rule-change">
-              <option value="deny">"Engelle" olarak değiştir</option>
-              <option value="allow">"İzin ver" olarak değiştir</option>
-              <option value="disable">Devre dışı bırak</option>
+              <option value="deny">{% trans '"Engelle" olarak değiştir' %}</option>
+              <option value="allow">{% trans '"İzin ver" olarak değiştir' %}</option>
+              <option value="disable">{% trans "Devre dışı bırak" %}</option>
             </select>
           </label>
-          <label data-wf-field="cve">CVE kimliği
+          <label data-wf-field="cve">{% trans "CVE kimliği" %}
             <input type="text" id="wf-cve" placeholder="CVE-2024-12345">
           </label>
-          <label data-wf-field="event">Olay numarası (#)
-            <input type="number" id="wf-event" min="1" placeholder="örn. 128">
+          <label data-wf-field="event">{% trans "Olay numarası (#)" %}
+            <input type="number" id="wf-event" min="1" placeholder="{% trans 'örn. 128' %}">
           </label>
-          <button type="submit" class="btn primary">Simülasyonu çalıştır</button>
-          <p class="sl-readonly-note">🔒 Salt okunur analiz — sistemde hiçbir şey değiştirilmez</p>
+          <button type="submit" class="btn primary">{% trans "Simülasyonu çalıştır" %}</button>
+          <p class="sl-readonly-note">🔒 {% trans "Salt okunur analiz — sistemde hiçbir şey değiştirilmez" %}</p>
         </form>
       </div>
 
       <div class="sl-panel">
-        <h3>Ağ etkisi</h3>
+        <h3>{% trans "Ağ etkisi" %}</h3>
         <div class="sl-graph-wrap">
-          <div class="empty" id="sl-graph-empty">Bir senaryo çalıştırın.</div>
+          <div class="empty" id="sl-graph-empty">{% trans "Bir senaryo çalıştırın." %}</div>
           <svg id="sl-graph" viewBox="0 0 560 220" hidden></svg>
         </div>
         <div class="sl-graph-legend" id="sl-graph-legend" hidden>
-          <span><i class="sl-dot unaffected"></i>Etkilenmiyor</span>
-          <span><i class="sl-dot indirect"></i>Dolaylı</span>
-          <span><i class="sl-dot affected"></i>Etkileniyor</span>
-          <span><i class="sl-dot target"></i>Hedef</span>
+          <span><i class="sl-dot unaffected"></i>{% trans "Etkilenmiyor" %}</span>
+          <span><i class="sl-dot indirect"></i>{% trans "Dolaylı" %}</span>
+          <span><i class="sl-dot affected"></i>{% trans "Etkileniyor" %}</span>
+          <span><i class="sl-dot target"></i>{% trans "Hedef" %}</span>
         </div>
       </div>
     </div>
@@ -820,107 +820,107 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <div id="wf-status" class="empty" role="status" hidden></div>
 
     <div class="sl-results" id="sl-results" hidden>
-      <h3>Simülasyon sonuçları <span id="sl-impact-badge"></span></h3>
+      <h3>{% trans "Simülasyon sonuçları" %} <span id="sl-impact-badge"></span></h3>
       <div class="sl-result-stats">
-        <div><div class="l">Operasyonel risk</div><div class="n" id="sl-risk-score">—</div></div>
-        <div><div class="l">Etkilenen servis</div><div class="n" id="sl-affected-count">—</div></div>
-        <div><div class="l">Güvenlik kazancı</div><div class="n" id="sl-sec-benefit">—</div></div>
+        <div><div class="l">{% trans "Operasyonel risk" %}</div><div class="n" id="sl-risk-score">—</div></div>
+        <div><div class="l">{% trans "Etkilenen servis" %}</div><div class="n" id="sl-affected-count">—</div></div>
+        <div><div class="l">{% trans "Güvenlik kazancı" %}</div><div class="n" id="sl-sec-benefit">—</div></div>
       </div>
       <p class="soc-sub" id="sl-verdict-note"></p>
       <p class="soc-sub" id="sl-benefit-note"></p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Servis</th><th>Bağımlılık</th><th>Etki</th></tr></thead>
+          <thead><tr><th>{% trans "Servis" %}</th><th>{% trans "Bağımlılık" %}</th><th>{% trans "Etki" %}</th></tr></thead>
           <tbody id="sl-impact-table"></tbody>
         </table>
       </div>
-      <div class="empty" id="sl-impact-table-empty" hidden>Yapılandırılmış bağımlılık yok.</div>
+      <div class="empty" id="sl-impact-table-empty" hidden>{% trans "Yapılandırılmış bağımlılık yok." %}</div>
       <div class="sl-result-actions">
-        <button type="button" class="btn small" id="sl-save-btn">💾 Senaryoyu kaydet</button>
-        <button type="button" class="btn small" id="sl-compare-btn" aria-pressed="false">⇄ Karşılaştırmaya ekle</button>
-        <button type="button" class="btn primary small" id="sl-cyberguard-btn">CyberGuard ile analiz et</button>
+        <button type="button" class="btn small" id="sl-save-btn">💾 {% trans "Senaryoyu kaydet" %}</button>
+        <button type="button" class="btn small" id="sl-compare-btn" aria-pressed="false">⇄ {% trans "Karşılaştırmaya ekle" %}</button>
+        <button type="button" class="btn primary small" id="sl-cyberguard-btn">{% trans "CyberGuard ile analiz et" %}</button>
       </div>
     </div>
 
     <div class="sl-history">
-      <h3>Son simülasyonlar <small id="sl-history-count"></small></h3>
+      <h3>{% trans "Son simülasyonlar" %} <small id="sl-history-count"></small></h3>
       <div id="sl-history-list"></div>
-      <div class="empty" id="sl-history-empty" hidden>Henüz kaydedilmiş senaryo yok.</div>
+      <div class="empty" id="sl-history-empty" hidden>{% trans "Henüz kaydedilmiş senaryo yok." %}</div>
     </div>
 
     <div class="sl-results" id="sl-compare-panel" hidden>
-      <h3>Karşılaştırma <button type="button" class="btn small" id="sl-compare-clear">Temizle</button></h3>
+      <h3>{% trans "Karşılaştırma" %} <button type="button" class="btn small" id="sl-compare-clear">{% trans "Temizle" %}</button></h3>
       <div id="sl-compare-body"></div>
     </div>
 
     <details class="sl-inventory" id="sl-inventory">
-      <summary>Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django Admin'e gitmeden</summary>
+      <summary>{% trans "Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django Admin'e gitmeden" %}</summary>
       <div class="sl-inventory-body">
         <div class="sl-inv-section">
-          <h4>Cihazlar</h4>
+          <h4>{% trans "Cihazlar" %}</h4>
           <form class="sl-inv-add" id="sl-dev-add" autocomplete="off">
-            <input type="text" id="sl-dev-name" placeholder="ad (ör. web-sunucu-02)" required>
-            <input type="text" id="sl-dev-ip" placeholder="IP adresi" required>
+            <input type="text" id="sl-dev-name" placeholder="{% trans 'ad (ör. web-sunucu-02)' %}" required>
+            <input type="text" id="sl-dev-ip" placeholder="{% trans 'IP adresi' %}" required>
             <select id="sl-dev-role">
-              <option value="">— rol (opsiyonel) —</option>
-              <option value="web sunucu">web sunucu</option>
-              <option value="API sunucu">API sunucu</option>
-              <option value="veritabanı sunucu">veritabanı sunucu</option>
-              <option value="dosya sunucu">dosya sunucu</option>
-              <option value="DNS sunucu">DNS sunucu</option>
-              <option value="mail sunucu">mail sunucu</option>
-              <option value="güvenlik duvarı (firewall)">güvenlik duvarı (firewall)</option>
-              <option value="yük dengeleyici">yük dengeleyici</option>
-              <option value="izleme / loglama sunucu">izleme / loglama sunucu</option>
-              <option value="yedekleme sunucu">yedekleme sunucu</option>
-              <option value="proxy sunucu">proxy sunucu</option>
-              <option value="VPN ağ geçidi">VPN ağ geçidi</option>
-              <option value="kimlik doğrulama sunucu">kimlik doğrulama sunucu</option>
-              <option value="sensör">sensör</option>
-              <option value="istemci / iş istasyonu">istemci / iş istasyonu</option>
-              <option value="__custom__">Diğer (elle yaz)…</option>
+              <option value="">— {% trans "rol (opsiyonel)" %} —</option>
+              <option value="web sunucu">{% trans "web sunucu" %}</option>
+              <option value="API sunucu">{% trans "API sunucu" %}</option>
+              <option value="veritabanı sunucu">{% trans "veritabanı sunucu" %}</option>
+              <option value="dosya sunucu">{% trans "dosya sunucu" %}</option>
+              <option value="DNS sunucu">{% trans "DNS sunucu" %}</option>
+              <option value="mail sunucu">{% trans "mail sunucu" %}</option>
+              <option value="güvenlik duvarı (firewall)">{% trans "güvenlik duvarı (firewall)" %}</option>
+              <option value="yük dengeleyici">{% trans "yük dengeleyici" %}</option>
+              <option value="izleme / loglama sunucu">{% trans "izleme / loglama sunucu" %}</option>
+              <option value="yedekleme sunucu">{% trans "yedekleme sunucu" %}</option>
+              <option value="proxy sunucu">{% trans "proxy sunucu" %}</option>
+              <option value="VPN ağ geçidi">{% trans "VPN ağ geçidi" %}</option>
+              <option value="kimlik doğrulama sunucu">{% trans "kimlik doğrulama sunucu" %}</option>
+              <option value="sensör">{% trans "sensör" %}</option>
+              <option value="istemci / iş istasyonu">{% trans "istemci / iş istasyonu" %}</option>
+              <option value="__custom__">{% trans "Diğer (elle yaz)…" %}</option>
             </select>
-            <input type="text" id="sl-dev-role-custom" placeholder="rol yaz…" hidden>
+            <input type="text" id="sl-dev-role-custom" placeholder="{% trans 'rol yaz…' %}" hidden>
             <select id="sl-dev-crit">
-              <option value="low">Düşük</option>
-              <option value="medium" selected>Orta</option>
-              <option value="high">Yüksek</option>
-              <option value="critical">Kritik</option>
+              <option value="low">{% trans "Düşük" %}</option>
+              <option value="medium" selected>{% trans "Orta" %}</option>
+              <option value="high">{% trans "Yüksek" %}</option>
+              <option value="critical">{% trans "Kritik" %}</option>
             </select>
-            <button type="submit" class="btn small">+ Cihaz ekle</button>
+            <button type="submit" class="btn small">+ {% trans "Cihaz ekle" %}</button>
           </form>
           <div id="sl-dev-list"></div>
-          <div class="empty" id="sl-dev-empty" hidden>Henüz cihaz yok.</div>
+          <div class="empty" id="sl-dev-empty" hidden>{% trans "Henüz cihaz yok." %}</div>
         </div>
 
         <div class="sl-inv-section">
-          <h4>Bağımlılıklar</h4>
+          <h4>{% trans "Bağımlılıklar" %}</h4>
           <form class="sl-inv-add" id="sl-dep-add" autocomplete="off">
-            <select id="sl-dep-source"><option value="">— kaynak cihaz —</option></select>
-            <select id="sl-dep-target"><option value="">— hedef cihaz —</option></select>
-            <input type="number" id="sl-dep-port" min="1" max="65535" placeholder="port (ops.)">
+            <select id="sl-dep-source"><option value="">— {% trans "kaynak cihaz" %} —</option></select>
+            <select id="sl-dep-target"><option value="">— {% trans "hedef cihaz" %} —</option></select>
+            <input type="number" id="sl-dep-port" min="1" max="65535" placeholder="{% trans 'port (ops.)' %}">
             <select id="sl-dep-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
-            <select id="sl-dep-crit"><option value="hard">Zorunlu</option><option value="soft">Esnek</option></select>
-            <button type="submit" class="btn small">+ Bağımlılık ekle</button>
+            <select id="sl-dep-crit"><option value="hard">{% trans "Zorunlu" %}</option><option value="soft">{% trans "Esnek" %}</option></select>
+            <button type="submit" class="btn small">+ {% trans "Bağımlılık ekle" %}</button>
           </form>
           <div id="sl-dep-list"></div>
-          <div class="empty" id="sl-dep-empty" hidden>Henüz bağımlılık yok.</div>
+          <div class="empty" id="sl-dep-empty" hidden>{% trans "Henüz bağımlılık yok." %}</div>
         </div>
 
         <div class="sl-inv-section">
-          <h4>Firewall kuralları</h4>
+          <h4>{% trans "Firewall kuralları" %}</h4>
           <form class="sl-inv-add" id="sl-rule-add" autocomplete="off">
-            <input type="text" id="sl-rule-name" placeholder="ad" required>
-            <input type="text" id="sl-rule-source" placeholder="kaynak (IP/CIDR/any)" value="any">
-            <input type="text" id="sl-rule-dest" placeholder="hedef (IP/CIDR/any)" value="any">
-            <input type="number" id="sl-rule-port" min="1" max="65535" placeholder="port (ops.)">
+            <input type="text" id="sl-rule-name" placeholder="{% trans 'ad' %}" required>
+            <input type="text" id="sl-rule-source" placeholder="{% trans 'kaynak (IP/CIDR/any)' %}" value="any">
+            <input type="text" id="sl-rule-dest" placeholder="{% trans 'hedef (IP/CIDR/any)' %}" value="any">
+            <input type="number" id="sl-rule-port" min="1" max="65535" placeholder="{% trans 'port (ops.)' %}">
             <select id="sl-rule-protocol"><option value="tcp">tcp</option><option value="udp">udp</option></select>
-            <select id="sl-rule-action"><option value="allow">İzin ver</option><option value="deny">Engelle</option></select>
-            <input type="number" id="sl-rule-priority" min="1" placeholder="öncelik" value="100">
-            <button type="submit" class="btn small">+ Kural ekle</button>
+            <select id="sl-rule-action"><option value="allow">{% trans "İzin ver" %}</option><option value="deny">{% trans "Engelle" %}</option></select>
+            <input type="number" id="sl-rule-priority" min="1" placeholder="{% trans 'öncelik' %}" value="100">
+            <button type="submit" class="btn small">+ {% trans "Kural ekle" %}</button>
           </form>
           <div id="sl-rule-list"></div>
-          <div class="empty" id="sl-rule-empty" hidden>Henüz firewall kuralı yok.</div>
+          <div class="empty" id="sl-rule-empty" hidden>{% trans "Henüz firewall kuralı yok." %}</div>
         </div>
       </div>
     </details>
@@ -2817,8 +2817,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     false_positive_safety: ['event'],
     lateral_movement_risk: ['device'],
   };
-  const WF_LEVEL_CHIP = { low: ['Düşük risk', 'ok'], medium: ['Orta risk', 'warn'], high: ['Yüksek risk', 'bad'], unknown: ['Bilinmiyor', 'muted'] };
-  const SL_NODE_STATUS_LABEL = { unaffected: 'Etkilenmiyor', indirect: 'Dolaylı', affected: 'Etkileniyor', target: 'Hedef' };
+  const WF_LEVEL_CHIP = { low: [gettext('Düşük risk'), 'ok'], medium: [gettext('Orta risk'), 'warn'], high: [gettext('Yüksek risk'), 'bad'], unknown: [gettext('Bilinmiyor'), 'muted'] };
+  const SL_NODE_STATUS_LABEL = { unaffected: gettext('Etkilenmiyor'), indirect: gettext('Dolaylı'), affected: gettext('Etkileniyor'), target: gettext('Hedef') };
   const SL_SVG_NS = 'http://www.w3.org/2000/svg';
   let wfTopologyLoaded = false;
   let slLastRun = null;          // { scenario, params, result } — son çalıştırılan (kaydet/karşılaştır/CyberGuard için)
@@ -2844,9 +2844,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   ];
   const SL_DEMO_STATS = { network_assets: 12, dependencies: 28, saved_scenarios: 8, high_risk_scenarios: 3 };
   const SL_DEMO_HISTORY = [
-    { label: 'Veritabanı port kısıtlaması', t: 'Bugün 12:45', impact_level: 'high' },
-    { label: 'Web sunucu izolasyonu', t: 'Bugün 11:20', impact_level: 'high' },
-    { label: 'Dış IP kısıtlaması', t: 'Dün', impact_level: 'low' },
+    { label: gettext('Veritabanı port kısıtlaması'), t: gettext('Bugün 12:45'), impact_level: 'high' },
+    { label: gettext('Web sunucu izolasyonu'), t: gettext('Bugün 11:20'), impact_level: 'high' },
+    { label: gettext('Dış IP kısıtlaması'), t: gettext('Dün'), impact_level: 'low' },
   ];
   const SL_DEMO_IMPACT_LABEL = { low: [gettext('Düşük'), 'ok'], medium: [gettext('Orta'), 'warn'], high: [gettext('Yüksek'), 'bad'], critical: [gettext('Kritik'), 'bad'] };
 
@@ -2858,11 +2858,11 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   async function wfLoadTopology() {
     if (slDemo) {
       $('wf-device').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— cihaz seç —' }),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('cihaz seç') + ' —' }),
         ...SL_DEMO_DEVICES.map((dev) => el('option', { attrs: { value: dev.name }, text: `${dev.name} (${dev.ip})` })),
       );
       $('wf-rule').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— kural seç —' }),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('kural seç') + ' —' }),
         ...SL_DEMO_RULES.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port}/${r2.protocol})` })),
       );
       return;
@@ -2874,24 +2874,24 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       const d = await r.json();
       wfTopologyLoaded = true;
       $('wf-device').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— cihaz seç —' }),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('cihaz seç') + ' —' }),
         ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: `${dev.name} (${dev.ip})` })),
       );
       $('wf-rule').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— kural seç —' }),
-        ...d.firewall_rules.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}${r2.enabled ? '' : ', kapalı'}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port ?? '*'}/${r2.protocol})` })),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('kural seç') + ' —' }),
+        ...d.firewall_rules.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}${r2.enabled ? '' : ', ' + gettext('kapalı')}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port ?? '*'}/${r2.protocol})` })),
       );
       $('sl-dep-source').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— kaynak cihaz —' }),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('kaynak cihaz') + ' —' }),
         ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: dev.name })),
       );
       $('sl-dep-target').replaceChildren(
-        el('option', { attrs: { value: '' }, text: '— hedef cihaz —' }),
+        el('option', { attrs: { value: '' }, text: '— ' + gettext('hedef cihaz') + ' —' }),
         ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: dev.name })),
       );
-      if (!d.devices.length) { $('wf-status').hidden = false; $('wf-status').textContent = 'Henüz hiç cihaz tanımlanmamış — aşağıdaki "Ağ envanteri yönetimi" bölümünden ekleyin.'; }
+      if (!d.devices.length) { $('wf-status').hidden = false; $('wf-status').textContent = gettext('Henüz hiç cihaz tanımlanmamış — aşağıdaki "Ağ envanteri yönetimi" bölümünden ekleyin.'); }
     } catch (err) {
-      toast('Topoloji verisi yüklenemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('Topoloji verisi yüklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -2913,12 +2913,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     svg.replaceChildren();
     if (!graph || graph.not_applicable) {
       setHidden(svg, true); legend.hidden = true; empty.hidden = false;
-      empty.textContent = 'Bu senaryo türü topolojik bir kavram değil — ağ grafiği uygulanamaz.';
+      empty.textContent = gettext('Bu senaryo türü topolojik bir kavram değil — ağ grafiği uygulanamaz.');
       return;
     }
     if (!graph.nodes || !graph.nodes.length) {
       setHidden(svg, true); legend.hidden = true; empty.hidden = false;
-      empty.textContent = 'Etkilenen cihaz bulunamadı.';
+      empty.textContent = gettext('Etkilenen cihaz bulunamadı.');
       return;
     }
     empty.hidden = true; legend.hidden = false; setHidden(svg, false);
@@ -2965,7 +2965,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     svg.replaceChildren();
     if (!graph || !graph.nodes || !graph.nodes.length) {
       setHidden(svg, true); legend.hidden = true; empty.hidden = false;
-      empty.textContent = 'Henüz cihaz yok — aşağıdan ekleyin.';
+      empty.textContent = gettext('Henüz cihaz yok — aşağıdan ekleyin.');
       return;
     }
     empty.hidden = true; legend.hidden = false; setHidden(svg, false);
@@ -3022,7 +3022,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       if (!r.ok) throw new Error('HTTP ' + r.status);
       tgRenderGraph(await r.json());
     } catch (err) {
-      $('tg-empty').textContent = 'Ağ haritası yüklenemedi: ' + err.message;
+      $('tg-empty').textContent = interpolate(gettext('Ağ haritası yüklenemedi: %(msg)s'), { msg: err.message }, true);
       $('tg-empty').hidden = false; setHidden($('tg-graph'), true); $('tg-legend').hidden = true;
     }
   }
@@ -3032,19 +3032,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const rows = [];
     const add = (service, dependency, impact) => rows.push({ service, dependency, impact });
     if (result.scenario === 'close_port') {
-      for (const d of (result.affected_manual || [])) add(d.device, 'Doğrudan', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
-      for (const d of (result.affected_observed || [])) add(d.device, `Dolaylı (gözlemlenen ×${d.observation_count})`, 'Orta');
+      for (const d of (result.affected_manual || [])) add(d.device, gettext('Doğrudan'), d.criticality === 'hard' ? gettext('Kritik') : gettext('Yüksek'));
+      for (const d of (result.affected_observed || [])) add(d.device, interpolate(gettext('Dolaylı (gözlemlenen ×%(n)s)'), { n: d.observation_count }, true), gettext('Orta'));
     } else if (result.scenario === 'isolate_host') {
-      for (const d of (result.depends_on_this?.manual || [])) add(d.device, 'Buna bağımlı', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
-      for (const d of (result.depends_on_this?.observed || [])) add(d.device, 'Buna bağımlı (gözlemlenen)', 'Orta');
-      for (const d of (result.this_depends_on?.manual || [])) add(d.device, 'Bunun bağımlı olduğu', d.criticality === 'hard' ? 'Kritik' : 'Yüksek');
-      for (const d of (result.this_depends_on?.observed || [])) add(d.device, 'Bunun bağımlı olduğu (gözlemlenen)', 'Orta');
+      for (const d of (result.depends_on_this?.manual || [])) add(d.device, gettext('Buna bağımlı'), d.criticality === 'hard' ? gettext('Kritik') : gettext('Yüksek'));
+      for (const d of (result.depends_on_this?.observed || [])) add(d.device, gettext('Buna bağımlı (gözlemlenen)'), gettext('Orta'));
+      for (const d of (result.this_depends_on?.manual || [])) add(d.device, gettext('Bunun bağımlı olduğu'), d.criticality === 'hard' ? gettext('Kritik') : gettext('Yüksek'));
+      for (const d of (result.this_depends_on?.observed || [])) add(d.device, gettext('Bunun bağımlı olduğu (gözlemlenen)'), gettext('Orta'));
     } else if (result.scenario === 'change_firewall_rule') {
-      for (const c of (result.connections_cut || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, c.criticality === 'hard' ? 'Kesilecek (kritik)' : 'Kesilecek');
-      for (const c of (result.connections_opened || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, 'Açılacak (risk artışı)');
+      for (const c of (result.connections_cut || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, c.criticality === 'hard' ? gettext('Kesilecek (kritik)') : gettext('Kesilecek'));
+      for (const c of (result.connections_opened || [])) add(`${c.source_device} → ${c.target_device}`, `${c.port}/${c.protocol}`, gettext('Açılacak (risk artışı)'));
     } else if (result.scenario === 'lateral_movement_risk') {
-      const crit = { critical: 'Kritik', high: 'Yüksek', medium: 'Orta', low: 'Düşük' };
-      for (const r of (result.reachable || [])) add(r.device, `${r.hops} adımda (üzerinden: ${r.via})`, crit[r.criticality] || r.criticality);
+      const crit = { critical: gettext('Kritik'), high: gettext('Yüksek'), medium: gettext('Orta'), low: gettext('Düşük') };
+      for (const r of (result.reachable || [])) add(r.device, interpolate(gettext('%(hops)s adımda (üzerinden: %(via)s)'), { hops: r.hops, via: r.via }, true), crit[r.criticality] || r.criticality);
     }
     return rows;
   }
@@ -3057,7 +3057,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function slBenefitLabel(level) {
-    return { high: ['Yüksek', 'ok'], medium: ['Orta', 'warn'], low: ['Düşük', 'warn'], none: ['Yok', 'muted'], unknown: ['Bilinmiyor', 'muted'] }[level] || ['—', 'muted'];
+    return { high: [gettext('Yüksek'), 'ok'], medium: [gettext('Orta'), 'warn'], low: [gettext('Düşük'), 'warn'], none: [gettext('Yok'), 'muted'], unknown: [gettext('Bilinmiyor'), 'muted'] }[level] || ['—', 'muted'];
   }
 
   function slRenderResult(scenario, params, result) {
@@ -3067,7 +3067,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('sl-results').hidden = false;
     $('sl-impact-badge').replaceChildren(chip(WF_LEVEL_CHIP[result.verdict.level]));
     const score = result.operational_risk_score;
-    $('sl-risk-score').textContent = score == null ? 'Bilinmiyor' : String(score);
+    $('sl-risk-score').textContent = score == null ? gettext('Bilinmiyor') : String(score);
     $('sl-risk-score').className = 'n ' + slRiskClass(score);
     const rows = slImpactRows(result);
     $('sl-affected-count').textContent = rows.length ? String(rows.length) : (result.dependents_count ?? 0);
@@ -3085,19 +3085,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     slRenderGraph(result.graph);
     const demoNow = slDemo;
     $('sl-save-btn').disabled = demoNow;
-    $('sl-save-btn').title = demoNow ? 'Sandbox modunda sonuçlar kaydedilmez' : '';
+    $('sl-save-btn').title = demoNow ? gettext('Sandbox modunda sonuçlar kaydedilmez') : '';
     $('sl-cyberguard-btn').disabled = demoNow;
-    $('sl-cyberguard-btn').title = demoNow ? 'Sandbox modunda CyberGuard analizi devre dışı' : '';
+    $('sl-cyberguard-btn').title = demoNow ? gettext('Sandbox modunda CyberGuard analizi devre dışı') : '';
     $('sl-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function slScenarioLabel(scenario, params) {
-    if (scenario === 'close_port') return `${params.device} · ${params.port}/${params.protocol} portunu kapatma`;
-    if (scenario === 'isolate_host') return `${params.device} izolasyonu`;
-    if (scenario === 'firewall_rule_change') return `Firewall kuralı #${params.rule_id} değişikliği`;
-    if (scenario === 'vulnerability_risk') return `${params.cve_id} riski`;
-    if (scenario === 'false_positive_safety') return `Olay #${params.event_id} yanlış pozitif kontrolü`;
-    if (scenario === 'lateral_movement_risk') return `${params.device} ele geçirilirse yanal hareket riski`;
+    if (scenario === 'close_port') return interpolate(gettext('%(device)s · %(port)s/%(protocol)s portunu kapatma'), { device: params.device, port: params.port, protocol: params.protocol }, true);
+    if (scenario === 'isolate_host') return interpolate(gettext('%(device)s izolasyonu'), { device: params.device }, true);
+    if (scenario === 'firewall_rule_change') return interpolate(gettext('Firewall kuralı #%(id)s değişikliği'), { id: params.rule_id }, true);
+    if (scenario === 'vulnerability_risk') return interpolate(gettext('%(cve)s riski'), { cve: params.cve_id }, true);
+    if (scenario === 'false_positive_safety') return interpolate(gettext('Olay #%(id)s yanlış pozitif kontrolü'), { id: params.event_id }, true);
+    if (scenario === 'lateral_movement_risk') return interpolate(gettext('%(device)s ele geçirilirse yanal hareket riski'), { device: params.device }, true);
     return scenario;
   }
 
@@ -3105,7 +3105,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function slDemoCompute(scenario, payload) {
     const byName = Object.fromEntries(SL_DEMO_DEVICES.map((d) => [d.name, d]));
     const device = byName[payload.device];
-    if (!device) return { error: `cihaz bulunamadı: ${payload.device}` };
+    if (!device) return { error: interpolate(gettext('cihaz bulunamadı: %(device)s'), { device: payload.device }, true) };
     const deps = SL_DEMO_DEPS.map(([s, t, port, hard]) => ({ source: byName[SL_DEMO_DEVICES.find((d) => d.id === s).name] ? s : s, target: t, port, hard }));
     if (scenario === 'close_port') {
       const incoming = SL_DEMO_DEPS.filter(([s, t, port]) => SL_DEMO_DEVICES.find((d) => d.id === t).name === device.name && port === Number(payload.port));
@@ -3147,7 +3147,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         graph: { nodes, edges },
       };
     }
-    return { error: 'Bu senaryo türü sandbox modunda henüz desteklenmiyor — gerçek moda geçin.' };
+    return { error: gettext('Bu senaryo türü sandbox modunda henüz desteklenmiyor — gerçek moda geçin.') };
   }
 
   async function wfRunScenario(evt) {
@@ -3176,7 +3176,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       slRenderResult(scenario, payload, d);
       return;
     }
-    $('wf-status').hidden = false; $('wf-status').textContent = 'Hesaplanıyor…';
+    $('wf-status').hidden = false; $('wf-status').textContent = gettext('Hesaplanıyor…');
     $('sl-results').hidden = true;
     try {
       const r = await fetch(cfg.whatifUrl, {
@@ -3188,7 +3188,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       slRenderResult(scenario, payload, d);
     } catch (err) {
       $('wf-status').hidden = true;
-      toast('Senaryo çalıştırılamadı: ' + err.message, 'bad');
+      toast(interpolate(gettext('Senaryo çalıştırılamadı: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -3203,10 +3203,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      toast('Senaryo kaydedildi.', 'ok');
+      toast(gettext('Senaryo kaydedildi.'), 'ok');
       slLoadStats(); slLoadHistory();
     } catch (err) {
-      toast('Kaydedilemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('Kaydedilemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -3227,9 +3227,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const cols = slCompareItems.map((it) => el('div', { cls: 'sl-panel' },
       el('h3', { text: it.label }),
       el('div', { cls: 'sl-result-stats' },
-        el('div', {}, el('div', { cls: 'l', text: 'Etki düzeyi' }), chip(WF_LEVEL_CHIP[it.result.verdict.level])),
-        el('div', {}, el('div', { cls: 'l', text: 'Operasyonel risk' }), el('div', { cls: 'n ' + slRiskClass(it.result.operational_risk_score), text: it.result.operational_risk_score ?? 'Bilinmiyor' })),
-        el('div', {}, el('div', { cls: 'l', text: 'Güvenlik kazancı' }), el('div', { cls: 'n', text: slBenefitLabel(it.result.security_benefit?.level)[0] })),
+        el('div', {}, el('div', { cls: 'l', text: gettext('Etki düzeyi') }), chip(WF_LEVEL_CHIP[it.result.verdict.level])),
+        el('div', {}, el('div', { cls: 'l', text: gettext('Operasyonel risk') }), el('div', { cls: 'n ' + slRiskClass(it.result.operational_risk_score), text: it.result.operational_risk_score ?? gettext('Bilinmiyor') })),
+        el('div', {}, el('div', { cls: 'l', text: gettext('Güvenlik kazancı') }), el('div', { cls: 'n', text: slBenefitLabel(it.result.security_benefit?.level)[0] })),
       ),
     ));
     $('sl-compare-body').replaceChildren(el('div', { cls: 'sl-grid', attrs: { style: `grid-template-columns: repeat(${cols.length}, 1fr)` } }, ...cols));
@@ -3265,7 +3265,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('sl-stat-highrisk').textContent = d.high_risk_scenarios;
       $('sl-stat-highrisk-kpi').classList.toggle('attn', d.high_risk_scenarios > 0);
     } catch (err) {
-      toast('İstatistikler yüklenemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('İstatistikler yüklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -3280,25 +3280,25 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     );
     const btns = row.lastChild;
     if (!demo) {
-      const openBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: 'Aç' });
+      const openBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: gettext('Aç') });
       openBtn.addEventListener('click', async () => {
         const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { credentials: 'same-origin' });
         const d = await r.json();
-        if (!r.ok) { toast(d.error || 'Açılamadı', 'bad'); return; }
+        if (!r.ok) { toast(d.error || gettext('Açılamadı'), 'bad'); return; }
         slRenderResult(d.result.scenario, d.params, d.result);
       });
       const cmpBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '⇄' });
       cmpBtn.addEventListener('click', async () => {
         const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { credentials: 'same-origin' });
         const d = await r.json();
-        if (!r.ok) { toast(d.error || 'Eklenemedi', 'bad'); return; }
+        if (!r.ok) { toast(d.error || gettext('Eklenemedi'), 'bad'); return; }
         slAddToCompare({ label: d.label || run.label, result: d.result });
       });
       const delBtn = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
       delBtn.addEventListener('click', async () => {
-        if (!confirm('Bu kaydı silmek istiyor musunuz?')) return;
+        if (!confirm(gettext('Bu kaydı silmek istiyor musunuz?'))) return;
         const r = await fetch(`${cfg.whatifHistoryUrl}${run.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
-        if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+        if (!r.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
         slLoadHistory(); slLoadStats();
       });
       btns.append(openBtn, cmpBtn, delBtn);
@@ -3320,21 +3320,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('sl-history-list').replaceChildren(...d.results.map((run) => slHistoryRow(run)));
       $('sl-history-empty').hidden = !!d.results.length;
     } catch (err) {
-      toast('Geçmiş yüklenemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('Geçmiş yüklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
   // ---- Ağ envanteri yönetimi (cihaz/bağımlılık/firewall kuralı) — admin'e gitmeden -------------
   function slInvDeviceRow(d) {
     const row = el('div', { cls: 'sl-inv-row' },
-      el('span', { cls: 'g', text: `${d.name} (${d.ip_address}) — ${d.role || 'rol yok'}` }),
+      el('span', { cls: 'g', text: `${d.name} (${d.ip_address}) — ${d.role || gettext('rol yok')}` }),
       chip(SL_DEMO_IMPACT_LABEL[d.criticality] || ['—', 'muted']),
     );
     const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
     del.addEventListener('click', async () => {
-      if (!confirm(`"${d.name}" cihazını silmek bağımlılıklarını ve servislerini de siler. Emin misiniz?`)) return;
+      if (!confirm(interpolate(gettext('"%(name)s" cihazını silmek bağımlılıklarını ve servislerini de siler. Emin misiniz?'), { name: d.name }, true))) return;
       const r = await fetch(`${cfg.devicesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
-      if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+      if (!r.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
       slLoadInventory(); tgLoadGraph();
     });
     row.append(del);
@@ -3343,14 +3343,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   function slInvDependencyRow(d) {
     const row = el('div', { cls: 'sl-inv-row' },
-      el('span', { cls: 'g', text: `${d.source_device} → ${d.target_device}` + (d.target_port ? `:${d.target_port}/${d.protocol}` : '') + (d.source === 'observed' ? ' (gözlemlenen)' : '') }),
-      chip(d.criticality === 'hard' ? ['Zorunlu', 'bad'] : ['Esnek', 'muted']),
+      el('span', { cls: 'g', text: `${d.source_device} → ${d.target_device}` + (d.target_port ? `:${d.target_port}/${d.protocol}` : '') + (d.source === 'observed' ? ' (' + gettext('gözlemlenen') + ')' : '') }),
+      chip(d.criticality === 'hard' ? [gettext('Zorunlu'), 'bad'] : [gettext('Esnek'), 'muted']),
     );
     const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
     del.addEventListener('click', async () => {
-      if (!confirm('Bu bağımlılığı silmek istiyor musunuz?')) return;
+      if (!confirm(gettext('Bu bağımlılığı silmek istiyor musunuz?'))) return;
       const r = await fetch(`${cfg.dependenciesUrl}${d.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
-      if (!r.ok) { toast('Silinemedi', 'bad'); return; }
+      if (!r.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
       slLoadInventory(); tgLoadGraph();
     });
     row.append(del);
@@ -3360,24 +3360,24 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function slInvRuleRow(r) {
     const row = el('div', { cls: 'sl-inv-row' },
       el('span', { cls: 'g', text: `[${r.priority}] ${r.name}: ${r.source} → ${r.destination}:${r.port ?? '*'}/${r.protocol}` }),
-      chip(r.action === 'allow' ? ['İzin ver', 'ok'] : ['Engelle', 'bad']),
-      chip(r.enabled ? ['Açık', 'ok'] : ['Kapalı', 'muted']),
+      chip(r.action === 'allow' ? [gettext('İzin ver'), 'ok'] : [gettext('Engelle'), 'bad']),
+      chip(r.enabled ? [gettext('Açık'), 'ok'] : [gettext('Kapalı'), 'muted']),
     );
-    const toggle = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: r.enabled ? 'Devre dışı bırak' : 'Etkinleştir' });
+    const toggle = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: r.enabled ? gettext('Devre dışı bırak') : gettext('Etkinleştir') });
     toggle.addEventListener('click', async () => {
       const resp = await fetch(`${cfg.firewallRulesUrl}${r.id}/`, {
         method: 'PATCH', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
         body: JSON.stringify({ enabled: !r.enabled }),
       });
-      if (!resp.ok) { toast('Güncellenemedi', 'bad'); return; }
+      if (!resp.ok) { toast(gettext('Güncellenemedi'), 'bad'); return; }
       slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology();
     });
     const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
     del.addEventListener('click', async () => {
-      if (!confirm(`"${r.name}" kuralını silmek istiyor musunuz?`)) return;
+      if (!confirm(interpolate(gettext('"%(name)s" kuralını silmek istiyor musunuz?'), { name: r.name }, true))) return;
       const resp = await fetch(`${cfg.firewallRulesUrl}${r.id}/`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() } });
-      if (!resp.ok) { toast('Silinemedi', 'bad'); return; }
+      if (!resp.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
       slLoadInventory(); wfTopologyLoaded = false; wfLoadTopology();
     });
     row.append(toggle, del);
@@ -3400,7 +3400,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('sl-rule-list').replaceChildren(...ruleD.results.map(slInvRuleRow));
       $('sl-rule-empty').hidden = !!ruleD.results.length;
     } catch (err) {
-      toast('Envanter yüklenemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('Envanter yüklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -3412,10 +3412,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         body: JSON.stringify(payload),
       });
       const d = await r.json();
-      if (!r.ok) { toast(d.error || 'Eklenemedi', 'bad'); return; }
+      if (!r.ok) { toast(d.error || gettext('Eklenemedi'), 'bad'); return; }
       onDone();
     } catch (err) {
-      toast('Eklenemedi: ' + err.message, 'bad');
+      toast(interpolate(gettext('Eklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
     }
   }
 
@@ -3453,7 +3453,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // ---- Sandbox aç/kapat + sekme etkinleştirildiğinde ilk yükleme -------------------------------
   function slApplyDemoUi() {
-    $('sl-demo-toggle').textContent = slDemo ? 'Sandbox açık' : 'Sandbox';
+    $('sl-demo-toggle').textContent = slDemo ? gettext('Sandbox açık') : gettext('Sandbox');
     $('sl-demo-toggle').setAttribute('aria-pressed', String(slDemo));
     $('sl-demo-toggle').classList.toggle('active', slDemo);
     $('sl-demo-note').hidden = !slDemo;
