@@ -614,18 +614,18 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card" id="assets-card" aria-labelledby="assets-title">
     <h2>
-      <span><span id="assets-title">Varlık Yönetimi</span> <small id="assets-sub"></small></span>
+      <span><span id="assets-title">{% trans "Varlık Yönetimi" %}</span> <small id="assets-sub"></small></span>
     </h2>
-    <p class="soc-intro">Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten canlı sorgulanır, burada saklanmaz.</p>
+    <p class="soc-intro">{% blocktrans %}Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten canlı sorgulanır, burada saklanmaz.{% endblocktrans %}</p>
     <div id="assets-msg" class="empty" role="status" hidden></div>
     <div id="assets-body" hidden>
       <div class="kpis" id="assets-kpis"></div>
       <div class="table-wrap">
-        <table id="assets-table" aria-label="Varlık envanteri">
-          <thead><tr><th>Cihaz</th><th>IP</th><th>Kritiklik</th><th>İşletim sistemi</th><th>Açık bulgu</th><th>Aktif istismar (KEV)</th></tr></thead>
+        <table id="assets-table" aria-label="{% trans 'Varlık envanteri' %}">
+          <thead><tr><th>{% trans "Cihaz" %}</th><th>IP</th><th>{% trans "Kritiklik" %}</th><th>{% trans "İşletim sistemi" %}</th><th>{% trans "Açık bulgu" %}</th><th>{% trans "Aktif istismar (KEV)" %}</th></tr></thead>
           <tbody id="assets-rows"></tbody>
         </table>
-        <p class="cv-empty" id="assets-empty" hidden>Kayıtlı cihaz yok.</p>
+        <p class="cv-empty" id="assets-empty" hidden>{% trans "Kayıtlı cihaz yok." %}</p>
       </div>
     </div>
   </section>
@@ -2237,7 +2237,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   // ---- Varlık Yönetimi ------------------------------------------------------
   // Elle kaydedilmiş envanter (core/assets.py); KEV/EPSS her açılışta canlı sorgulanır, burada
   // saklanmaz. "Model değerlendirmesi" gibi sekme ilk açılışta bir kez istenir.
-  const ASSET_CRIT = { low: ['Düşük', 'ok'], medium: ['Orta', 'warn'], high: ['Yüksek', 'bad'], critical: ['Kritik', 'bad'] };
+  const ASSET_CRIT = { low: [gettext('Düşük'), 'ok'], medium: [gettext('Orta'), 'warn'], high: [gettext('Yüksek'), 'bad'], critical: [gettext('Kritik'), 'bad'] };
   let assetsData = null;
   let assetsLoaded = false;
   let assetsBusy = false;
@@ -2252,10 +2252,10 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function renderAssets() {
     const d = assetsData;
     $('assets-kpis').replaceChildren(
-      assetsKpi(d.summary.device_count, 'Varlık'),
-      assetsKpi(d.summary.critical_device_count, 'Kritik riskli cihaz'),
-      assetsKpi(d.summary.open_finding_count, 'Açık bulgu'),
-      assetsKpi(d.summary.kev_open_finding_count, 'Aktif istismar (KEV)'),
+      assetsKpi(d.summary.device_count, gettext('Varlık')),
+      assetsKpi(d.summary.critical_device_count, gettext('Kritik riskli cihaz')),
+      assetsKpi(d.summary.open_finding_count, gettext('Açık bulgu')),
+      assetsKpi(d.summary.kev_open_finding_count, gettext('Aktif istismar (KEV)')),
     );
     $('assets-empty').hidden = d.devices.length > 0;
     $('assets-rows').replaceChildren(...d.devices.map((dev) => el('tr', {},
@@ -2265,7 +2265,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       el('td', { text: [dev.os_name, dev.os_version].filter(Boolean).join(' ') || '—' }),
       el('td', { cls: 'mono', text: dev.open_finding_count }),
       el('td', {}, dev.kev_open_finding_count > 0 ? chip([String(dev.kev_open_finding_count), 'bad']) : el('span', { cls: 'mono', text: '0' })))));
-    $('assets-sub').textContent = `${d.summary.device_count} cihaz · ${d.summary.open_finding_count} açık bulgu`;
+    $('assets-sub').textContent = interpolate(gettext('%(n)s cihaz · %(m)s açık bulgu'), { n: d.summary.device_count, m: d.summary.open_finding_count }, true);
   }
 
   async function loadAssets() {
@@ -2281,7 +2281,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('assets-body').hidden = false;
       assetsLoaded = true;
     } catch (err) {
-      $('assets-msg').textContent = 'Varlık envanteri alınamadı: ' + err.message;
+      $('assets-msg').textContent = interpolate(gettext('Varlık envanteri alınamadı: %(msg)s'), { msg: err.message }, true);
       $('assets-msg').hidden = false;
     } finally {
       assetsBusy = false;

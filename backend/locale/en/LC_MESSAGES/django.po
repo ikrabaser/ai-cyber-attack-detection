@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:46+0300\n"
+"POT-Creation-Date: 2026-12-22 11:55+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -115,7 +115,7 @@ msgstr "Analytics"
 msgid "Model değerlendirmesi"
 msgstr "Model evaluation"
 
-#: core/templates/core/panel.html:386
+#: core/templates/core/panel.html:386 core/templates/core/panel.html:617
 msgid "Varlık Yönetimi"
 msgstr "Asset Management"
 
@@ -446,101 +446,170 @@ msgid ""
 "(kaynak IP, 10 sn) pencerelerinde, zamana göre ayrılmış test kısmında "
 "karşılaştırılır. Canlı kararlar varsayılan olarak kurallardan gelir; sensör "
 "<code>--model</code> ile çalışırsa model ikinci sinyal olarak eklenir."
-msgstr "This tab shows an <b>offline</b> evaluation, not live traffic: the model and the rules are compared on time-split test windows (source IP, 10 s) built from the labeled LycoS-IDS2017 dataset. Live decisions come from the rules by default; if the sensor runs with <code>--model</code>, the model is added as a second signal."
+msgstr ""
+"This tab shows an <b>offline</b> evaluation, not live traffic: the model and "
+"the rules are compared on time-split test windows (source IP, 10 s) built "
+"from the labeled LycoS-IDS2017 dataset. Live decisions come from the rules "
+"by default; if the sensor runs with <code>--model</code>, the model is added "
+"as a second signal."
+
 #: core/templates/core/panel.html:541
 msgid "Kesinlik (precision): uyarı verdiğinde ne kadar haklı"
 msgstr "Precision: how often the alert is right"
+
 #: core/templates/core/panel.html:542
 msgid "Sınıf başına kesinlik, XGBoost ve kurallar"
 msgstr "Per-class precision, XGBoost and rules"
+
 #: core/templates/core/panel.html:545
 msgid "Duyarlılık (recall): saldırıların ne kadarını yakaladı"
 msgstr "Recall: how much of the attacks it caught"
+
 #: core/templates/core/panel.html:546
 msgid "Sınıf başına duyarlılık, XGBoost ve kurallar"
 msgstr "Per-class recall, XGBoost and rules"
+
 #: core/templates/core/panel.html:549
 msgid "XGBoost: özellik önemi (kazanç payı)"
 msgstr "XGBoost: feature importance (gain share)"
+
 #: core/templates/core/panel.html:550
 msgid "XGBoost özellik önemi"
 msgstr "XGBoost feature importance"
+
 #: core/templates/core/panel.html:553
 msgid "PortScan pencereleri: hedef port sayısı dağılımı (eğitim ve test)"
-msgstr "PortScan windows: distribution of destination port count (train and test)"
+msgstr ""
+"PortScan windows: distribution of destination port count (train and test)"
+
 #: core/templates/core/panel.html:554
 msgid ""
 "PortScan pencerelerinin hedef port sayısına göre dağılımı, eğitim ve test"
-msgstr "Distribution of PortScan windows by destination port count, train and test"
+msgstr ""
+"Distribution of PortScan windows by destination port count, train and test"
+
 #: core/templates/core/panel.html:557
 msgid "Karışıklık matrisleri (test): satır gerçek sınıf, sütun tahmin"
 msgstr "Confusion matrices (test): row is true class, column is prediction"
+
 #: core/templates/core/panel.html:561
 msgid "XGBoost karışıklık matrisi"
 msgstr "XGBoost confusion matrix"
+
 #: core/templates/core/panel.html:564
 msgid "Kurallar (tetiklenen her alarm)"
 msgstr "Rules (every triggered alarm)"
+
 #: core/templates/core/panel.html:565
 msgid "Kurallar karışıklık matrisi"
 msgstr "Rules confusion matrix"
+
 #: core/templates/core/panel.html:568
 msgid "Anomali tespiti: Autoencoder (yalnızca normal trafikle eğitildi)"
 msgstr "Anomaly detection: Autoencoder (trained on normal traffic only)"
+
 #: core/templates/core/panel.html:572
 msgid "Alarm verilen pencere oranı: DoS ailesi ve port tarama"
 msgstr "Share of windows alarmed: DoS family and port scan"
+
 #: core/templates/core/panel.html:573
 msgid ""
 "DoS ailesi ve port taramada kurallar, XGBoost, bağlantı sayısı eşiği ve "
 "Autoencoder alarm oranı"
-msgstr "Rules, XGBoost, connection-count threshold and Autoencoder alarm rate on DoS family and port scan"
+msgstr ""
+"Rules, XGBoost, connection-count threshold and Autoencoder alarm rate on DoS "
+"family and port scan"
+
 #: core/templates/core/panel.html:576
 msgid "Tüm saldırı türleri (hücre rengi alarm oranını gösterir)"
 msgstr "All attack types (cell color shows alarm rate)"
+
 #: core/templates/core/panel.html:577
 msgid "Saldırı türüne göre alarm oranları"
 msgstr "Alarm rates by attack type"
+
 #: core/templates/core/panel.html:580
 msgid "Laboratuvar doğrulaması (kendi ağımızda nmap ve Hydra)"
 msgstr "Lab validation (nmap and Hydra on our own network)"
+
 #: core/templates/core/panel.html:584
 msgid "Doğru sınıfı bulunan pencere sayısı / ölçülen pencere"
 msgstr "Windows with correct class found / measured windows"
+
 #: core/templates/core/panel.html:585
 msgid "Laboratuvarda yöntem ve sınıfa göre doğru bulunan pencere sayısı"
 msgstr "Correctly found window count by method and class, in the lab"
+
 #: core/templates/core/panel.html:588
 msgid "Eşit yanlış alarmda karşılaştırma (H1)"
 msgstr "Comparison at equal false-alarm rate (H1)"
+
 #: core/templates/core/panel.html:592
 #, python-format
 msgid ""
 "Yakalanan saldırı oranı [%%95 güven aralığı], normal pencerelerin hepsiyle"
-msgstr "Caught attack rate [95%% confidence interval], across all normal windows"
+msgstr ""
+"Caught attack rate [95%% confidence interval], across all normal windows"
+
 #: core/templates/core/panel.html:593
 msgid "Eşit yanlış alarm oranında kurallar ve XGBoost’un yakalama oranı"
 msgstr "Rules' and XGBoost’s catch rate at equal false-alarm rate"
+
 #: core/templates/core/panel.html:598
 msgid ""
 "Aynı karşılaştırma, saldırgan adresinden gelen “benign” etiketli şüpheli "
 "pencereler hariç"
-msgstr "Same comparison, excluding suspect windows labeled “benign” from the attacker address"
+msgstr ""
+"Same comparison, excluding suspect windows labeled “benign” from the "
+"attacker address"
+
 #: core/templates/core/panel.html:599
 msgid "Şüpheli pencereler hariç eşit yanlış alarm karşılaştırması"
 msgstr "Equal false-alarm comparison excluding suspect windows"
+
 #: core/templates/core/panel.html:602
 msgid "Etiket gürültüsü: saldırgan adresinden gelen “benign” pencereler"
 msgstr "Label noise: windows labeled “benign” from the attacker address"
+
 #: core/templates/core/panel.html:606
 msgid "Yöntem ve değerlendirme kümesine göre yanlış alarmlar"
 msgstr "False alarms by method and evaluation set"
+
 #: core/templates/core/panel.html:607
 msgid "Şüpheli pencereler dahil ve hariç sonuçlar"
 msgstr "Results with and without suspect windows"
+
 #: core/templates/core/panel.html:610
 msgid "Okurken dikkat"
 msgstr "Notes on reading this"
+
+#: core/templates/core/panel.html:619
+msgid ""
+"Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/"
+"Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten "
+"canlı sorgulanır, burada saklanmaz."
+msgstr "A manually recorded device inventory and known CVEs (see Admin → Device/Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS on every page load, and is not stored here."
+#: core/templates/core/panel.html:624
+msgid "Varlık envanteri"
+msgstr "Asset inventory"
+#: core/templates/core/panel.html:625
+msgid "Cihaz"
+msgstr "Device"
+#: core/templates/core/panel.html:625
+msgid "Kritiklik"
+msgstr "Criticality"
+#: core/templates/core/panel.html:625
+msgid "İşletim sistemi"
+msgstr "Operating system"
+#: core/templates/core/panel.html:625
+msgid "Açık bulgu"
+msgstr "Open finding"
+#: core/templates/core/panel.html:625
+msgid "Aktif istismar (KEV)"
+msgstr "Active exploit (KEV)"
+#: core/templates/core/panel.html:628
+msgid "Kayıtlı cihaz yok."
+msgstr "No devices recorded."
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"
 msgstr "Time remaining"

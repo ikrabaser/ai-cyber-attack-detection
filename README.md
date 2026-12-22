@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-7):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-8):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -160,7 +160,10 @@ olarak servis edilse de kaynakta ayrılar:
   (`django/views/templates/i18n_catalog.js`) `django.pgettext(context, msgid)`'i de üretiyor,
   `context + '\x04' + msgid` anahtarıyla aratıyor. Aynı Türkçe metin başka bir sekmede de farklı
   anlama geliyorsa bu desen tekrarlanabilir; ama yalnızca gerçek bir çakışma olduğunda — her
-  tekrarı `pgettext`'e çevirmek katalog bakımını gereksiz zorlaştırır.
+  tekrarı `pgettext`'e çevirmek katalog bakımını gereksiz zorlaştırır. Varlık Yönetimi (assets)
+  sekmesi (Adım 8) — küçük, sade bir sekme: KPI'lar, envanter tablosu başlıkları, `ASSET_CRIT`
+  (Düşük/Orta/Yüksek/Kritik msgid'leri ML sekmesi ve LEVEL ile paylaşılıyor, yeni çakışma yok),
+  "envanter alınamadı" hata mesajı.
   **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
   doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
   zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
@@ -170,8 +173,8 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Varlık
-  Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
+  **Henüz kapsam dışı:** diğer sekmelerin (MITRE ATT&CK, Zeek Log Analizi,
+  Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha
   büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin

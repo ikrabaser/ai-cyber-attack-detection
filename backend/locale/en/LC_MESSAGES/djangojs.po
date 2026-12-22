@@ -730,3 +730,22 @@ msgstr "%(dataset)s · %(window)s · report date %(generated)s"
 
 msgid "Model raporu alınamadı: %(msg)s"
 msgstr "Could not load model report: %(msg)s"
+
+# Assets (Varlık Yönetimi) tab (step 8)
+msgid "Varlık"
+msgstr "Assets"
+
+msgid "Kritik riskli cihaz"
+msgstr "Critical-risk devices"
+
+msgid "Açık bulgu"
+msgstr "Open findings"
+
+msgid "Aktif istismar (KEV)"
+msgstr "Active exploit (KEV)"
+
+msgid "%(n)s cihaz · %(m)s açık bulgu"
+msgstr "%(n)s devices · %(m)s open findings"
+
+msgid "Varlık envanteri alınamadı: %(msg)s"
+msgstr "Could not load asset inventory: %(msg)s"

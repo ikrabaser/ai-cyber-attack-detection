@@ -35,8 +35,11 @@ o tek yerde `gettext()` yerine `pgettext('ml_label_noise_table_header', 'Yanlı�
 `django/views/templates/i18n_catalog.js`). Aynı Türkçe metin farklı bağlamlarda farklı anlama
 geliyorsa bu desen tekrar kullanılabilir — ama yalnızca gerçekten gerektiğinde: gereksiz yere
 her tekrarı `pgettext`'e çevirmek katalog bakımını zorlaştırır.
+Adım 8: Varlık Yönetimi (assets) sekmesi — küçük ve sade bir sekme: KPI'lar (Varlık/Kritik
+riskli cihaz/Açık bulgu/Aktif istismar), envanter tablosu başlıkları, ASSET_CRIT (Düşük/Orta/
+Yüksek/Kritik msgid'leri ML ve LEVEL ile paylaşılıyor), "envanter alınamadı" hata mesajı.
 
-Henüz kapsam dışı: diğer sekmelerin (Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
+Henüz kapsam dışı: diğer sekmelerin (MITRE ATT&CK, Zeek Log Analizi,
 Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
 ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
 core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
@@ -135,6 +138,17 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Caught attack rate [95% confidence interval]", body)
         self.assertIn("Notes on reading this", body)
 
+    def test_assets_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="assets-title">Asset Management', body)
+        self.assertIn("Asset inventory", body)
+        self.assertIn(">Device<", body)
+        self.assertIn(">Criticality<", body)
+        self.assertIn("Operating system", body)
+        self.assertIn("Active exploit (KEV)", body)
+        self.assertIn("No devices recorded.", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -202,6 +216,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("last 24 hours", body)  # analytics tab stats-sub
         self.assertIn("False alarms", body)  # ml tab label-noise table header (pgettext)
         self.assertIn("False positive", body)  # events/incidents status label (plain gettext, same TR source text)
+        self.assertIn("Critical-risk devices", body)  # assets tab KPI label
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()
