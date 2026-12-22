@@ -2,9 +2,17 @@
 /i18n/setlang/) İngilizce'ye geçirir ve bu tercih çerez ile sonraki isteklerde kalıcı olur
 (bkz. core/templates/core/panel.html: dil formu, config/urls.py: set_language + jsi18n).
 
-Bu, İLK ADIM: başlık/sekmeler/üst KPI'lar gibi statik şablon metni çevrilidir. Panelin
-JS ile üretilen asıl içeriği (tablolar, chip'ler, hata mesajları) kapsam dışıdır — bunlar
-ayrı adımlarda, aynı altyapı (jsi18n kataloğu) üzerinden eklenecektir.
+Adım 1: başlık/sekmeler/üst KPI'lar gibi statik şablon metni.
+Adım 2: Canlı görünüm sekmesi + tüm sekmelerde paylaşılan JS yardımcıları (STAGE, DETECTED_BY,
+socTitles, akış listesi).
+Adım 3: Olaylar sekmesi (filtre formu, tablo başlıkları, LEVEL/EVSTATUS, filtre hata mesajları) —
+backend tarafındaki filtre doğrulama hataları da (core/event_filters.py) artık Django'nun
+Python-tarafı gettext()'i ile LocaleMiddleware'in aktif dilini kullanıyor.
+
+Henüz kapsam dışı: diğer sekmelerin (Incident'ler, Müdahaleler, Analizler, ML, Varlıklar,
+MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik
+içeriği ve olay özetleri gibi backend'in ürettiği serbest metin (bkz. core/rules.py) — bunlar
+ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext) üzerinden eklenecektir.
 """
 
 from django.contrib.auth import get_user_model
@@ -45,6 +53,34 @@ class LanguageSwitchTests(TestCase):
         resp = self.client.post("/i18n/setlang/", {"language": "de", "next": "/panel/"})
         body = self.client.get("/panel/").content.decode()
         self.assertIn("Saldırı Tespit Paneli", body)  # desteklenmeyen dil -> varsayılan (tr)
+
+    def test_events_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("Event filters", body)
+        self.assertIn("Source IP (prefix)", body)
+        self.assertIn("Medium and above", body)
+        self.assertIn("No events yet.", body)
+
+
+class BackendErrorMessageTests(TestCase):
+    """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
+    ile çevriliyor — LocaleMiddleware'in ayarladığı aktif dile göre."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        self.client.force_login(self.staff)
+
+    def test_filter_error_is_turkish_by_default(self):
+        resp = self.client.get("/panel/api/events/", {"min_level": "nope"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "geçersiz düzey")
+
+    def test_filter_error_is_english_after_language_switch(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        resp = self.client.get("/panel/api/events/", {"min_level": "nope"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "invalid level")
 
 
 class JavaScriptCatalogTests(TestCase):

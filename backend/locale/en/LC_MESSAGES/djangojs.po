@@ -247,3 +247,49 @@ msgstr "Neither rules nor the model (if any) triggered; the autoencoder's recons
 
 msgid "süre doldu"
 msgstr "expired"
+
+# Events tab (step 3)
+msgid "Düşük"
+msgstr "Low"
+
+msgid "Orta"
+msgstr "Medium"
+
+msgid "Yüksek"
+msgstr "High"
+
+msgid "Yeni"
+msgstr "New"
+
+msgid "İnceleniyor"
+msgstr "Investigating"
+
+msgid "Çözüldü"
+msgstr "Resolved"
+
+msgid "Yanlış alarm"
+msgstr "False positive"
+
+msgid "%(shown)s gösteriliyor · %(total)s eşleşen"
+msgstr "showing %(shown)s · %(total)s matching"
+
+msgid "son %(n)s"
+msgstr "last %(n)s"
+
+msgid "Filtreye uyan olay yok."
+msgstr "No events match the filter."
+
+msgid "Henüz olay yok."
+msgstr "No events yet."
+
+msgid "geçersiz filtre"
+msgstr "invalid filter"
+
+msgid "Filtre uygulanamadı: %(msg)s"
+msgstr "Could not apply the filter: %(msg)s"
+
+msgid "Bu kaynağın zaman çizelgesini aç"
+msgstr "Open this source's timeline"
+
+msgid "Olay ayrıntısını aç"
+msgstr "Open event detail"

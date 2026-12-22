@@ -938,40 +938,40 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   </section>
 
   <section class="card">
-    <h2>Olaylar <small id="events-count"></small></h2>
-    <form id="filters" class="filters" autocomplete="off" aria-label="Olay filtreleri">
-      <label>Kaynak IP (önek)
+    <h2>{% trans "Olaylar" %} <small id="events-count"></small></h2>
+    <form id="filters" class="filters" autocomplete="off" aria-label="{% trans 'Olay filtreleri' %}">
+      <label>{% trans "Kaynak IP (önek)" %}
         <input id="f-ip" type="text" maxlength="45" spellcheck="false" placeholder="198.51.100.">
       </label>
-      <label>Saldırı türü
-        <input id="f-attack" type="text" maxlength="64" list="f-attack-list" spellcheck="false" placeholder="tümü">
+      <label>{% trans "Saldırı türü" %}
+        <input id="f-attack" type="text" maxlength="64" list="f-attack-list" spellcheck="false" placeholder="{% trans 'tümü' %}">
       </label>
       <datalist id="f-attack-list"></datalist>
-      <label>En az düzey
+      <label>{% trans "En az düzey" %}
         <select id="f-level">
-          <option value="">Tümü</option>
-          <option value="medium">Orta ve üstü</option>
-          <option value="high">Yalnız yüksek</option>
+          <option value="">{% trans "Tümü" %}</option>
+          <option value="medium">{% trans "Orta ve üstü" %}</option>
+          <option value="high">{% trans "Yalnız yüksek" %}</option>
         </select>
       </label>
-      <label>Zaman
+      <label>{% trans "Zaman" %}
         <select id="f-range">
-          <option value="all">Tümü</option>
-          <option value="1h">Son 1 saat</option>
-          <option value="24h">Son 24 saat</option>
-          <option value="7d">Son 7 gün</option>
+          <option value="all">{% trans "Tümü" %}</option>
+          <option value="1h">{% trans "Son 1 saat" %}</option>
+          <option value="24h">{% trans "Son 24 saat" %}</option>
+          <option value="7d">{% trans "Son 7 gün" %}</option>
         </select>
       </label>
-      <button type="button" class="btn small" id="f-reset" hidden>Temizle</button>
+      <button type="button" class="btn small" id="f-reset" hidden>{% trans "Temizle" %}</button>
     </form>
     <div id="filters-msg" class="filters-msg" role="status" hidden></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Zaman</th><th>Kaynak IP</th><th>Hedef</th><th>Saldırı türü</th><th>Risk</th><th>Düzey</th><th>Durum</th><th>Özet</th></tr></thead>
+        <thead><tr><th>#</th><th>{% trans "Zaman" %}</th><th>{% trans "Kaynak IP" %}</th><th>{% trans "Hedef" %}</th><th>{% trans "Saldırı türü" %}</th><th>{% trans "Risk" %}</th><th>{% trans "Düzey" %}</th><th>{% trans "Durum" %}</th><th>{% trans "Özet" %}</th></tr></thead>
         <tbody id="events-body"></tbody>
       </table>
     </div>
-    <div id="events-empty" class="empty" hidden>Henüz olay yok.</div>
+    <div id="events-empty" class="empty" hidden>{% trans "Henüz olay yok." %}</div>
   </section>
 </div>
 <dialog id="soc-event-dialog" class="soc-dialog soc-drawer" aria-labelledby="soc-event-title">
@@ -1060,14 +1060,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     refused: ['Korumalı hedef, reddedildi', 'bad'], expired: ['Süre doldu', 'muted'],
     rolled_back: ['Geri alındı', 'info'], failed: ['Başarısız', 'bad'],
   };
-  const LEVEL = { low: ['Düşük', 'info'], medium: ['Orta', 'warn'], high: ['Yüksek', 'bad'] };
+  const LEVEL = { low: [gettext('Düşük'), 'info'], medium: [gettext('Orta'), 'warn'], high: [gettext('Yüksek'), 'bad'] };
   const INCSTATUS = {
     new: ['Yeni', 'info'], investigating: ['İnceleniyor', 'warn'], confirmed: ['Onaylandı', 'bad'],
     false_positive: ['Yanlış alarm', 'muted'], resolved: ['Çözüldü', 'ok'],
   };
   const RUNSTATUS = { running: ['Çalışıyor', 'warn'], ok: ['Tamamlandı', 'ok'], failed: ['Başarısız', 'bad'] };
   const INC_OPEN = new Set(['new', 'investigating', 'confirmed']);
-  const EVSTATUS = { new: 'Yeni', investigating: 'İnceleniyor', resolved: 'Çözüldü', dismissed: 'Yanlış alarm' };
+  const EVSTATUS = { new: gettext('Yeni'), investigating: gettext('İnceleniyor'), resolved: gettext('Çözüldü'), dismissed: gettext('Yanlış alarm') };
 
   // Akış etiketleri de yalnızca sabit tablolardan gelir; bilinmeyen fiil/sonuç ham metin olarak (textContent) gösterilir.
   const STAGE = {
@@ -1426,9 +1426,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
     // Olaylar tablosu
     $('events-count').textContent = filterOn
-      ? `${evs.length} gösteriliyor · ${filteredTotal} eşleşen`
-      : (evs.length ? `son ${evs.length}` : '');
-    $('events-empty').textContent = filterOn ? 'Filtreye uyan olay yok.' : 'Henüz olay yok.';
+      ? interpolate(gettext('%(shown)s gösteriliyor · %(total)s eşleşen'), { shown: evs.length, total: filteredTotal }, true)
+      : (evs.length ? interpolate(gettext('son %(n)s'), { n: evs.length }, true) : '');
+    $('events-empty').textContent = filterOn ? gettext('Filtreye uyan olay yok.') : gettext('Henüz olay yok.');
     $('events-empty').hidden = evs.length > 0;
     $('f-reset').hidden = !filterOn;
     refreshAttackOptions();
@@ -1466,14 +1466,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // Tıklanabilir IP: metin yalnızca textContent ile basılır.
   function ipLink(ip) {
-    const b = el('button', { cls: 'linkbtn mono', text: socName(ip), title: String(ip) + ' · Bu kaynağın zaman çizelgesini aç', attrs: { type: 'button' } });
+    const b = el('button', { cls: 'linkbtn mono', text: socName(ip), title: String(ip) + ' · ' + gettext('Bu kaynağın zaman çizelgesini aç'), attrs: { type: 'button' } });
     b.addEventListener('click', () => openSource(ip));
     return b;
   }
 
   // Tıklanabilir özet: olay ayrıntısını (model/otomatik kodlayıcı görüşleri dahil) açan aynı pencereyi tetikler.
   function summaryButton(e) {
-    const b = el('button', { cls: 'linkbtn', text: e.summary || '—', title: (e.summary || '') + ' · Olay ayrıntısını aç', attrs: { type: 'button' } });
+    const b = el('button', { cls: 'linkbtn', text: e.summary || '—', title: (e.summary || '') + ' · ' + gettext('Olay ayrıntısını aç'), attrs: { type: 'button' } });
     b.addEventListener('click', () => socPickEvent(e, b));
     return b;
   }
@@ -1692,7 +1692,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     try {
       const r = await fetch(`${cfg.eventsUrl}?${qs}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
       if (r.status === 403) return; // oturum sorununu anlık görüntü isteği zaten bildirir
-      if (r.status === 400) { const d = await r.json(); throw new Error(d.error || 'geçersiz filtre'); }
+      if (r.status === 400) { const d = await r.json(); throw new Error(d.error || gettext('geçersiz filtre')); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (seq !== filterSeq) return; // araya yeni bir filtre girdi
@@ -1701,7 +1701,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       filteredTotal = Number(d.total) || filtered.size;
       showFilterError('');
     } catch (err) {
-      if (seq === filterSeq) showFilterError('Filtre uygulanamadı: ' + err.message);
+      if (seq === filterSeq) showFilterError(interpolate(gettext('Filtre uygulanamadı: %(msg)s'), { msg: err.message }, true));
     }
     scheduleRender();
   }
@@ -4097,7 +4097,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
   function socV2Refresh(){
     const rows=soc.demo?socDemo:sortedDesc(events);
-    $('soc-recent').replaceChildren(...rows.slice(0,5).map(e=>{const button=el('button',{cls:'soc-open-event',text:soc.demo?e.source_ip:socName(e.source_ip),attrs:{type:'button'},title:'Olay ayrıntısını aç'});button.addEventListener('click',()=>socPickEvent(e,button));return el('div',{cls:'soc-recent-row'},el('span',{text:soc.demo?'DEMO':fmtTime(e.created_at)}),button,el('span',{text:e.attack_type}));}));
+    $('soc-recent').replaceChildren(...rows.slice(0,5).map(e=>{const button=el('button',{cls:'soc-open-event',text:soc.demo?e.source_ip:socName(e.source_ip),attrs:{type:'button'},title:gettext('Olay ayrıntısını aç')});button.addEventListener('click',()=>socPickEvent(e,button));return el('div',{cls:'soc-recent-row'},el('span',{text:soc.demo?'DEMO':fmtTime(e.created_at)}),button,el('span',{text:e.attack_type}));}));
     const box=$('soc-links-list');if(box){box.replaceChildren(...soc.routes.map(e=>{const b=el('button',{cls:'btn',text:`${socName(e.source_ip)} → ${socName(e.target_host)}`,attrs:{type:'button'}});b.addEventListener('click',()=>socPickEvent(e,b));return b;}));if(!soc.routes.length)box.append(el('span',{cls:'soc-note',text:'Bu görünümde bağlantı yok.'}));}
     if($('soc-event-dialog').open)socRenderDrawer();
   }

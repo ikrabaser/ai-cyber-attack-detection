@@ -8,6 +8,7 @@ import re
 from datetime import timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 LIMIT = 100
 
@@ -24,19 +25,19 @@ class FilterError(ValueError):
 def parse(params):
     ip = (params.get("ip") or "").strip().lower()
     if ip and not IP_PREFIX_RE.match(ip):
-        raise FilterError("geçersiz IP öneki")
+        raise FilterError(_("geçersiz IP öneki"))
 
     attack_type = (params.get("attack_type") or "").strip()
     if len(attack_type) > MAX_ATTACK_TYPE_LENGTH:
-        raise FilterError("saldırı türü çok uzun")
+        raise FilterError(_("saldırı türü çok uzun"))
 
     min_level = params.get("min_level") or ""
     if min_level and min_level not in LEVELS:
-        raise FilterError("geçersiz düzey")
+        raise FilterError(_("geçersiz düzey"))
 
     time_range = params.get("range") or "all"
     if time_range != "all" and time_range not in RANGES:
-        raise FilterError("geçersiz zaman aralığı")
+        raise FilterError(_("geçersiz zaman aralığı"))
 
     return {"ip": ip, "attack_type": attack_type, "min_level": min_level, "range": time_range}
 
