@@ -15,6 +15,7 @@ try {
 </script>
 <style nonce="{{ nonce }}">
 {% include "website/landing.css" %}
+{% include "website/motion.css" %}
 </style>
 </head>
 <body>
@@ -460,6 +461,9 @@ if (ctx) {
 } else {
     toggle.hidden = true;
 }
+</script>
+<script nonce="{{ nonce }}">
+{% include "website/motion.js" %}
 </script>
 </body>
 </html>

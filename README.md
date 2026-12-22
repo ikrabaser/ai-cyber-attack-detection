@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-5):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-6):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -138,7 +138,13 @@ olarak servis edilse de kaynakta ayrılar:
   eklendi. **Ders:** bir JS fonksiyonunun `.textContent=` ile üzerine yazdığı HER statik etiket için,
   o fonksiyonun "ilk yüklemede bir kere mi" yoksa "her tab değişiminde/periyodik mi" çalıştığından
   bağımsız olarak, aynı metnin gettext ile çevrilip çevrilmediği ayrıca kontrol edilmeli — `{% trans %}`
-  yalnızca İLK render'daki HTML'i çevirir, sonradan JS'in yazdığı metni değil.
+  yalnızca İLK render'daki HTML'i çevirir, sonradan JS'in yazdığı metni değil. Analizler (analytics)
+  sekmesi (zaman aralığı düğmeleri, dört grafiğin başlık/aria-label/boş-durum metinleri, Chart.js'e
+  verilen veri etiketleri — Düşük/Orta/Yüksek LEVEL msgid'leri paylaşılıyor —, "grafik verisi
+  alınamadı"/"Chart.js yüklenemedi" hata mesajları) (Adım 6). Bu adımda `bucketLabel()`'daki
+  (grafik x ekseni tarih/saat biçimi) `toLocaleDateString('tr-TR', ...)`/`toLocaleTimeString('tr-TR', ...)`
+  çağrıları da `fmtTime()`'daki (Adım 2) ile aynı desene çekildi: `document.documentElement.lang`'a
+  göre `'en-US'`/`'tr-TR'` seçiyor, artık dil İngilizce'yken de tarihler Türkçe biçimde kalmıyor.
   **Backend tarafı çeviri de başladı:** `core/event_filters.py` ve `core/incident_detail.py`'deki
   doğrulama/hata mesajları artık `django.utils.translation.gettext` ile çevriliyor — `LocaleMiddleware`
   zaten aktif olduğu için request'in aktif dilini otomatik kullanıyor, ekstra bağlantı gerekmedi.
@@ -148,7 +154,7 @@ olarak servis edilse de kaynakta ayrılar:
   (bkz. `incident_detail.py: _system_deciders()`), ya da `gettext_lazy` kullanılmalı. Aynı desen başka
   backend hata mesajlarına da uygulanabilir (`from django.utils.translation import gettext as _`,
   sonra `_("mesaj")`) — bu metinler de `django.po`'da toplanıyor (JS değil, Python tarafı).
-  **Henüz kapsam dışı:** diğer sekmelerin (Analizler, Model değerlendirmesi, Varlık
+  **Henüz kapsam dışı:** diğer sekmelerin (Model değerlendirmesi, Varlık
   Yönetimi, MITRE ATT&CK, Zeek Log Analizi, Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py` — bu çok daha

@@ -14,8 +14,12 @@ Adım 5: Müdahaleler (actions) sekmesi (onay bekleyenler, eylemler tablosu, ned
 ikiz özeti) + bu sırada Canlı görünüm sekmesinde (Adım 2'de kaçırılan) birkaç gerçek eksik
 yakalandı ve düzeltildi: üst KPI etiketlerini JS'in sonradan sabit Türkçe metinle ezmesi,
 ve ağ haritası kontrolleri (yerel/dünya haritası, demo, animasyon duraklat düğmeleri).
+Adım 6: Analizler (analytics) sekmesi (zaman aralığı düğmeleri, dört grafiğin başlık/aria-label/
+boş-durum metinleri, Chart.js veri etiketleri, grafik verisi alınamadı/Chart.js yüklenemedi hata
+mesajları) — bucketLabel()'daki tarih/saat biçimlendirmesi de artık document.documentElement.lang'a
+göre (fmtTime() ile aynı desen) locale seçiyor, önceden sabit 'tr-TR' kullanıyordu.
 
-Henüz kapsam dışı: diğer sekmelerin (Analizler, ML, Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
+Henüz kapsam dışı: diğer sekmelerin (ML, Varlıklar, MITRE ATT&CK, Zeek Log Analizi,
 Kaynak incelemesi, Senaryo Analizi, Tüm kayıtlar) dinamik içeriği, CyberGuard (copilot sohbet),
 ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe ürettiği metin (core/rules.py,
 core/triage.py) — bunlar ayrı adımlarda, aynı altyapı (jsi18n kataloğu + Python gettext)
@@ -88,6 +92,21 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("LOCAL NETWORK / SCHEMATIC VIEW", body)
         self.assertIn("World map", body)
 
+    def test_analytics_tab_static_chrome_translates(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn(">Overview <small", body)
+        self.assertIn("Time range", body)
+        self.assertIn("1 hour", body)
+        self.assertIn("24 hours", body)
+        self.assertIn("7 days", body)
+        self.assertIn("Events over time (by level)", body)
+        self.assertIn("Attack types", body)
+        self.assertIn("Top event-generating sources (color: highest risk)", body)
+        self.assertIn("Action statuses", body)
+        self.assertIn("No events in this range", body)
+        self.assertIn("No actions in this range", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -152,6 +171,7 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Sensor", body)   # STAGE["ingest"]
         self.assertIn("Confirm attack", body)  # incidents tab button
         self.assertIn("Roll back", body)  # actions tab button
+        self.assertIn("last 24 hours", body)  # analytics tab stats-sub
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

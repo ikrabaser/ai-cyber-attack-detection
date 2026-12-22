@@ -500,30 +500,30 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   <section class="card">
     <h2>
-      <span>Genel görünüm <small id="stats-sub"></small></span>
-      <span class="seg" role="group" aria-label="Zaman aralığı">
-        <button type="button" class="btn small" data-range="1h" aria-pressed="false">1 saat</button>
-        <button type="button" class="btn small active" data-range="24h" aria-pressed="true">24 saat</button>
-        <button type="button" class="btn small" data-range="7d" aria-pressed="false">7 gün</button>
+      <span>{% trans "Genel görünüm" %} <small id="stats-sub"></small></span>
+      <span class="seg" role="group" aria-label="{% trans 'Zaman aralığı' %}">
+        <button type="button" class="btn small" data-range="1h" aria-pressed="false">{% trans "1 saat" %}</button>
+        <button type="button" class="btn small active" data-range="24h" aria-pressed="true">{% trans "24 saat" %}</button>
+        <button type="button" class="btn small" data-range="7d" aria-pressed="false">{% trans "7 gün" %}</button>
       </span>
     </h2>
     <div id="stats-msg" class="empty" role="status" hidden></div>
     <div class="charts">
       <figure class="chartbox">
-        <figcaption>Zamana göre olaylar (düzeye göre)</figcaption>
-        <div class="cv"><canvas id="ch-timeline" role="img" aria-label="Zamana göre olaylar"></canvas><p class="cv-empty" id="ch-timeline-empty" hidden>Bu aralıkta olay yok</p></div>
+        <figcaption>{% trans "Zamana göre olaylar (düzeye göre)" %}</figcaption>
+        <div class="cv"><canvas id="ch-timeline" role="img" aria-label="{% trans 'Zamana göre olaylar' %}"></canvas><p class="cv-empty" id="ch-timeline-empty" hidden>{% trans "Bu aralıkta olay yok" %}</p></div>
       </figure>
       <figure class="chartbox">
-        <figcaption>Saldırı türleri</figcaption>
-        <div class="cv"><canvas id="ch-types" role="img" aria-label="Saldırı türlerine göre olay sayısı"></canvas><p class="cv-empty" id="ch-types-empty" hidden>Bu aralıkta olay yok</p></div>
+        <figcaption>{% trans "Saldırı türleri" %}</figcaption>
+        <div class="cv"><canvas id="ch-types" role="img" aria-label="{% trans 'Saldırı türlerine göre olay sayısı' %}"></canvas><p class="cv-empty" id="ch-types-empty" hidden>{% trans "Bu aralıkta olay yok" %}</p></div>
       </figure>
       <figure class="chartbox">
-        <figcaption>En çok olay üreten kaynaklar (renk: en yüksek risk)</figcaption>
-        <div class="cv"><canvas id="ch-sources" role="img" aria-label="En çok olay üreten kaynak IP'ler"></canvas><p class="cv-empty" id="ch-sources-empty" hidden>Bu aralıkta olay yok</p></div>
+        <figcaption>{% trans "En çok olay üreten kaynaklar (renk: en yüksek risk)" %}</figcaption>
+        <div class="cv"><canvas id="ch-sources" role="img" aria-label="{% trans 'En çok olay üreten kaynak IP’ler' %}"></canvas><p class="cv-empty" id="ch-sources-empty" hidden>{% trans "Bu aralıkta olay yok" %}</p></div>
       </figure>
       <figure class="chartbox">
-        <figcaption>Eylem durumları</figcaption>
-        <div class="cv"><canvas id="ch-actions" role="img" aria-label="Eylemlerin durumlarına göre sayısı"></canvas><p class="cv-empty" id="ch-actions-empty" hidden>Bu aralıkta eylem yok</p></div>
+        <figcaption>{% trans "Eylem durumları" %}</figcaption>
+        <div class="cv"><canvas id="ch-actions" role="img" aria-label="{% trans 'Eylemlerin durumlarına göre sayısı' %}"></canvas><p class="cv-empty" id="ch-actions-empty" hidden>{% trans "Bu aralıkta eylem yok" %}</p></div>
       </figure>
     </div>
   </section>
@@ -1752,7 +1752,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   // ---- Grafikler -------------------------------------------------------------
   // Chart.js canvas'a çizer; etiketler (saldırı türü, IP) HTML olarak ayrıştırılmaz.
-  const RANGE_LABEL = { '1h': 'son 1 saat', '24h': 'son 24 saat', '7d': 'son 7 gün' };
+  const RANGE_LABEL = { '1h': gettext('son 1 saat'), '24h': gettext('son 24 saat'), '7d': gettext('son 7 gün') };
   const STATS_REFRESH_MS = 60000;
   const STATS_DEBOUNCE_MS = 3000;
   let statsRange = '24h';
@@ -1769,11 +1769,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   });
 
   function bucketLabel(t, bucket) {
+    const loc = document.documentElement.lang === 'en' ? 'en-US' : 'tr-TR';
     if (bucket === 'day') {
       const [y, m, d] = t.split('-').map(Number);
-      return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+      return new Date(y, m - 1, d).toLocaleDateString(loc, { day: 'numeric', month: 'short' });
     }
-    return new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return new Date(t).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
   }
 
   function buildCharts() {
@@ -1796,9 +1797,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       data: {
         labels: [],
         datasets: [
-          { label: 'Düşük', data: [], backgroundColor: c.info, stack: 'e' },
-          { label: 'Orta', data: [], backgroundColor: c.warn, stack: 'e' },
-          { label: 'Yüksek', data: [], backgroundColor: c.bad, stack: 'e' },
+          { label: gettext('Düşük'), data: [], backgroundColor: c.info, stack: 'e' },
+          { label: gettext('Orta'), data: [], backgroundColor: c.warn, stack: 'e' },
+          { label: gettext('Yüksek'), data: [], backgroundColor: c.bad, stack: 'e' },
         ],
       },
       options: Object.assign({}, base, {
@@ -1814,7 +1815,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     charts.sources = hbar('ch-sources', {
       tooltip: { callbacks: { afterLabel: (ctx) => {
         const row = statsData && statsData.top_sources[ctx.dataIndex];
-        return row ? `en yüksek risk ${Number(row.max_risk).toFixed(2)} · ayrıntı için tıkla` : '';
+        return row ? interpolate(gettext('en yüksek risk %(risk)s · ayrıntı için tıkla'), { risk: Number(row.max_risk).toFixed(2) }, true) : '';
       } } },
     }, {
       onClick: (evt, hits) => {
@@ -1860,8 +1861,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('ch-types-empty').hidden = !noEvents;
     $('ch-sources-empty').hidden = !noEvents;
     $('ch-actions-empty').hidden = d.action_statuses.length > 0;
-    $('stats-sub').textContent = `${RANGE_LABEL[d.range] || d.range} · ${d.totals.events} olay`;
-    $('ch-timeline').setAttribute('aria-label', `Zamana göre olaylar, ${RANGE_LABEL[d.range] || d.range}: ${d.totals.events} olay`);
+    $('stats-sub').textContent = interpolate(gettext('%(range)s · %(n)s olay'), { range: RANGE_LABEL[d.range] || d.range, n: d.totals.events }, true);
+    $('ch-timeline').setAttribute('aria-label', interpolate(gettext('Zamana göre olaylar, %(range)s: %(n)s olay'), { range: RANGE_LABEL[d.range] || d.range, n: d.totals.events }, true));
   }
 
   async function loadStats() {
@@ -1876,7 +1877,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       $('stats-msg').hidden = true;
       if (asked === statsRange) { statsData = d; renderStats(); }
     } catch (err) {
-      $('stats-msg').textContent = 'Grafik verisi alınamadı: ' + err.message;
+      $('stats-msg').textContent = interpolate(gettext('Grafik verisi alınamadı: %(msg)s'), { msg: err.message }, true);
       $('stats-msg').hidden = false;
     } finally {
       statsBusy = false;
@@ -1892,7 +1893,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   function initStats() {
     if (typeof Chart === 'undefined') {
-      $('stats-msg').textContent = 'Chart.js yüklenemedi (dosya veya bütünlük kontrolü); grafikler gösterilemiyor.';
+      $('stats-msg').textContent = gettext('Chart.js yüklenemedi (dosya veya bütünlük kontrolü); grafikler gösterilemiyor.');
       $('stats-msg').hidden = false;
       return;
     }

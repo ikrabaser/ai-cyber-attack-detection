@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:32+0300\n"
+"POT-Creation-Date: 2026-12-22 11:40+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -187,8 +187,7 @@ msgstr "LOCAL NETWORK / SCHEMATIC VIEW"
 msgid ""
 "Bağlantılar, yüklenen olayların kaynak ve hedef alanlarından oluşturulur."
 msgstr ""
-"Connections are built from the source and target fields of the loaded "
-"events."
+"Connections are built from the source and target fields of the loaded events."
 
 #: core/templates/core/panel.html:411
 msgid "Yerel ağ"
@@ -378,6 +377,67 @@ msgstr "Effect ends"
 #: core/templates/core/panel.html:498
 msgid "Bu incident için eylem yok."
 msgstr "No actions for this incident."
+
+#: core/templates/core/panel.html:503
+msgid "Genel görünüm"
+msgstr "Overview"
+
+#: core/templates/core/panel.html:504
+msgid "Zaman aralığı"
+msgstr "Time range"
+
+#: core/templates/core/panel.html:505
+msgid "1 saat"
+msgstr "1 hour"
+
+#: core/templates/core/panel.html:506
+msgid "24 saat"
+msgstr "24 hours"
+
+#: core/templates/core/panel.html:507
+msgid "7 gün"
+msgstr "7 days"
+
+#: core/templates/core/panel.html:513
+msgid "Zamana göre olaylar (düzeye göre)"
+msgstr "Events over time (by level)"
+
+#: core/templates/core/panel.html:514
+msgid "Zamana göre olaylar"
+msgstr "Events over time"
+
+#: core/templates/core/panel.html:514 core/templates/core/panel.html:518
+#: core/templates/core/panel.html:522
+msgid "Bu aralıkta olay yok"
+msgstr "No events in this range"
+
+#: core/templates/core/panel.html:517
+msgid "Saldırı türleri"
+msgstr "Attack types"
+
+#: core/templates/core/panel.html:518
+msgid "Saldırı türlerine göre olay sayısı"
+msgstr "Event count by attack type"
+
+#: core/templates/core/panel.html:521
+msgid "En çok olay üreten kaynaklar (renk: en yüksek risk)"
+msgstr "Top event-generating sources (color: highest risk)"
+
+#: core/templates/core/panel.html:522
+msgid "En çok olay üreten kaynak IP’ler"
+msgstr "Top event-generating source IPs"
+
+#: core/templates/core/panel.html:525
+msgid "Eylem durumları"
+msgstr "Action statuses"
+
+#: core/templates/core/panel.html:526
+msgid "Eylemlerin durumlarına göre sayısı"
+msgstr "Action count by status"
+
+#: core/templates/core/panel.html:526
+msgid "Bu aralıkta eylem yok"
+msgstr "No actions in this range"
 
 #: core/templates/core/panel.html:933
 msgid "Kalan süre"

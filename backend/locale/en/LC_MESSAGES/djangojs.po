@@ -529,3 +529,28 @@ msgstr "World map"
 
 msgid "Bilinmiyor"
 msgstr "Unknown"
+
+# Analytics tab (step 6)
+msgid "son 1 saat"
+msgstr "last 1 hour"
+
+msgid "son 24 saat"
+msgstr "last 24 hours"
+
+msgid "son 7 gün"
+msgstr "last 7 days"
+
+msgid "en yüksek risk %(risk)s · ayrıntı için tıkla"
+msgstr "highest risk %(risk)s · click for detail"
+
+msgid "%(range)s · %(n)s olay"
+msgstr "%(range)s · %(n)s events"
+
+msgid "Zamana göre olaylar, %(range)s: %(n)s olay"
+msgstr "Events over time, %(range)s: %(n)s events"
+
+msgid "Grafik verisi alınamadı: %(msg)s"
+msgstr "Could not load chart data: %(msg)s"
+
+msgid "Chart.js yüklenemedi (dosya veya bütünlük kontrolü); grafikler gösterilemiyor."
+msgstr "Chart.js failed to load (file or integrity check); charts can't be shown."
