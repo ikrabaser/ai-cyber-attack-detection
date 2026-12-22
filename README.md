@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-13):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-14):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -231,8 +231,19 @@ olarak servis edilse de kaynakta ayrılar:
   kalma birkaç küçük boşluk da temizlendi: ML sekmesindeki bir grafik başlığının hiç çevrilmemiş
   olması, ve `djangojs.po`'ya hiç eklenmemiş birkaç önceden-`gettext()`-sarmalı mesaj (dijital ikiz
   özetinin parametreli biçimi, cihaz/kural silme onay mesajları, vb.).
-  **Henüz kapsam dışı:** Tüm kayıtlar sekmesinin kendi
-  dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
+  "Tüm kayıtlar" (Adım 14) sekmesinin kendisi son olarak kontrol edildi — bu sekmenin ayrı bir
+  içeriği olmadığı doğrulandı: yalnızca diğer tüm sekmelerin bölümlerini aynı anda gösteriyor
+  (`soc-off` sınıfını kaldırarak) ve onların yükleme fonksiyonlarını birlikte çağırıyor; kendi
+  başlık/alt başlığı zaten önceki adımda çevrilmişti. Bu kontrol sırasında, Türkçe'ye özgü karakter
+  (ç/ğ/ı/ö/ş/ü) içermedikleri için önceki regex taramalarının kaçırdığı iki gerçek eksik bulundu:
+  üst araç çubuğundaki canlı saat (`soc-clock`) `toLocaleTimeString('tr-TR')` ile sabit kalıyordu
+  (düzeltildi, aynı fmtTime/bucketLabel/mlLocale/loadSnapshot ailesi); ve Müdahaleler sekmesindeki
+  onayla/reddet/geri al düğmelerinin kendi toast/hata mesajları (`act()` fonksiyonu) — paralel
+  Incident fonksiyonunun aksine — hiç çevrilmemişti, `gettext('canlı bağlantı yok')` çağrısı bile
+  eksikti. İkisi de düzeltildi. **Ders:** yalnızca Türkçe'ye özgü karakter arayan bir tarama,
+  "Eylem"/"tamam"/"hata" gibi ASCII-uyumlu Türkçe kelimeleri kaçırır; bunlar için ayrı bir
+  kelime-listesi taraması da gerekir.
+  **Henüz kapsam dışı:** CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
   `core/whatif.py`/`core/actions.py`, `sensor/rules.py`'nin ürettiği `reasons`/`attack_type`) — bu çok
   daha büyük bir iş, ayrıca değerlendirilmeli) — sonraki adımlarda sekme sekme eklenecek. Yeni Türkçe metin

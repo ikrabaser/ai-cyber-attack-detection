@@ -1287,16 +1287,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     busy.add(key);
     scheduleRender();
     try {
-      if (!client) throw new Error('canlı bağlantı yok');
+      if (!client) throw new Error(gettext('canlı bağlantı yok'));
       const res = await client.rpc(method, { action_id: id });
       const d = res && res.data;
       if (d && actions.has(d.action_id)) {
         actions.set(d.action_id, Object.assign({}, actions.get(d.action_id), { status: d.status }));
         live.set('a:' + d.action_id, Date.now());
       }
-      toast(`Eylem #${id}: ${(STATUS[d && d.status] || [d && d.status || 'tamam'])[0]}`, 'ok');
+      toast(interpolate(gettext('Eylem #%(id)s: %(status)s'), { id, status: (STATUS[d && d.status] || [d && d.status || gettext('tamam')])[0] }, true), 'ok');
     } catch (e) {
-      toast(`Eylem #${id}: ${e.message || 'hata'}${e.code ? ' (' + e.code + ')' : ''}`, 'bad');
+      toast(interpolate(gettext('Eylem #%(id)s: %(msg)s%(code)s'), { id, msg: e.message || gettext('hata'), code: e.code ? ' (' + e.code + ')' : '' }, true), 'bad');
     } finally {
       busy.delete(key);
       scheduleRender();
@@ -3974,7 +3974,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('soc-refresh').addEventListener('click',()=>{loadSnapshot();loadStats();if(filterActive())loadFiltered();});
     $('soc-canvas').addEventListener('click',socMapClick);
     new ResizeObserver(socDraw).observe($('soc-viewport'));
-    const clock=()=>{$('soc-clock').textContent=new Date().toLocaleTimeString('tr-TR');};clock();setInterval(clock,1000);
+    const clock=()=>{$('soc-clock').textContent=new Date().toLocaleTimeString(document.documentElement.lang || 'tr');};clock();setInterval(clock,1000);
     initCopilot();
     initWhatIf();
     socShow('overview');socRefresh();soc.frame=requestAnimationFrame(socTick);

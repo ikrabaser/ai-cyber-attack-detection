@@ -113,11 +113,31 @@ de kullanıcıya gösterilmeyen bir LLM promptu olduğundan çevrilmedi (CyberGu
 dışı). SL_DEMO_* sabitlerindeki örnek (demo) veri — cihaz/bağımlılık/kural listeleri, geçmiş
 etiketleri/zamanları — gerçek UI'yi birebir yansıtan tanıtım içeriği olduğundan (ML/assets'teki
 gerçek veri gibi değil) normal statik metin gibi çevrildi.
+Adım 14: "Tüm kayıtlar" (`data-soc-tab="all"`) sekmesinin kendisi son kez kontrol edildi —
+`socShow()`/`initSoc()` incelemesi bu sekmenin KENDİ içeriği olmadığını doğruladı: yalnızca
+diğer tüm sekmelerin bölümlerini aynı anda görünür yapıyor (`soc-off` sınıfını kaldırarak) ve
+onların yükleme fonksiyonlarını (`loadMl`/`loadAssets`/`loadAttck`/`slActivate`) birlikte
+tetikliyor — kendi başlık/alt başlığı (`socTitles.all`) zaten önceki adımda çevrilmişti. Bu
+kontrol sırasında, Türkçe'ye özgü karakter içermedikleri için önceki regex taramalarının hiçbirinin
+yakalayamadığı iki gerçek eksik bulundu: (1) `initSoc()`'taki canlı saat (`soc-clock`) elemanı
+`new Date().toLocaleTimeString('tr-TR')` ile sabit Türkçe biçimde kalıyordu (Adım 2/6/7/13'teki
+fmtTime/bucketLabel/mlLocale/loadSnapshot sabit-locale hatasıyla aynı aile — `document.documentElement.lang`'a
+çevrildi); (2) Müdahaleler (actions) sekmesindeki `act()` fonksiyonunun (onayla/reddet/geri al
+düğmeleri) kendi toast/hata mesajları hiç çevrilmemişti — aynı dosyadaki paralel Incident fonksiyonu
+(`actOnIncident()`, Adım 4) `interpolate(gettext('Incident #%(id)s: %(status)s'), ...)` kalıbını
+kullanırken, Adım 5'in "Müdahaleler sekmesi çevrildi" iddiasına rağmen `act()` hâlâ ham
+``Eylem #${id}: ...`` şablon dizesi kullanıyordu — `gettext('canlı bağlantı yok')` çağrısı bile
+eksikti (yalnızca incident versiyonunda vardı). Düzeltildi: aynı `interpolate(gettext(...))` kalıbına
+çevrildi, yeni `"Eylem #%(id)s: %(status)s"`/`"Eylem #%(id)s: %(msg)s%(code)s"` msgid'leri eklendi
+("tamam"/"hata" mevcut msgid'leri paylaşılıyor). **Ders:** salt Türkçe'ye özgü karakter (ç/ğ/ı/ö/ş/ü)
+arayan bir regex taraması, "Eylem"/"tamam"/"hata" gibi ASCII-uyumlu Türkçe kelimeleri KAÇIRIR —
+bu tür kelimeler için ayrıca bir kelime-listesi taraması da gerekir (bu adımda yazıldı ve
+kullanıldı); salt diyakritik taraması "tamamlandı" sayılmamalı.
 
-Henüz kapsam dışı: Tüm kayıtlar sekmesinin kendi dinamik tablo/chip/hata metinleri, CyberGuard
-(copilot sohbet) arayüzü, ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe
-ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py, sensor/rules.py'nin
-ürettiği `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak değerlendirilecek.
+Henüz kapsam dışı: CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt metinleri
+gibi backend'in serbestçe ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py,
+sensor/rules.py'nin ürettiği `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak
+değerlendirilecek.
 """
 
 from django.contrib.auth import get_user_model
@@ -399,6 +419,8 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Could not fetch data", body)  # loadSnapshot() toast on failure
         self.assertIn("Model's opinion", body)  # soc-event-dialog field label (socRenderDrawer)
         self.assertIn("No custom name defined yet.", body)  # soc-assets-dialog empty state
+        self.assertIn("Action #%(id)s: %(status)s", body)  # act() success toast (approve/reject/rollback)
+        self.assertIn("no live connection", body)  # act()'s own "canlı bağlantı yok" Error (was untranslated)
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

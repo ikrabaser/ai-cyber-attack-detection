@@ -346,6 +346,12 @@ msgstr "Incident #%(id)s: %(status)s"
 msgid "Incident #%(id)s: %(msg)s%(code)s"
 msgstr "Incident #%(id)s: %(msg)s%(code)s"
 
+msgid "Eylem #%(id)s: %(status)s"
+msgstr "Action #%(id)s: %(status)s"
+
+msgid "Eylem #%(id)s: %(msg)s%(code)s"
+msgstr "Action #%(id)s: %(msg)s%(code)s"
+
 msgid "Saldırı olası"
 msgstr "Likely attack"
 
