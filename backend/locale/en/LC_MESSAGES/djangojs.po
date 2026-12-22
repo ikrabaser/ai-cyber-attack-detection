@@ -1065,3 +1065,196 @@ msgstr "Could not load statistics: %(msg)s"
 
 msgid "İzin ver"
 msgstr "Allow"
+
+# Genel Bakış / world map, olay ve varlık diyaloğu, Saldırı Tekrarı sekmesi (step 13)
+msgid "%(address)s etiketini sil"
+msgstr "remove the %(address)s label"
+
+msgid "%(n)s %(kind)s olay · %(pairs)s kaynak–hedef çifti · En çok 8 kaynak / 8 hedef"
+msgstr "%(n)s %(kind)s events · %(pairs)s source–target pairs · Up to 8 sources / 8 targets"
+
+msgid "%(n)s kayıt · Coğrafi konum olmadan çizilmez"
+msgstr "%(n)s records · Cannot be drawn without geographic location"
+
+msgid "4 örnek bağlantı · Gerçek sayaçlardan ayrı"
+msgstr "4 sample connections · Separate from the real counters"
+
+msgid "Adres ve isim alanlarını doldurun."
+msgstr "Fill in the address and name fields."
+
+msgid "Açıklama alınamadı: %(msg)s"
+msgstr "Could not load explanation: %(msg)s"
+
+msgid "Bu bağlantı, animasyonu göstermek için oluşturulmuş örnektir. Gerçek bir saldırı ya da analist kararı değildir."
+msgstr "This connection is a sample created to show the animation. It is not a real attack or analyst decision."
+
+msgid "Bu görünümde bağlantı yok."
+msgstr "There are no connections in this view."
+
+msgid "Bu olay için henüz özet bulunmuyor."
+msgstr "There is no summary for this event yet."
+
+msgid "DEMO / ÖRNEK BAĞLANTI"
+msgstr "DEMO / SAMPLE CONNECTION"
+
+msgid "DEMO VERİSİ"
+msgstr "DEMO DATA"
+
+msgid "DEMO · ÖRNEK ADRESLER VE KURGUSAL KONUMLAR"
+msgstr "DEMO · SAMPLE ADDRESSES AND FICTIONAL LOCATIONS"
+
+msgid "Demo"
+msgstr "Demo"
+
+msgid "Demo kayıtları gerçek geçmişe eklenmez."
+msgstr "Demo records are not added to the real history."
+
+msgid "Düzenle"
+msgstr "Edit"
+
+msgid "En fazla 200 etiket saklanabilir."
+msgstr "Up to 200 labels can be stored."
+
+msgid "Etiket kaldırıldı."
+msgstr "Label removed."
+
+msgid "Frankfurt"
+msgstr "Frankfurt"
+
+msgid "GERÇEK VERİ"
+msgstr "REAL DATA"
+
+msgid "GEÇMİŞ + CANLI KAYITLAR · HAREKET, SALDIRININ SÜRDÜĞÜ ANLAMINA GELMEZ"
+msgstr "HISTORICAL + LIVE RECORDS · MOTION DOES NOT MEAN THE ATTACK IS STILL ONGOING"
+
+msgid "Gerçek kayıtlar Yerel ağ ve Olaylar sekmelerinde. Özel ağ ve test IP’lerine ülke atanmaz. Dünya animasyonunu görmek için Demoyu aç."
+msgstr "Real records are in the Local network and Events tabs. Private and test IPs are not assigned a country. Turn on Demo to see the world animation."
+
+msgid "HEDEFLER"
+msgstr "TARGETS"
+
+msgid "Henüz olay kaydı yok."
+msgstr "No event records yet."
+
+msgid "Henüz özel isim tanımlanmadı."
+msgstr "No custom name defined yet."
+
+msgid "Incident"
+msgstr "Incident"
+
+msgid "KAYNAKLAR"
+msgstr "SOURCES"
+
+msgid "Kanıtlar ve kararlar"
+msgstr "Evidence and decisions"
+
+msgid "Kaydedilemedi: tarayıcı depolaması kapalı veya dolu."
+msgstr "Could not save: browser storage is disabled or full."
+
+msgid "Kaynak geçmişi"
+msgstr "Source history"
+
+msgid "Konum verisi henüz bağlı değil."
+msgstr "Location data is not connected yet."
+
+msgid "Kurgusal örnek"
+msgstr "Fictional example"
+
+msgid "LSTM: PENCERE DUYARLILIĞI"
+msgstr "LSTM: WINDOW SENSITIVITY"
+
+msgid "Londra"
+msgstr "London"
+
+msgid "Modelin görüşü"
+msgstr "Model's opinion"
+
+msgid "Neden bu şekilde sınıflandırıldı?"
+msgstr "Why was this classified this way?"
+
+msgid "OLAY #%(id)s"
+msgstr "EVENT #%(id)s"
+
+msgid "OTOMATİK KODLAYICI: HATAYA KATKI"
+msgstr "AUTOENCODER: CONTRIBUTION TO ERROR"
+
+msgid "Olay"
+msgstr "Event"
+
+msgid "Olay bekleniyor."
+msgstr "Waiting for an event."
+
+msgid "Otomatik kodlayıcı"
+msgstr "Autoencoder"
+
+msgid "Oturum geçersiz. "
+msgstr "Session invalid. "
+
+msgid "Pencere %(n)s"
+msgstr "Window %(n)s"
+
+msgid "Risk skoru"
+msgstr "Risk score"
+
+msgid "Sayaçlar yüklenen kayıtları kapsar: %(events)s olay, %(actions)s eylem. Tüm dönem özetleri: Analizler sekmesi."
+msgstr "Counters cover the loaded records: %(events)s events, %(actions)s actions. For all-time summaries, see the Analytics tab."
+
+msgid "Sensör verisi geldiğinde bağlantılar burada görünecek."
+msgstr "Connections will appear here once sensor data arrives."
+
+msgid "Sil"
+msgstr "Delete"
+
+msgid "Son başarılı veri alımı: %(t)s"
+msgstr "Last successful data fetch: %(t)s"
+
+msgid "Tahmin: %(cls)s (olasılık %(p)s). Her pencere sırayla nötrleştirilip olasılığın ne kadar düştüğü ölçüldü."
+msgstr "Prediction: %(cls)s (probability %(p)s). Each window was neutralized in turn and the drop in probability measured."
+
+msgid "Tahmin: %(cls)s. Gerçek Shapley değerleri (kaba kuvvetle hesaplanan), softmax öncesi margin uzayında — kırmızı bu sınıfı destekler, mavi tersini."
+msgstr "Prediction: %(cls)s. Exact Shapley values (computed by brute force), in the pre-softmax margin space — red supports this class, blue opposes it."
+
+msgid "Tema uygulandı; tarayıcı depolaması kapalı olduğu için hatırlanamayacak."
+msgstr "Theme applied; it will not be remembered because browser storage is disabled."
+
+msgid "Toplam yeniden kurma hatası eşiğin %(ratio)s katı (ölçeklenmiş uzayda, özellik başına kare hatanın tam dökümü)."
+msgstr "Total reconstruction error is %(ratio)s times the threshold (in scaled space, full breakdown of per-feature squared error)."
+
+msgid "Veri alınamadı: %(msg)s"
+msgstr "Could not fetch data: %(msg)s"
+
+msgid "XGBOOST: ÖZELLİK KATKISI (MARGIN)"
+msgstr "XGBOOST: FEATURE CONTRIBUTION (MARGIN)"
+
+msgid "Yeniden giriş yap"
+msgstr "Log in again"
+
+msgid "Zaman"
+msgstr "Time"
+
+msgid "anormallik %(s)s"
+msgstr "anomaly %(s)s"
+
+msgid "aynı kaynağın olayları tek saldırı olarak"
+msgstr "the same source's events as one attack"
+
+msgid "olasılık %(p)s"
+msgstr "probability %(p)s"
+
+msgid "yüklenen"
+msgstr "loaded"
+
+msgid "örnek"
+msgstr "sample"
+
+msgid "İlişkili kayıt bulunamadı."
+msgstr "No related records found."
+
+msgid "İsim bu tarayıcıya kaydedildi."
+msgstr "Name saved to this browser."
+
+msgid "İstanbul"
+msgstr "Istanbul"
+
+msgid "ŞEMATİK · COĞRAFİ KONUM DEĞİL"
+msgstr "SCHEMATIC · NOT GEOGRAPHIC LOCATION"

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:43+0300\n"
+"POT-Creation-Date: 2026-12-22 13:02+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -191,7 +191,7 @@ msgstr "Watch the activity on your network."
 msgid "Gerçek olay kayıtları · Kaynaktan hedefe görünürlük"
 msgstr "Real event records · Source-to-target visibility"
 
-#: core/templates/core/panel.html:396
+#: core/templates/core/panel.html:396 core/templates/core/panel.html:982
 msgid "Varlık isimleri"
 msgstr "Asset names"
 
@@ -240,6 +240,52 @@ msgstr "Turn on demo"
 #: core/templates/core/panel.html:411
 msgid "Animasyonu duraklat"
 msgstr "Pause animation"
+
+#: core/templates/core/panel.html:414
+msgid ""
+"Yüklenen olayların şematik kaynak hedef bağlantıları; aynı veriler aşağıdaki "
+"kaynak listesinde ve Olaylar sekmesinde erişilebilir."
+msgstr "The schematic source-target connections of loaded events; the same data is also available in the source list below and in the Events tab."
+
+#: core/templates/core/panel.html:415
+msgid "GEÇMİŞ + CANLI KAYITLAR · HAREKET, SALDIRININ SÜRDÜĞÜ ANLAMINA GELMEZ"
+msgstr "HISTORICAL + LIVE RECORDS · MOTION DOES NOT MEAN THE ATTACK IS STILL ONGOING"
+
+#: core/templates/core/panel.html:417
+msgid "Yüksek risk"
+msgstr "High risk"
+
+#: core/templates/core/panel.html:417
+msgid "Orta risk"
+msgstr "Medium risk"
+
+#: core/templates/core/panel.html:417
+msgid "Düşük risk"
+msgstr "Low risk"
+
+#: core/templates/core/panel.html:417
+msgid "Veriler bekleniyor…"
+msgstr "Waiting for data…"
+
+#: core/templates/core/panel.html:418
+msgid "Bağlantıları listeden incele"
+msgstr "Browse connections as a list"
+
+#: core/templates/core/panel.html:419
+msgid "KAYNAKLAR"
+msgstr "SOURCES"
+
+#: core/templates/core/panel.html:419
+msgid "SALDIRI TÜRLERİ"
+msgstr "ATTACK TYPES"
+
+#: core/templates/core/panel.html:419
+msgid "SON OLAYLAR"
+msgstr "RECENT EVENTS"
+
+#: core/templates/core/panel.html:419
+msgid "GERÇEK VERİ"
+msgstr "REAL DATA"
 
 #: core/templates/core/panel.html:423
 msgid "Onay bekleyen eylemler"
@@ -325,6 +371,7 @@ msgid "Henüz incident yok."
 msgstr "No incidents yet."
 
 #: core/templates/core/panel.html:459 core/templates/core/panel.html:694
+#: core/templates/core/panel.html:978 core/templates/core/panel.html:982
 msgid "Kapat"
 msgstr "Close"
 
@@ -524,7 +571,7 @@ msgstr "XGBoost feature importance"
 
 #: core/templates/core/panel.html:553
 msgid "PortScan pencereleri: hedef port sayısı dağılımı (eğitim ve test)"
-msgstr ""
+msgstr "PortScan windows: target port count distribution (train and test)"
 "PortScan windows: distribution of destination port count (train and test)"
 
 #: core/templates/core/panel.html:554
@@ -696,6 +743,47 @@ msgstr "Technique"
 msgid "Tetiklenme"
 msgstr "Triggers"
 
+#: core/templates/core/panel.html:652
+msgid "Saldırı Tekrarı (Attack Replay)"
+msgstr "Attack Replay"
+
+#: core/templates/core/panel.html:654
+msgid ""
+"Kaydedilmiş bir Zeek <code class=\"mono\">conn.log</code> dosyasını, canlı "
+"trafikmiş gibi gerçek tespit hattından\n"
+"      (kurallar + isteğe bağlı modeller) geçirip backend'e gönderir — "
+"panelde canlı izlemek için. Panel güvenlik gereği bir komut\n"
+"      ÇALIŞTIRMAZ: aşağıdaki komut, Zeek loglarının bulunduğu lab makinende "
+"elle çalıştırılır."
+msgstr ""
+"Runs a recorded Zeek <code class=\"mono\">conn.log</code> file through the real "
+"detection pipeline as if it were live traffic\n"
+"      (rules + optional models) and sends it to the backend — to watch live in "
+"the panel. For security, the panel does NOT\n"
+"      run any command: the command below is run by hand on the lab machine "
+"where the Zeek logs are."
+
+#: core/templates/core/panel.html:658
+msgid ""
+"Dosyayı canlı akıyormuş gibi sürekli izlemek için (Ctrl+C ile durdurulur):"
+msgstr "To watch the file continuously as if streaming live (stopped with Ctrl+C):"
+
+#: core/templates/core/panel.html:660
+msgid ""
+"<code class=\"mono\">--send</code> için backend'dekiyle aynı <code "
+"class=\"mono\">SENSOR_API_TOKEN</code> gerekir;\n"
+"      <code class=\"mono\">--delay</code> saniye cinsinden olaylar arası "
+"bekleme süresidir (<code class=\"mono\">--follow</code> ile birlikte\n"
+"      kullanılmaz, çünkü canlı modda olaylar zaten gerçek zamanlı gider). "
+"Ayrıntılar için <code class=\"mono\">sensor/README.md</code>."
+msgstr ""
+"<code class=\"mono\">--send</code> requires the same <code "
+"class=\"mono\">SENSOR_API_TOKEN</code> as the backend's;\n"
+"      <code class=\"mono\">--delay</code> is the wait time between events in "
+"seconds (not used together with <code class=\"mono\">--follow</code>,\n"
+"      since events already go in real time in live mode). See <code "
+"class=\"mono\">sensor/README.md</code> for details."
+
 #: core/templates/core/panel.html:669
 msgid ""
 "Kaydedilmiş bir <code class=\"mono\">conn.log</code> dosyasını (isteğe bağlı "
@@ -776,7 +864,9 @@ msgstr "Security Operations / Simulation"
 msgid ""
 "Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR "
 "DEĞİŞİKLİK yapılmaz."
-msgstr "Evaluate security decisions before putting them into effect. NO CHANGE is made to the system."
+msgstr ""
+"Evaluate security decisions before putting them into effect. NO CHANGE is "
+"made to the system."
 
 #: core/templates/core/panel.html:733
 msgid "Sandbox"
@@ -802,7 +892,9 @@ msgstr "High-risk scenarios"
 msgid ""
 "Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/"
 "bağımlılık verisine hiç dokunulmaz, kaydedilmez."
-msgstr "Sandbox mode: everything below is sample (demo) data — real device/dependency data is never touched or saved."
+msgstr ""
+"Sandbox mode: everything below is sample (demo) data — real device/"
+"dependency data is never touched or saved."
 
 #: core/templates/core/panel.html:746
 msgid "Ağ haritası"
@@ -1016,7 +1108,9 @@ msgstr "Clear"
 msgid ""
 "Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django "
 "Admin'e gitmeden"
-msgstr "Manage network inventory (device, service, dependency, firewall rule) — without going to Django Admin"
+msgstr ""
+"Manage network inventory (device, service, dependency, firewall rule) — "
+"without going to Django Admin"
 
 #: core/templates/core/panel.html:860
 msgid "Cihazlar"
@@ -1221,3 +1315,56 @@ msgstr "Last 7 days"
 #: core/templates/core/panel.html:974
 msgid "Henüz olay yok."
 msgstr "No events yet."
+
+#: core/templates/core/panel.html:978
+msgid "OLAY AYRINTISI"
+msgstr "EVENT DETAIL"
+
+#: core/templates/core/panel.html:978
+msgid "Bağlantı ayrıntısı"
+msgstr "Connection detail"
+
+#: core/templates/core/panel.html:978
+msgid "Olay ayrıntısını kapat"
+msgstr "Close event detail"
+
+#: core/templates/core/panel.html:979
+msgid "OLAY / AJAN ÖZETİ"
+msgstr "EVENT / AGENT SUMMARY"
+
+#: core/templates/core/panel.html:979
+msgid "AYNI KAYNAK VE HEDEFİN SON OLAYLARI"
+msgstr "RECENT EVENTS FOR THE SAME SOURCE AND TARGET"
+
+#: core/templates/core/panel.html:979
+msgid ""
+"Ayrıntılar yüklenen olay kayıtlarından alınır. Hareketli çizgi, saldırının "
+"halen sürdüğü anlamına gelmez."
+msgstr "Details come from the loaded event records. A moving line does not mean the attack is still ongoing."
+
+#: core/templates/core/panel.html:982
+msgid "GÖRÜNÜM AYARLARI"
+msgstr "DISPLAY SETTINGS"
+
+#: core/templates/core/panel.html:983
+msgid ""
+"IP veya hedef adına bir etiket ekleyin. Örneğin: 10.77.0.10 → Web sunucusu. "
+"Etiketler bu tarayıcıda, bu kullanıcı için saklanır; sunucudaki olay "
+"kayıtları değişmez."
+msgstr "Add a label to an IP or target name. For example: 10.77.0.10 → Web server. Labels are stored in this browser, for this user only; the event records on the server are not changed."
+
+#: core/templates/core/panel.html:984
+msgid "IP / hedef adı"
+msgstr "IP / target name"
+
+#: core/templates/core/panel.html:984
+msgid "Görünen isim"
+msgstr "Display name"
+
+#: core/templates/core/panel.html:984
+msgid "Web sunucusu"
+msgstr "Web server"
+
+#: core/templates/core/panel.html:984
+msgid "Kaydet"
+msgstr "Save"

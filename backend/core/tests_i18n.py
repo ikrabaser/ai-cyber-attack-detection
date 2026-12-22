@@ -35,6 +35,33 @@ o tek yerde `gettext()` yerine `pgettext('ml_label_noise_table_header', 'Yanlı�
 `django/views/templates/i18n_catalog.js`). Aynı Türkçe metin farklı bağlamlarda farklı anlama
 geliyorsa bu desen tekrar kullanılabilir — ama yalnızca gerçekten gerektiğinde: gereksiz yere
 her tekrarı `pgettext`'e çevirmek katalog bakımını zorlaştırır.
+Adım 13: "Tüm kayıtlar" sekmesini çevirmeye başlarken, sekme-sekme yapılan tam metin taramasının
+(panel.html'deki Türkçe karakter içeren statik HTML + JS literal'lerinin regex ile taranması)
+Genel Bakış ("overview"/"all" sekmeleri) altındaki bir alt sistemi HİÇ kaçırdığı ortaya çıktı:
+dünya haritası/yerel ağ paneli üstündeki uyarı-rozet-liste alanı (`soc-map-notice`, `soc-links`
+özeti, `soc-grid` başlıkları KAYNAKLAR/SALDIRI TÜRLERİ/SON OLAYLAR + `soc-data-badge` demo/gerçek
+rozeti, stage-foot risk legend'i, "Veriler bekleniyor…"), bir IP/bağlantıya tıklanınca açılan olay
+ayrıntısı penceresi (`soc-event-dialog` — alan etiketleri Kaynak/Hedef/Zaman/Risk skoru/Incident/
+Modelin görüşü/LSTM/Otomatik kodlayıcı, özet/ilişkili-olaylar başlıkları, XGBoost/Autoencoder/LSTM
+"neden bu sınıf" açıklama paneli: `renderExplain`/`loadExplain`), ve tarayıcıda saklanan varlık
+takma-adı penceresi (`soc-assets-dialog` — form etiketleri, doğrulama/durum mesajları: `socSaveAssets`/
+`socRenderAssets`/`initSocV2`). Bunlara ek olarak Saldırı Tekrarı (Attack Replay, `replay-card`)
+sekmesinin başlığı ve komut-satırı talimat paragrafları da — önceki adımların README notunun aksine —
+hiç çevrilmemiş çıktı; bu adımda çevrildi. `loadSnapshot()`'taki oturum geçersiz banner'ı, "Son
+başarılı veri alımı" senkron metni ve "Veri alınamadı" hata toast'ı da (Adım 2'de atlanmış, canlı
+anlık görüntü her periyotta çağrıldığı için önemli) düzeltildi; aynı fonksiyondaki
+`toLocaleTimeString('tr-TR')` sabit-locale hatası da (Adım 2/6/7'deki fmtTime/bucketLabel/mlLocale
+deseniyle aynı aile) `document.documentElement.lang`'a çevrildi. **Kapsam kararları — sandbox (demo)
+senaryo cihazlarının `role` alanı (`SL_DEMO_DEVICES`) çevrilmedi:** gerçek cihaz envanterindeki
+`d.role` ekranda gösterilirken, demo cihazlarının `role` alanı hiçbir render fonksiyonunda
+okunmuyor (ölü veri) — gösterilmeyen bir alanı çevirmenin faydası yok. CyberGuard arayüzü (floating
+panel, hazır sorular, "Sohbetler" listesi, context-bar: Yüksek risk/Aktif engel/Onay bekleyen/
+Kademe) yine bilinçli olarak kapsam dışı bırakıldı. Ayrıca önceki adımlardan kalma birkaç küçük
+boşluk da bu adımda temizlendi: ML sekmesindeki bir grafik başlığının (`PortScan pencereleri: ...`)
+hiç çevrilmemiş olması, ve `core/templates/core/panel.html` içinde daha önce `gettext()` ile
+sarmalanmış ama `djangojs.po`'ya hiç eklenmemiş birkaç mesaj (`"🔎 Dijital ikiz: ..."` parametreli
+sürümü, cihaz/kural silme onay mesajları, "Henüz hiç cihaz tanımlanmamış..." vb. — bunlar zaten
+`gettext()` çağrısı olarak koddaydı, yalnızca katalog girdileri eksikti).
 Adım 8: Varlık Yönetimi (assets) sekmesi — küçük ve sade bir sekme: KPI'lar (Varlık/Kritik
 riskli cihaz/Açık bulgu/Aktif istismar), envanter tablosu başlıkları, ASSET_CRIT (Düşük/Orta/
 Yüksek/Kritik msgid'leri ML ve LEVEL ile paylaşılıyor), "envanter alınamadı" hata mesajı.
@@ -87,11 +114,10 @@ dışı). SL_DEMO_* sabitlerindeki örnek (demo) veri — cihaz/bağımlılık/k
 etiketleri/zamanları — gerçek UI'yi birebir yansıtan tanıtım içeriği olduğundan (ML/assets'teki
 gerçek veri gibi değil) normal statik metin gibi çevrildi.
 
-Henüz kapsam dışı: Tüm kayıtlar sekmesinin dinamik
-içeriği, CyberGuard (copilot sohbet), ve olay özetleri/triage kanıt metinleri gibi backend'in
-serbestçe ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py,
-sensor/rules.py'nin ürettiği `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak
-değerlendirilecek.
+Henüz kapsam dışı: Tüm kayıtlar sekmesinin kendi dinamik tablo/chip/hata metinleri, CyberGuard
+(copilot sohbet) arayüzü, ve olay özetleri/triage kanıt metinleri gibi backend'in serbestçe
+ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py, sensor/rules.py'nin
+ürettiği `reasons`/`attack_type`) — bunlar ayrı, çok daha büyük bir iş olarak değerlendirilecek.
 """
 
 from django.contrib.auth import get_user_model
@@ -252,6 +278,34 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("+ Add rule<", body)
         self.assertIn("No firewall rules yet.", body)
 
+    def test_overview_map_dialogs_and_replay_tab_translate(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        body = self.client.get("/panel/").content.decode()
+        # World map legend/notice/grid (Overview/"all" tabs) — missed by every earlier step.
+        self.assertIn("HISTORICAL + LIVE RECORDS", body)
+        self.assertIn(">High risk<", body)
+        self.assertIn(">Medium risk<", body)
+        self.assertIn(">Low risk<", body)
+        self.assertIn("Waiting for data…", body)
+        self.assertIn("Browse connections as a list", body)
+        self.assertIn(">SOURCES<", body)
+        self.assertIn(">ATTACK TYPES<", body)
+        self.assertIn("RECENT EVENTS <span", body)
+        self.assertIn("/ REAL DATA", body)
+        # Event-detail dialog (soc-event-dialog)
+        self.assertIn("EVENT DETAIL", body)
+        self.assertIn("Connection detail", body)
+        self.assertIn("Close event detail", body)
+        self.assertIn("EVENT / AGENT SUMMARY", body)
+        self.assertIn("RECENT EVENTS FOR THE SAME SOURCE AND TARGET", body)
+        # Asset-naming dialog (soc-assets-dialog)
+        self.assertIn("DISPLAY SETTINGS", body)
+        self.assertIn(">IP / target name<", body)
+        self.assertIn(">Display name<", body)
+        # Attack Replay tab — previously (incorrectly) believed to already be done since step 1-2.
+        self.assertIn('id="replay-title">Attack Replay', body)
+        self.assertIn("To watch the file continuously as if streaming live", body)
+
 
 class BackendErrorMessageTests(TestCase):
     """Olay filtresi doğrulama hataları (core/event_filters.py) artık Python-tarafı gettext()
@@ -341,6 +395,10 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("Windows examined", body)  # loganalyzer tab KPI label
         self.assertIn("protected IP, cannot be blocked", body)  # sources tab flag
         self.assertIn("Could not load network map", body)  # scenario lab tg-panel error
+        self.assertIn("Last successful data fetch", body)  # loadSnapshot() soc-sync text
+        self.assertIn("Could not fetch data", body)  # loadSnapshot() toast on failure
+        self.assertIn("Model's opinion", body)  # soc-event-dialog field label (socRenderDrawer)
+        self.assertIn("No custom name defined yet.", body)  # soc-assets-dialog empty state
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

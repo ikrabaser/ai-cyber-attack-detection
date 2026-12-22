@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-12):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-13):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -210,6 +210,27 @@ olarak servis edilse de kaynakta ayrılar:
   çevrilmedi (CyberGuard zaten kapsam dışı). `SL_DEMO_*` sabitlerindeki örnek (sandbox) veri —
   cihaz/bağımlılık/kural listeleri, geçmiş etiketleri/zamanları — gerçek arayüzü birebir yansıtan
   tanıtım içeriği olduğundan normal statik metin gibi çevrildi.
+  "Tüm kayıtlar" sekmesini çevirmeye başlamadan önce yapılan tam dosya taraması (Adım 13), bu
+  sekmenin kendi içeriğinden önce, Genel Bakış ("overview"/"all") sekmelerinin altında daha önce HİÇ
+  çevrilmemiş kalmış bir alt sistem ortaya çıkardı — Adım 2/5'in "canlı görünüm sekmesi" ve "ağ
+  haritası kontrol düğmeleri" kapsadığı iddiası bu alt sistemi kapsamıyormuş: dünya haritası/yerel ağ
+  paneli üstündeki uyarı-rozet-liste alanı (`soc-map-notice`, "Bağlantıları listeden incele" özeti,
+  `soc-grid` başlıkları KAYNAKLAR/SALDIRI TÜRLERİ/SON OLAYLAR + demo/gerçek rozeti, risk legend'i,
+  "Veriler bekleniyor…"), bir olaya tıklanınca açılan olay ayrıntısı penceresi (`soc-event-dialog` —
+  Kaynak/Hedef/Zaman/Risk skoru/Incident/Modelin görüşü/LSTM/Otomatik kodlayıcı alan etiketleri,
+  özet/ilişkili-olaylar başlıkları, XGBoost/Autoencoder/LSTM "neden bu sınıf" açıklama paneli), ve
+  tarayıcıda saklanan varlık takma-adı penceresi (`soc-assets-dialog`). Buna ek olarak Saldırı
+  Tekrarı (Attack Replay) sekmesinin başlığı ve komut-satırı talimat paragrafları da — önceki
+  adımların iddiasının aksine — hiç çevrilmemiş çıktı, bu adımda çevrildi. Adım 2'de atlanan
+  `loadSnapshot()`'taki oturum geçersiz banner'ı, "Son başarılı veri alımı" senkron metni, "Veri
+  alınamadı" hata toast'ı ve aynı fonksiyondaki `toLocaleTimeString('tr-TR')` sabit-locale hatası da
+  (Adım 2/6/7'deki fmtTime/bucketLabel/mlLocale deseniyle aynı aile) düzeltildi. **Kapsam kararı
+  — demo cihazlarının `role` alanı çevrilmedi:** `SL_DEMO_DEVICES`'taki `role` alanı (gerçek
+  envanterdeki `d.role`'ün aksine) hiçbir render fonksiyonunda okunmuyor, yani ekranda hiç
+  gösterilmiyor — gösterilmeyen bir alanı çevirmenin faydası yok. Ayrıca bu adımda önceki adımlardan
+  kalma birkaç küçük boşluk da temizlendi: ML sekmesindeki bir grafik başlığının hiç çevrilmemiş
+  olması, ve `djangojs.po`'ya hiç eklenmemiş birkaç önceden-`gettext()`-sarmalı mesaj (dijital ikiz
+  özetinin parametreli biçimi, cihaz/kural silme onay mesajları, vb.).
   **Henüz kapsam dışı:** Tüm kayıtlar sekmesinin kendi
   dinamik tablo/chip/hata metinleri, CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
