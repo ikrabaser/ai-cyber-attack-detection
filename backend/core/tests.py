@@ -327,6 +327,21 @@ class RuleAgentTests(TestCase):
         self.assertEqual(Action.objects.filter(event=event, kind="block_ip").count(), 1)
         self.assertIn("Öneri", summary)
 
+    def test_summary_includes_mitre_technique_id_when_known(self):
+        # make_event'in varsayılan "ssh_bruteforce"'u core/attck.py'de YOK (gerçek sensör
+        # "brute_force" üretir) — bu yüzden burada bilinen bir türü (port_scan -> T1046) ayrıca
+        # deniyoruz; bilinmeyen türde ek hiç görünmemeli (aşağıdaki ikinci iddia).
+        event = make_event()
+        event.attack_type = "port_scan"
+        event.save(update_fields=["attack_type"])
+        summary = RuleAgent().investigate(event)
+        self.assertIn("port_scan (T1046)", summary)
+
+    def test_summary_has_no_technique_suffix_for_unknown_attack_type(self):
+        summary = RuleAgent().investigate(make_event())  # "ssh_bruteforce": attck.py'de eşlemesi yok
+        self.assertIn("ssh_bruteforce şüphesi", summary)
+        self.assertNotIn("(", summary.split("şüphesi")[0])
+
     def test_low_risk_proposes_nothing(self):
         event = make_event(risk=0.55, level=Event.Level.LOW)
         RuleAgent().investigate(event)

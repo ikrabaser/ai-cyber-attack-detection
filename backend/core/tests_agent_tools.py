@@ -139,8 +139,22 @@ class GetSecurityReportTests(TestCase):
         send(ip="198.51.100.1", attack="port_scan")
         send(ip="198.51.100.2", attack="sql_injection")
         report = agent_tools.get_security_report(hours=24)
-        self.assertEqual(report["events"]["top_attack_types"][0], {"attack_type": "port_scan", "count": 2})
+        # port_scan core/attck.py'de tanınan bir teknik (T1046) — rapor bunu da taşımalı, ajanın
+        # bu alanı görmek için ayrıca get_event/get_incident çağırmasına gerek kalmasın diye.
+        self.assertEqual(
+            report["events"]["top_attack_types"][0],
+            {
+                "attack_type": "port_scan",
+                "attck": {"id": "T1046", "name": "Network Service Discovery", "tactic": "Discovery"},
+                "count": 2,
+            },
+        )
         self.assertEqual(report["events"]["top_source_ips"][0], {"source_ip": "198.51.100.1", "count": 2})
+
+    def test_unknown_attack_type_has_no_attck_mapping(self):
+        send(ip="198.51.100.2", attack="sql_injection")
+        report = agent_tools.get_security_report(hours=24)
+        self.assertIsNone(report["events"]["top_attack_types"][0]["attck"])
 
     def test_incidents_and_actions_are_summarized(self):
         from .models import Action

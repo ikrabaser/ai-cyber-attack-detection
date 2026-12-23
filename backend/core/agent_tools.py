@@ -22,6 +22,7 @@ from . import explain
 from . import hunting
 from . import ml_explain_models as _em
 from . import threat_feeds
+from .attck import attck_for
 from .incident_report import incident_timeline as _incident_timeline
 from .models import Action, Event, Incident
 from .realtime import event_payload, incident_payload
@@ -167,7 +168,9 @@ def get_security_report(hours=24):
             "total": len(event_rows),
             "by_risk_level": dict(by_level),
             "by_status": dict(by_status),
-            "top_attack_types": [{"attack_type": a, "count": n} for a, n in top_attack_types],
+            "top_attack_types": [
+                {"attack_type": a, "attck": attck_for(a), "count": n} for a, n in top_attack_types
+            ],
             "top_source_ips": [{"source_ip": ip, "count": n} for ip, n in top_sources],
         },
         "incidents": {

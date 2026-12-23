@@ -26,16 +26,24 @@ from django.utils.module_loading import import_string
 
 from . import actions, agent_tools, audit, injection_guard
 from .actions import ActionError
+from .attck import attck_for
 from .models import Action, Event
 from .source_detail import SourceError
 
 log = logging.getLogger(__name__)
 
 
+def _technique_suffix(attack_type):
+    """`attck_for` eşleşmesi varsa " (T1110)" gibi kısa bir ek, yoksa boş metin."""
+    technique = attck_for(attack_type)
+    return f" ({technique['id']})" if technique else ""
+
+
 class RuleAgent:
     name = "rule-agent"
 
     def investigate(self, event: Event) -> str:
+        suffix = _technique_suffix(event.attack_type)
         if event.risk_level in {Event.Level.MEDIUM, Event.Level.HIGH}:
             action = actions.propose_action(
                 event,
@@ -45,11 +53,11 @@ class RuleAgent:
                 proposed_by=self.name,
             )
             return (
-                f"{event.attack_type} şüphesi, risk {event.risk_score:.2f} ({event.risk_level}). "
+                f"{event.attack_type}{suffix} şüphesi, risk {event.risk_score:.2f} ({event.risk_level}). "
                 f"Öneri: {event.source_ip} için TTL'li engel -> {action.get_status_display()}."
             )
         return (
-            f"{event.attack_type} şüphesi, risk {event.risk_score:.2f} (düşük). "
+            f"{event.attack_type}{suffix} şüphesi, risk {event.risk_score:.2f} (düşük). "
             "Eylem önerilmedi, izlemeye devam."
         )
 
@@ -256,6 +264,10 @@ def _event_data_block(event):
         "source_ip": event.source_ip,
         "target_host": event.target_host,
         "attack_type": event.attack_type,
+        # Statik, bilgilendirici eşleme (bkz. attck.py); karar vermez. Aynı alan agent_tools'un
+        # get_event/get_incident aracıyla da dönüyordu (bkz. realtime.event_payload) — modelin
+        # incelemeye BAŞLARKEN gördüğü bu ilk blokta eksikti, tutarlılık için eklendi.
+        "attck": attck_for(event.attack_type),
         "risk_score": event.risk_score,
         "risk_level": event.risk_level,
         "xgb_label": event.xgb_label,

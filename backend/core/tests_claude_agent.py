@@ -55,6 +55,29 @@ class ClaudeAgentInvestigateTests(TestCase):
         self.assertEqual(client.messages.create.call_count, 1)
         self.assertEqual(agent.last_trace, [{"type": "text", "text": summary}])
 
+    def test_initial_data_block_includes_mitre_technique_mapping(self):
+        # core/attck.py'deki statik eşleme, modelin incelemeye BAŞLARKEN gördüğü ilk <olay_verisi>
+        # bloğunda da olmalı — get_event/get_incident aracıyla tekrar sorması gerekmesin diye
+        # (agent_tools.get_event zaten bunu taşıyordu, bkz. realtime.event_payload; burası eksikti).
+        event = make_event()
+        event.attack_type = "port_scan"
+        event.save(update_fields=["attack_type"])
+        client = fake_client(response([text_block("İzlemeye devam.")], "end_turn"))
+        agent = ClaudeAgent(client=client)
+        agent.investigate(event)
+        first_call_messages = client.messages.create.call_args_list[0].kwargs["messages"]
+        data_block = first_call_messages[0]["content"]
+        self.assertIn('"id": "T1046"', data_block)
+        self.assertIn('"tactic": "Discovery"', data_block)
+
+    def test_initial_data_block_has_null_mapping_for_unknown_attack_type(self):
+        client = fake_client(response([text_block("İzlemeye devam.")], "end_turn"))
+        agent = ClaudeAgent(client=client)
+        agent.investigate(make_event())  # "ssh_bruteforce": attck.py'de eşlemesi yok
+        first_call_messages = client.messages.create.call_args_list[0].kwargs["messages"]
+        data_block = first_call_messages[0]["content"]
+        self.assertIn('"attck": null', data_block)
+
     def test_read_only_tool_then_final_text(self):
         first = response(
             [tool_use_block("t1", "lookup_cve", {"cve_id": "CVE-2024-0001"})], "tool_use"

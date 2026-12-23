@@ -76,6 +76,15 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 - **MITRE ATT&CK etiketi** (`core/attck.py`): saldırı türünden statik bir teknik kimliğine bakar
   (`port_scan` → T1046, `brute_force` → T1110); panelde saldırı türünün yanında (incident listesi dahil)
   parantez içinde gösterilir. Yalnızca bilgilendirici; korelasyon katmanının ilk küçük parçası.
+  **Adım 16:** bu eşleme `realtime.event_payload`/`incident_payload` üzerinden `agent_tools.get_event`/
+  `get_incident`/`get_open_incidents`/`search_incident_history` ile zaten ajana (hem ClaudeAgent hem
+  CyberGuard copilot, aynı araçları paylaşıyorlar) gidiyordu — eksik olan, ClaudeAgent'ın bir olayı
+  incelemeye BAŞLARKEN gördüğü ilk `<olay_verisi>` bloğuydu (`agent.py:_event_data_block`, kendi
+  payload'ını ayrı kuruyor) ve `get_security_report` aracının `top_attack_types` özetiydi: ikisi de
+  eşlemeyi taşımıyordu, tutarsızlık yaratıyordu. İkisine de `attck_for(...)` eklendi; ayrıca
+  `RuleAgent`'ın (LLM çökerse düşülen kural-tabanlı yedek) özet metnine de bilinen türlerde
+  `"port_scan (T1046) şüphesi..."` gibi kısa bir ek eklendi. Davranışı/kararı etkilemez, yalnızca
+  ajanın zaten insan analiste gösterilen bilgiyi kendi muhakemesinde de görmesini sağlar.
 
 ## Çalıştırma
 
