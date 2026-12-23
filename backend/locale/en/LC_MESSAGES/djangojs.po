@@ -304,11 +304,16 @@ msgstr "Detail"
 msgid "Açık incident yok."
 msgstr "No open incidents."
 
+msgid "Karar bekleyen incident yok."
+msgstr "No incidents are pending a decision."
+
 msgid "Henüz incident yok."
 msgstr "No incidents yet."
 
-msgid "%(open)s açık · %(total)s kayıt"
-msgstr "%(open)s open · %(total)s records"
+# Adım 18: "Karar bekleyen" rozeti/filtresi (badge + inc-sub özeti) için export_ml_features'ın
+# okuyabileceği (confirm/false_positive almış) incident'lerle henüz almamışları ayırt eder.
+msgid "%(open)s açık · %(pending)s karar bekliyor · %(total)s kayıt"
+msgstr "%(open)s open · %(pending)s pending decision · %(total)s records"
 
 msgid "Incident %(id)s ayrıntısı"
 msgstr "Incident %(id)s detail"

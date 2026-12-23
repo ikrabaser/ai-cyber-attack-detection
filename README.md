@@ -543,10 +543,22 @@ saldırı türü en yüksek riskli olaya göre tutulur.
 - Ajanın her incelemesi `AnalysisRun` olarak kaydedilir (ajan adı, durum, özet, süre). Hata metni kayda yazılmaz, yalnızca hata türü.
 - Eylemler (`Action`) olay üzerinden incident'e bağlanır. Eski olaylar incident'siz kalır, hiçbir şey bozulmaz.
 - Canlı akışta "Incident açıldı / kapandı" adımları görünür. Admin'de Incident ve AnalysisRun salt okunur listelenir.
-- **Panelde Incident'ler kartı:** açık incident'ler (Açık / Tümü anahtarı); kaynak IP'ye tıklayınca kaynak zaman çizelgesi,
-  "Ayrıntı" ile incident kartı açılır (`GET /panel/api/incident/?id=`): durum, olay sayısı, ilk/son görülme, en yüksek risk,
-  ajan incelemeleri (ajan, durum, not), olaylar ve eylemler. Liste ve açık kart `events:incidents` kanalından canlı güncellenir.
-  Olayın ham `features` alanı hiçbir yanıtta yoktur; metinler yalnızca `textContent` ile basılır.
+- **Panelde Incident'ler kartı:** açık incident'ler (Açık / Karar bekleyen / Tümü anahtarı); kaynak IP'ye tıklayınca kaynak
+  zaman çizelgesi, "Ayrıntı" ile incident kartı açılır (`GET /panel/api/incident/?id=`): durum, olay sayısı, ilk/son görülme,
+  en yüksek risk, ajan incelemeleri (ajan, durum, not), olaylar ve eylemler. Liste ve açık kart `events:incidents` kanalından
+  canlı güncellenir. Olayın ham `features` alanı hiçbir yanıtta yoktur; metinler yalnızca `textContent` ile basılır.
+
+**Adım 18 — "Karar bekleyen" rozeti ve filtresi:** panelde onlarca incident birikince hangisinin hâlâ insan kararı (Onayla/
+Yanlış alarm) beklediğini fark etmek zorlaştığı için eklendi. "Karar bekleyen" = durumu `new` ya da `investigating` olan
+(yani `core/incidents.py:decide`'ın henüz çağrılmadığı) incident'ler — tam olarak `export_decisions`/`export_ml_features`'ın
+henüz göremediği incident'lerle aynı küme. İki parça, ikisi de salt istemci-tarafı (yeni bir API/endpoint yok, incident'ler
+zaten tamamı `incidentsMap`'te client-side tutuluyor):
+1. "Incident'ler" sekme düğmesinde her zaman görünen küçük bir rozet (`#inc-pending-badge`), sayı sıfırsa gizlenir.
+2. Incident'ler kartında "Açık"/"Tümü" yanına üçüncü bir hızlı-filtre düğmesi: "Karar bekleyen" (`#inc-pending`).
+Rozet ve filtre, `renderIncidents()` her çağrıldığında (canlı akıştan her incident güncellemesinde) yeniden hesaplanır — ayrı
+bir yenileme döngüsü yok. `"Karar bekleyen"` metni (`django.po`) ve `"Karar bekleyen incident yok."` / inc-sub özet cümlesi
+(`djangojs.po`) için TR/EN çevirileri eklendi (`makemessages -d django` burada da "Kural ekle"den fuzzy kopyaladı, elle
+düzeltildi — bkz. Adım 4'teki aynı uyarı).
 
 ### Başlangıç denetimi: örnek ve zayıf sırlar
 

@@ -1,0 +1,1 @@
+event_id,incident_id,attack_type,attck_id,attck_tactic,n_conns,n_dst_ports,n_dst_hosts,fail_ratio,mean_duration,mean_bytes,top_port_share,xgb_score,ae_score,lstm_score,risk_score,risk_level,label,decided_at

@@ -236,6 +236,15 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Shared target", body)
         self.assertIn("No incidents yet.", body)
         self.assertIn("No actions for this incident.", body)
+        self.assertIn("Pending decision", body)  # Adım 18: üçüncü segmented-button (inc-pending)
+
+    def test_pending_decision_badge_and_filter_render_regardless_of_language(self):
+        # Adım 18: nav sekmesindeki rozet (inc-pending-badge) ve üçüncü segmented-button
+        # (inc-pending) — JS tarafından doldurulur/aktifleştirilir, ama DOM iskeleti dilden
+        # bağımsız aynı olmalı.
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('<span id="inc-pending-badge" class="chip warn" hidden></span>', body)
+        self.assertIn('id="inc-pending" aria-pressed="false"', body)
 
     def test_actions_tab_static_chrome_translates(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
@@ -462,6 +471,8 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("No custom name defined yet.", body)  # soc-assets-dialog empty state
         self.assertIn("Action #%(id)s: %(status)s", body)  # act() success toast (approve/reject/rollback)
         self.assertIn("no live connection", body)  # act()'s own "canlı bağlantı yok" Error (was untranslated)
+        self.assertIn("pending decision", body)  # Adım 18: inc-sub özeti (%(pending)s karar bekliyor)
+        self.assertIn("No incidents are pending a decision.", body)  # Adım 18: inc-pending boş durum
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

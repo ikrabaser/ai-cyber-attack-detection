@@ -379,7 +379,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <nav class="soc-nav" role="tablist" aria-label="{% trans 'Operasyon bölümleri' %}">
 <button type="button" role="tab" data-soc-tab="overview" aria-selected="true">{% trans "Canlı görünüm" %}</button>
 <button type="button" role="tab" data-soc-tab="events" aria-selected="false">{% trans "Olaylar" %}</button>
-<button type="button" role="tab" data-soc-tab="incidents" aria-selected="false">{% trans "Incident’ler" %}</button>
+<button type="button" role="tab" data-soc-tab="incidents" aria-selected="false">{% trans "Incident’ler" %} <span id="inc-pending-badge" class="chip warn" hidden></span></button>
 <button type="button" role="tab" data-soc-tab="actions" aria-selected="false">{% trans "Müdahaleler" %}</button>
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">{% trans "Analizler" %}</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">{% trans "Model değerlendirmesi" %}</button>
@@ -441,6 +441,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <span id="inc-title">{% trans "Incident'ler" %} <small id="inc-sub">{% trans "aynı kaynağın olayları tek saldırı olarak" %}</small></span>
       <span class="seg" role="group" aria-label="{% trans 'Incident listesi' %}">
         <button type="button" class="btn small active" id="inc-open" aria-pressed="true">{% trans "Açık" %}</button>
+        <button type="button" class="btn small" id="inc-pending" aria-pressed="false">{% trans "Karar bekleyen" %}</button>
         <button type="button" class="btn small" id="inc-all" aria-pressed="false">{% trans "Tümü" %}</button>
       </span>
     </h2>
@@ -1067,6 +1068,11 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   };
   const RUNSTATUS = { running: [gettext('Çalışıyor'), 'warn'], ok: [gettext('Tamamlandı'), 'ok'], failed: [gettext('Başarısız'), 'bad'] };
   const INC_OPEN = new Set(['new', 'investigating', 'confirmed']);
+  // Henüz insan kararı (Onayla/Yanlış alarm) almamış: core/incidents.py:decide bunlara izin verir,
+  // 'confirmed' zaten karara bağlanmış sayılır (bkz. renderIncidentButtons). export_ml_features/
+  // export_decisions de yalnızca confirm/false_positive kararlarını okur — bu küme "henüz export'a
+  // giremeyen" incident'lerle birebir eşleşir.
+  const INC_PENDING = new Set(['new', 'investigating']);
   const EVSTATUS = { new: gettext('Yeni'), investigating: gettext('İnceleniyor'), resolved: gettext('Çözüldü'), dismissed: gettext('Yanlış alarm') };
 
   // Akış etiketleri de yalnızca sabit tablolardan gelir; bilinmeyen fiil/sonuç ham metin olarak (textContent) gösterilir.
@@ -1132,7 +1138,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   const actions = new Map();
   const steps = new Map();    // canlı akış adımları (id -> adım)
   const incidentsMap = new Map();
-  let incOpenOnly = true;
+  let incViewMode = 'open'; // 'open' | 'pending' | 'all'
   const fresh = new Set();    // yayınla yeni gelen, henüz vurgulanmamış adımlar
   let flowPaused = false;
   const live = new Map();     // "a:12" -> yayının geldiği an (snapshot'ın eskisi ezmesini önler)
@@ -2402,13 +2408,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   function renderIncidents() {
     const all = [...incidentsMap.values()].sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen) || b.id - a.id);
-    const rows = incOpenOnly ? all.filter((i) => INC_OPEN.has(i.status)) : all;
+    const rows = incViewMode === 'all' ? all
+      : incViewMode === 'pending' ? all.filter((i) => INC_PENDING.has(i.status))
+      : all.filter((i) => INC_OPEN.has(i.status));
     $('inc-empty').hidden = rows.length > 0;
-    $('inc-empty').textContent = all.length && incOpenOnly ? gettext('Açık incident yok.') : gettext('Henüz incident yok.');
+    $('inc-empty').textContent = !all.length ? gettext('Henüz incident yok.')
+      : incViewMode === 'pending' ? gettext('Karar bekleyen incident yok.')
+      : incViewMode === 'open' ? gettext('Açık incident yok.') : '';
     const open = all.filter((i) => INC_OPEN.has(i.status)).length;
+    const pending = all.filter((i) => INC_PENDING.has(i.status)).length;
     $('inc-sub').textContent = all.length
-      ? interpolate(gettext('%(open)s açık · %(total)s kayıt'), { open, total: all.length }, true)
+      ? interpolate(gettext('%(open)s açık · %(pending)s karar bekliyor · %(total)s kayıt'), { open, pending, total: all.length }, true)
       : gettext('aynı kaynağın olayları tek saldırı olarak');
+    const badge = $('inc-pending-badge');
+    badge.textContent = String(pending);
+    badge.hidden = pending === 0;
     $('inc-body').replaceChildren(...rows.map((i) => {
       const btn = el('button', { cls: 'btn small', text: gettext('Ayrıntı'), attrs: { type: 'button', 'aria-label': interpolate(gettext('Incident %(id)s ayrıntısı'), { id: i.id }, true) } });
       btn.addEventListener('click', () => openIncident(i.id));
@@ -3706,16 +3720,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function initIncidents() {
-    const setMode = (openOnly) => {
-      incOpenOnly = openOnly;
-      $('inc-open').classList.toggle('active', openOnly);
-      $('inc-all').classList.toggle('active', !openOnly);
-      $('inc-open').setAttribute('aria-pressed', String(openOnly));
-      $('inc-all').setAttribute('aria-pressed', String(!openOnly));
+    const setMode = (mode) => {
+      incViewMode = mode;
+      for (const [id, m] of [['inc-open', 'open'], ['inc-pending', 'pending'], ['inc-all', 'all']]) {
+        $(id).classList.toggle('active', mode === m);
+        $(id).setAttribute('aria-pressed', String(mode === m));
+      }
       renderIncidents();
     };
-    $('inc-open').addEventListener('click', () => setMode(true));
-    $('inc-all').addEventListener('click', () => setMode(false));
+    $('inc-open').addEventListener('click', () => setMode('open'));
+    $('inc-pending').addEventListener('click', () => setMode('pending'));
+    $('inc-all').addEventListener('click', () => setMode('all'));
     $('incd-close').addEventListener('click', closeIncident);
     renderIncidents();
   }
