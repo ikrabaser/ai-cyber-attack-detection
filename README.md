@@ -571,6 +571,31 @@ bağlı olduğu için dosya `backend/kararlar.jsonl` olarak görünür (`*.jsonl
 `--since 2026-11-01` (ya da tam ISO an) yalnızca o tarihten sonraki kararları sayar; pencere dışındaki bir karar
 hiç görülmediği için "en sonuncusu" da yalnızca bu pencere içinde değerlendirilir.
 
+**Adım 17 — sensör modelleri için ham özellik dışa aktarımı:** yukarıdaki `export_decisions`
+triage/korelasyon katmanının (kural tabanlı risk skorlaması) kanıt kodlarını dışa aktarır; XGBoost/
+Autoencoder/LSTM'in KENDİ girdi özelliklerini (`core/ml_explain_models.py:FEATURES` — n_conns,
+n_dst_ports, n_dst_hosts, fail_ratio, mean_duration, mean_bytes, top_port_share) içermez. Olası bir
+sensör-modeli yeniden-eğitimi için bu ayrı bir komut:
+
+```
+docker compose exec backend python manage.py export_ml_features --out /app/ml_veri.csv
+docker compose exec backend python manage.py export_ml_features --format jsonl --out /app/ml_veri.jsonl
+```
+
+Her satır bir olay: 7 ham özellik + model skorları (xgb/ae/lstm) + MITRE ATT&CK teknik kimliği
+(varsa) + etiket (`attack`/`false_positive`). Etiket mantığı `export_decisions` ile **aynı kaynaktan**
+gelir (`core/decision_export.py` — ikisi arasında iki ayrı "hangi karar geçerli" mantığı birbirinden
+SAPMASIN diye tek yerde tutulur). 7 özelliğin hepsi sayısal olarak mevcut değilse (eski/eksik kayıt)
+o olay atlanır ve atlanan sayısı stderr'e yazılır — uydurma değer üretilmez. Aynı `--since`/
+`--include-unlabeled` seçenekleri geçerli; kaynak IP burada da yazılmaz.
+
+**Bilinçli olarak YAPILMAYAN:** bu komut hiçbir modeli yeniden eğitmez/değiştirmez, yalnızca veriyi
+toplar — laboratuvar ortamında gerçekte birikecek onaylı/yanlış-alarm örnek sayısı (muhtemelen
+onlarca), XGBoost'u (binlerce CIC-IDS2017 satırıyla eğitilmiş) anlamlı şekilde yeniden eğitmek için
+istatistiksel olarak yetersiz olabilir — bu yüzden burada "canlı, sürekli kendini güncelleyen" bir
+döngü yerine, ileride tek seferlik/kontrollü bir deney (offline yeniden-eğitim + eski/yeni model
+karşılaştırması) için veri hazırlığı olarak bırakıldı.
+
 ### Incident zaman çizelgesi (olay raporunun ilk küçük parçası)
 
 ```

@@ -2,34 +2,8 @@ import csv
 import json
 
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
-from django.utils.dateparse import parse_date, parse_datetime
 
-from core.models import AuditLog
-
-
-def _parse_since(raw):
-    """"YYYY-MM-DD" ya da ISO datetime kabul eder; yalnızca tarihse günün başlangıcı sayılır."""
-    dt = parse_datetime(raw)
-    if dt is None:
-        day = parse_date(raw)
-        if day is None:
-            raise CommandError(f"--since geçersiz tarih: {raw!r} (ör. 2026-11-01 ya da 2026-11-01T00:00:00)")
-        dt = timezone.datetime.combine(day, timezone.datetime.min.time())
-    if timezone.is_naive(dt):
-        dt = timezone.make_aware(dt)
-    return dt
-
-LABELS = {"attack": "attack", "false_positive": "false_positive", "unlabeled": "unlabeled"}
-
-
-def _label(entry):
-    """Denetim kaydından etiket: Onayla -> attack, Yanlış alarm -> false_positive, Çöz -> unlabeled."""
-    if entry.verb == "confirm_incident":
-        return LABELS["attack"]
-    if entry.verb == "close_incident":
-        return LABELS["false_positive"] if entry.outcome == "false_positive" else LABELS["unlabeled"]
-    return None
+from core.decision_export import DateParseError, label_map, parse_since
 
 
 class Command(BaseCommand):
@@ -49,26 +23,16 @@ class Command(BaseCommand):
         parser.add_argument("--since", help="Yalnızca bu tarihten/andan sonraki kararlar (ör. 2026-11-01)")
 
     def _rows(self, include_unlabeled, since=None):
-        entries = AuditLog.objects.filter(verb__in=["confirm_incident", "close_incident"]).order_by("id")
-        if since is not None:
-            entries = entries.filter(created_at__gte=since)
-        latest = {}
-        for entry in entries:
-            snap = (entry.detail or {}).get("triage")
-            incident_id = (entry.detail or {}).get("incident_id")
-            label = _label(entry)
-            if not snap or incident_id is None or label is None:
-                continue  # hareketsizlik kapanışı gibi insan kararı olmayanlar
-            if label == "unlabeled":
-                # Önce Onayla denmişse o etiket zaten var; Çöz onu bozmaz.
-                if incident_id in latest and latest[incident_id]["label"] != "unlabeled":
-                    continue
-                if not include_unlabeled:
-                    continue
-            latest[incident_id] = {
+        # Etiket mantığı (hangi karar "geçerli", "en son karar kazanır" vb.) core.decision_export'ta
+        # — export_ml_features komutuyla PAYLAŞILIR, burada ayrıca yazılmaz (bkz. o modülün docstring'i).
+        mapping = label_map(include_unlabeled, since=since)
+        rows = []
+        for incident_id, entry in mapping.items():
+            snap = entry["triage"]
+            rows.append({
                 "incident_id": incident_id,
-                "decided_at": entry.created_at.isoformat(),
-                "label": label,
+                "decided_at": entry["decided_at"],
+                "label": entry["label"],
                 "verdict": snap.get("verdict"),
                 "score": snap.get("score"),
                 "confidence": snap.get("confidence"),
@@ -78,11 +42,14 @@ class Command(BaseCommand):
                 "risk_level": (snap.get("incident") or {}).get("risk_level"),
                 "tactics": snap.get("tactics") or [],
                 "evidence": {e["code"]: e["weight"] for e in snap.get("evidence") or []},
-            }
-        return list(latest.values())
+            })
+        return rows
 
     def handle(self, *args, **opts):
-        since = _parse_since(opts["since"]) if opts["since"] else None
+        try:
+            since = parse_since(opts["since"]) if opts["since"] else None
+        except DateParseError as exc:
+            raise CommandError(str(exc))
         rows = self._rows(opts["include_unlabeled"], since=since)
         try:
             out = open(opts["out"], "w", encoding="utf-8", newline="") if opts["out"] else self.stdout
