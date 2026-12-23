@@ -95,7 +95,7 @@ docker compose exec backend python manage.py createsuperuser   # is_staff = pane
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
-**Dil desteği (TR-EN, Adım 1-14):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
+**Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
 olarak servis edilse de kaynakta ayrılar:
@@ -243,6 +243,21 @@ olarak servis edilse de kaynakta ayrılar:
   eksikti. İkisi de düzeltildi. **Ders:** yalnızca Türkçe'ye özgü karakter arayan bir tarama,
   "Eylem"/"tamam"/"hata" gibi ASCII-uyumlu Türkçe kelimeleri kaçırır; bunlar için ayrı bir
   kelime-listesi taraması da gerekir.
+  **Adım 15 — gerçek bir prod hatası (i18n içeriğiyle ilgisiz):** kullanıcı canlı panelde TR/EN'e
+  tıklayınca hiçbir şeyin olmadığını bildirdi. Kök neden çeviri içeriğinde değil, CSP'deydi:
+  `core/views_panel.py`'nin `_csp()` fonksiyonu `"form-action 'none'"` gönderiyordu — bu, tarayıcının
+  panelin KENDİ dil-değiştirme formu (`action="{% url 'set_language' %}"`, aynı origin'e POST) dahil
+  TÜM form gönderimlerini engellemesine sebep oluyordu (DevTools konsolu: "violates ... form-action
+  'none'. The request has been blocked."). Bu yüzden container'ı yeniden başlatmak veya sert
+  yenileme hiçbir fark yaratmadı — sorun sunucuda değil, tarayıcı güvenlik politikasındaydı. Django
+  test client'ı CSP'yi hiç uygulamadığı için (`/i18n/setlang/`'a doğrudan POST atan testler hep
+  geçiyordu) önceki 14 adımın hiçbiri bunu yakalayamadı. Düzeltme: `form-action 'none'` →
+  `form-action 'self'` (`core/views_website.py`'deki aynı desen) — başka origin'e form gönderimi
+  hâlâ engelli, yalnızca aynı origin'e izin veriliyor. Yeni test:
+  `test_csp_allows_the_panels_own_language_switch_form_to_submit` (CSP başlığını VE formun action'ının
+  gerçekten aynı-origin olduğunu doğrudan kontrol ediyor). **Ders:** yalnızca tarayıcıda uygulanan
+  güvenlik başlıkları (CSP gibi) için test client'ın "istek başarıyla işlendi" sonucu hiçbir şey
+  kanıtlamaz — başlığın içeriğini ayrıca doğrulamak gerekir.
   **Henüz kapsam dışı:** CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt
   metinleri gibi backend'in serbestçe ürettiği metin (`core/rules.py`, `core/triage.py`,
   `core/whatif.py`/`core/actions.py`, `sensor/rules.py`'nin ürettiği `reasons`/`attack_type`) — bu çok

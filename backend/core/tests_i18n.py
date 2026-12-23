@@ -133,6 +133,29 @@ eksikti (yalnızca incident versiyonunda vardı). Düzeltildi: aynı `interpolat
 arayan bir regex taraması, "Eylem"/"tamam"/"hata" gibi ASCII-uyumlu Türkçe kelimeleri KAÇIRIR —
 bu tür kelimeler için ayrıca bir kelime-listesi taraması da gerekir (bu adımda yazıldı ve
 kullanıldı); salt diyakritik taraması "tamamlandı" sayılmamalı.
+Adım 15: **Gerçek bir prod hatası** — kullanıcı canlı panelde TR/EN'e tıklayınca HİÇBİR ŞEY
+olmadığını bildirdi (Adım 1-14'ün tüm çeviri içeriği doğru olsa bile). Kök neden i18n içeriğinde
+değil, CSP'deydi: `core/views_panel.py`'deki `_csp()` fonksiyonu `"form-action 'none'"`
+gönderiyordu — bu, tarayıcının TÜM form gönderimlerini (aynı origin dahil) engellemesine
+sebep oluyor, panelin kendi dil-değiştirme formu (`action="{% url 'set_language' %}"`, aynı
+origin'e POST) dahil. Kullanıcının DevTools konsolu tam olarak bunu gösterdi: "Sending form data
+to '<URL>' violates ... form-action 'none'. The request has been blocked." — yani buton tıklanıyor
+ama istek tarayıcı tarafında, Django'ya hiç ulaşmadan engelleniyor. Bu yüzden `docker compose
+restart backend` ve sert yenileme (Ctrl+F5) hiçbir fark yaratmadı — sorun sunucuda/kataloglarda
+değil, tarayıcı güvenlik politikasındaydı. **Neden hiçbir otomatik test bunu yakalayamadı:**
+Django'nun test client'ı (`self.client.post(...)`) gerçek bir tarayıcı değildir ve CSP başlığını
+HİÇ uygulamaz — `/i18n/setlang/`'a doğrudan POST atan tüm testler (yukarıdaki `LanguageSwitchTests`)
+bu yüzden hep geçti, çünkü testler tarayıcının engelleme davranışını hiç simüle etmiyordu, yalnızca
+backend'in POST'u doğru işlediğini doğruluyordu. Düzeltme: `form-action 'none'` → `form-action
+'self'` (zaten `core/views_website.py`'de kullanılan desenle aynı) — böylece yalnızca aynı origin'e
+giden form gönderimlerine izin veriliyor, başka bir origin'e form gönderimi hâlâ engelli (güvenlik
+amacı korunuyor). Regresyonu bir daha yakalamak için yeni bir test eklendi:
+`test_csp_allows_the_panels_own_language_switch_form_to_submit` — CSP başlığının `form-action
+'self'` içerdiğini VE panelin dil formunun action'ının gerçekten aynı-origin bir path olduğunu
+(`/i18n/setlang/`, mutlak/başka-origin bir URL değil) doğrudan kontrol ediyor. **Ders:** CSP gibi
+yalnızca tarayıcı tarafında uygulanan güvenlik başlıkları için, Django test client'ının "istek
+başarıyla işlendi" sonucu hiçbir şey kanıtlamaz — CSP başlığının içeriğinin kendisini (ve ilgili
+form'un action'ının o politikayla uyumlu olduğunu) ayrıca doğrulamak gerekir.
 
 Henüz kapsam dışı: CyberGuard (copilot sohbet) arayüzü, ve olay özetleri/triage kanıt metinleri
 gibi backend'in serbestçe ürettiği metin (core/rules.py, core/triage.py, core/whatif.py/core/actions.py,
@@ -178,6 +201,24 @@ class LanguageSwitchTests(TestCase):
         resp = self.client.post("/i18n/setlang/", {"language": "de", "next": "/panel/"})
         body = self.client.get("/panel/").content.decode()
         self.assertIn("Saldırı Tespit Paneli", body)  # desteklenmeyen dil -> varsayılan (tr)
+
+    def test_csp_allows_the_panels_own_language_switch_form_to_submit(self):
+        # Gerçek regresyon (Adım 15): panelin CSP'si "form-action 'none'" idi — tarayıcı bunu TÜM
+        # form gönderimlerine uygular, kendi TR/EN formumuz (action="{% url 'set_language' %}",
+        # aynı origin) dahil. Sonuç: kullanıcı EN'e tıklıyor, Django hiç haberdar olmuyor bile
+        # (istek tarayıcıda engelleniyor, konsola "violates ... form-action 'none'" düşüyor) — panel
+        # sonsuza kadar Türkçe kalıyor. Django test client CSP'yi UYGULAMADIĞI için (gerçek bir
+        # tarayıcı değil) önceki adımların hiçbiri bunu yakalayamadı: /i18n/setlang/'a doğrudan POST
+        # atan testler (yukarıdaki gibi) hep geçti, çünkü test client tarayıcının CSP politikasını
+        # hiç devreye sokmuyor. Bu yüzden burada CSP başlığının kendisini doğruluyoruz.
+        resp = self.client.get("/panel/")
+        csp = resp["Content-Security-Policy"]
+        self.assertIn("form-action 'self'", csp)
+        self.assertNotIn("form-action 'none'", csp)
+        # Formun action'ı da gerçekten same-origin bir path olmalı (mutlak/başka origin olursa
+        # 'self' bile engeller) — set_language URL'i göreli bir path üretir.
+        body = resp.content.decode()
+        self.assertIn('<form action="/i18n/setlang/" method="post"', body)
 
     def test_events_tab_static_chrome_translates(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})

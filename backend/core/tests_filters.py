@@ -137,4 +137,7 @@ class PanelFilterUiTests(TestCase):
             self.assertIn(needle, body)
         csp = resp["Content-Security-Policy"]
         self.assertNotIn("unsafe-inline", csp)
-        self.assertIn("form-action 'none'", csp)  # form gönderilemez; JS submit'i zaten engeller
+        # 'self': panelin kendi dil-değiştirme formu (action="{% url 'set_language' %}") aynı
+        # origin'e POST atabilsin diye — başka bir origin'e form gönderimi hâlâ engelli.
+        self.assertIn("form-action 'self'", csp)
+        self.assertNotIn("form-action 'none'", csp)

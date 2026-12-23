@@ -99,7 +99,9 @@ def _csp(nonce, ws_url):
             f"connect-src 'self' {ws_origin}",
             "img-src data:",  # boş favicon (data:,) için
             "base-uri 'none'",
-            "form-action 'none'",
+            # 'none' değil 'self': panelin kendi TR/EN dil formu (core/templates/core/panel.html,
+            # action="{% url 'set_language' %}") aynı origin'e POST atar — 'none' bunu da engeller.
+            "form-action 'self'",
             "frame-ancestors 'none'",
         ]
     )
@@ -132,7 +134,7 @@ def chart_js(request):
 
 
 @require_GET
-@staff_member_required
+@staff_member_required(login_url="workspace-login")
 def panel(request):
     nonce = secrets.token_urlsafe(16)
     ws_url = _ws_url(request)

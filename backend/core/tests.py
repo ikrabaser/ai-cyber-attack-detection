@@ -483,7 +483,7 @@ class PanelTests(TestCase):
                 self.client.force_login(user)
             resp = self.client.get("/panel/")
             self.assertEqual(resp.status_code, 302, user)
-            self.assertIn("/admin/login/", resp["Location"])
+            self.assertIn("/login/", resp["Location"])
 
     def test_panel_renders_for_staff_with_strict_csp(self):
         self.client.force_login(self.staff)

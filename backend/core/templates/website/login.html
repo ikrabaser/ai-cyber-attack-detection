@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CyberGuard — Sign in</title>
+
+<script nonce="{{ nonce }}">
+try {
+    document.documentElement.dataset.theme =
+        localStorage.getItem("landing-theme") ||
+        (matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark" : "light");
+} catch {}
+</script>
+
+<style nonce="{{ nonce }}">
+{% include "website/login.css" %}
+{% include "website/login-v2.css" %}
+</style>
+</head>
+
+<body>
+<main class="login-layout">
+
+    <section class="immersive">
+        <a href="/" class="brand">
+            <span class="brand-mark"></span>
+            CyberGuard
+        </a>
+
+        <div class="scene">
+    <div class="scene-actions">
+        <span>{% if lang == "tr" %}Mimari ön izlemesi{% else %}Architecture preview{% endif %}</span>
+        <button id="scene-toggle" type="button" aria-pressed="false">
+            {% if lang == "tr" %}Duraklat{% else %}Pause{% endif %}
+        </button>
+    </div>
+    <canvas id="topology" role="img"
+        aria-label="{% if lang == 'tr' %}Temsili güvenlik veri akışı{% else %}Illustrative security data flow{% endif %}">
+    </canvas>
+</div>
+
+        <div class="immersive-copy">
+            <div class="status">
+                <span></span>
+                SECURITY OPERATIONS
+            </div>
+
+            {% if lang == "tr" %}
+                <h1>Güvenlikte<br>yeni bir bakış.</h1>
+                <p>Ağ görünürlüğü, yapay zekâ destekli analiz
+                   ve kontrollü müdahale.</p>
+            {% else %}
+                <h1>A new perspective<br>on security.</h1>
+                <p>Network visibility, AI-assisted investigation
+                   and controlled response.</p>
+            {% endif %}
+        </div>
+
+        <div class="immersive-footer">
+            <span>CyberGuard Workspace</span>
+            <span>DETECTION / ANALYSIS / RESPONSE</span>
+        </div>
+    </section>
+
+    <section class="authentication">
+
+        <header class="topbar">
+            <a class="back-link" href="/">
+                &larr;
+                {% if lang == "tr" %}Ana sayfa{% else %}Home{% endif %}
+            </a>
+
+            <div class="preferences">
+                <form action="{% url 'set_language' %}"
+                      method="post" class="language">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="/login/">
+                    <button name="language" value="tr"
+                        class="{% if lang == 'tr' %}active{% endif %}">TR</button>
+                    <button name="language" value="en"
+                        class="{% if lang == 'en' %}active{% endif %}">EN</button>
+                </form>
+
+                <button id="theme-toggle" class="theme-button"
+                    aria-label="{% if lang == 'tr' %}Tema{% else %}Theme{% endif %}">
+                    &#9680;
+                </button>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div class="form-heading">
+                <span class="access-icon" aria-hidden="true"><span class="lock-icon"></span></span>
+
+                {% if lang == "tr" %}
+                    <h2>Tekrar hoş geldiniz.</h2>
+                    <p>Güvenlik çalışma alanınıza giriş yapın.</p>
+                {% else %}
+                    <h2>Welcome back.</h2>
+                    <p>Sign in to your security workspace.</p>
+                {% endif %}
+            </div>
+
+            {% if form.errors %}
+                <div class="error-message" role="alert">
+                    {% if lang == "tr" %}
+                        Giriş yapılamadı. Bilgilerinizi ve erişim yetkinizi kontrol edin.
+                    {% else %}
+                        Sign-in failed. Check your credentials and access permissions.
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'workspace-login' %}" class="login-form">
+                {% csrf_token %}
+
+                <div class="field">
+                    <label for="{{ form.username.id_for_label }}">
+                        {% if lang == "tr" %}Kullanıcı adı{% else %}Username{% endif %}
+                    </label>
+                    {{ form.username }}
+                </div>
+
+                <div class="field">
+                    <label for="{{ form.password.id_for_label }}">
+                        {% if lang == "tr" %}Şifre{% else %}Password{% endif %}
+                    </label>
+                    <div class="password-field">
+                        {{ form.password }}
+                        <button type="button" id="password-toggle"
+                                aria-pressed="false">
+                            {% if lang == "tr" %}Göster{% else %}Show{% endif %}
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-button">
+                    <span>
+                        {% if lang == "tr" %}Çalışma alanına gir{% else %}Enter workspace{% endif %}
+                    </span>
+                    <span>&#8599;</span>
+                </button>
+            </form>
+
+            <div class="access-notice">
+                <span class="notice-dot"></span>
+                {% if lang == "tr" %}
+                    Yalnızca yetkili personel erişebilir.
+                {% else %}
+                    Access is restricted to authorized personnel.
+                {% endif %}
+            </div>
+        </div>
+
+        <footer class="auth-footer">
+            <span>CyberGuard</span>
+            <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">
+                GitHub &#8599;
+            </a>
+        </footer>
+
+    </section>
+</main>
+
+<script nonce="{{ nonce }}">
+const root = document.documentElement;
+const tr = root.lang === "tr";
+
+document.getElementById("theme-toggle").addEventListener("click", () => {
+    const theme = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = theme;
+    try { localStorage.setItem("landing-theme", theme); } catch {}
+});
+
+const password = document.getElementById("{{ form.password.id_for_label }}");
+const passwordToggle = document.getElementById("password-toggle");
+
+passwordToggle.addEventListener("click", () => {
+    const shown = password.type === "password";
+    password.type = shown ? "text" : "password";
+
+    passwordToggle.setAttribute("aria-pressed", String(shown));
+    passwordToggle.textContent = shown
+        ? (tr ? "Gizle" : "Hide")
+        : (tr ? "Göster" : "Show");
+});
+
+{% include "website/login-v2.js" %}
+</script>
+
+</body>
+</html>
