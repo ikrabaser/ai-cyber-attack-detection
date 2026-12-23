@@ -2252,7 +2252,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     $('ml-noise-title').hidden = $('ml-noise-note').hidden = !d.label_noise;
     $('ml-ae-title').hidden = $('ml-ae-note').hidden = !d.autoencoder;
     $('ml-lab-title').hidden = $('ml-lab-note').hidden = !d.lab;
-    $('ml-retrain-title').hidden = $('ml-retrain-note').hidden = !d.retrain_feedback;
+    $('ml-retrain-title').hidden = $('ml-retrain-note').hidden = $('ml-retrain-kpis').hidden = $('ml-retrain-charts').hidden = !d.retrain_feedback;
     $('ml-sub').textContent = interpolate(gettext('%(dataset)s · %(window)s · rapor tarihi %(generated)s'), { dataset: d.dataset, window: d.window, generated: d.generated }, true);
   }
 
