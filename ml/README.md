@@ -341,3 +341,40 @@ Mevcut `ml_report.json`'un geri kalanına (XGBoost, kurallar, autoencoder, lab) 
 Sayılar kullanılan xgboost sürümüne bağlıdır (kendi makinen ile başka bir ortam küçük farklar verebilir), bu
 yüzden rapora `xgboost_version` da yazılır ve panel notunda görünür. README'deki ML-8 ve ML-9 tabloları senin
 makinendeki sayılardır; raporu aynı makinede üretirsen panelle README tutarlı olur.
+
+## ML-13: Panel geri bildirimiyle yeniden eğitim (eski vs yeni model)
+
+ML-4 (lab doğrulaması), modelin KONTROLLÜ lab saldırılarına (koşu günlüğü etiketiyle) nasıl genellediğini
+ÖLÇER, hiçbir şeyi yeniden eğitmez. Bu deney farklı bir soru sorar: panelin GERÇEK operasyonel insan
+kararları (Onayla / Yanlış alarm, `backend/core/management/commands/export_ml_features.py` ile dışa
+aktarılır) eğitime KATILIRSA, orijinal CIC/LycoS test setindeki performans bozulur mu, ve model bu
+gerçek lab trafiğine (hiç görmediği) ne kadar genelliyor?
+
+```
+python retrain_with_feedback.py data/windows_lycos.csv ml_veri.csv
+python retrain_with_feedback.py data/windows_lycos.csv ml_veri.csv --save data/xgb_v2.json --chart figures
+```
+
+`ml_veri.csv`, panelde `export_ml_features --out ml_veri.csv` ile üretilen dosyadır (bkz. ana `README.md`,
+Adım 17). Etiket eşlemesi: panel `attack` dediyse olayın kendi `attack_type`'ı (CLASSES'ta değilse —
+ör. `sql_injection`, bu projenin 3 sınıfı dışında — atlanır), `false_positive` dediyse `normal` (insan
+"bu saldırı değilmiş" demiştir). Üç sayı üretir, hepsi AYNI orijinal test bölmesinde/metriklerle:
+
+1. **Eski model** (yalnızca orijinal train) → orijinal test — ML-3'ün kendi benchmark'ı, tekrar hesaplanır.
+2. **Eski model** → panel geri bildirimi (eski model bunu hiç görmedi) — gerçek genelleme ölçer, muhtemelen
+   raporun en değerli sayısı.
+3. **Yeni model** (orijinal train + geri bildirim) → orijinal test — geri bildirim eklemek benchmark'ta
+   gerilemeye mi sebep oldu, kontrolü.
+
+Yeni modelin KENDİ eğitiminde kullandığı geri bildirim verisinde ayrıca ölçülmesi BİLEREK yapılmaz: bu
+modeli kendi ezberiyle sınamak olur, iyimser/yanıltıcı bir sayı üretir. `--chart`, orijinal test setinde
+sınıf başına F1'i eski/yeni model için yan yana çizer (yalnızca metin tablosunun özeti, raporun asıl kanıtı
+tablolardır).
+
+**Dürüst sınır:** laboratuvardaki gerçek onay/yanlış-alarm sayısı küçükse (bir bitirme projesi lab'ında
+muhtemel) sonuçlar bir İŞARETTİR, istatistiksel olarak güçlü bir kanıt değildir — ML-4'ün kendi uyarısıyla
+aynı mantık. Script örnek sayısı sıfır veya çok azsa çökmez/uydurmaz: feedback verisi yoksa yeniden eğitim
+ve `--chart` atlanır, yalnızca eski modelin kendi benchmark'ı yazdırılır ve bu açıkça belirtilir.
+
+Henüz panele taşınmadı (ML-12'nin ML-8/ML-9'u taşıdığı gibi) — veri miktarı netleşmeden panel entegrasyonu
+erken olur; istenirse sonraki adım olabilir.

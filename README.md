@@ -594,7 +594,9 @@ toplar — laboratuvar ortamında gerçekte birikecek onaylı/yanlış-alarm ör
 onlarca), XGBoost'u (binlerce CIC-IDS2017 satırıyla eğitilmiş) anlamlı şekilde yeniden eğitmek için
 istatistiksel olarak yetersiz olabilir — bu yüzden burada "canlı, sürekli kendini güncelleyen" bir
 döngü yerine, ileride tek seferlik/kontrollü bir deney (offline yeniden-eğitim + eski/yeni model
-karşılaştırması) için veri hazırlığı olarak bırakıldı.
+karşılaştırması) için veri hazırlığı olarak bırakıldı. Bu deney artık `ml/README.md`'de ML-13 olarak var:
+bu komutun çıktısını (`ml_veri.csv`) girdi alıp eski/yeni modeli AYNI orijinal test setinde precision/
+recall/F1 ile kıyaslar (`ml/retrain_with_feedback.py`).
 
 ### Incident zaman çizelgesi (olay raporunun ilk küçük parçası)
 
