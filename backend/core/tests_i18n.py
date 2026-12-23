@@ -280,7 +280,16 @@ class LanguageSwitchTests(TestCase):
         self.assertIn("Confusion matrices (test): row is true class, column is prediction", body)
         self.assertIn("Comparison at equal false-alarm rate (H1)", body)
         self.assertIn("Caught attack rate [95% confidence interval]", body)
+        self.assertIn("Retraining with panel feedback: old vs new model", body)  # Adım 19/ML-14
         self.assertIn("Notes on reading this", body)
+
+    def test_ml_retrain_feedback_dom_skeleton_renders_regardless_of_language(self):
+        # Adım 19/ML-14: ml-retrain-kpis ve iki karışıklık-matrisi tablosu JS tarafından
+        # doldurulur (d.retrain_feedback varsa), ama DOM iskeleti dilden bağımsız aynı olmalı.
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('<div class="kpis" id="ml-retrain-kpis"></div>', body)
+        self.assertIn('<table id="ml-cm-retrain-old"', body)
+        self.assertIn('<table id="ml-cm-retrain-new"', body)
 
     def test_assets_tab_static_chrome_translates(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
@@ -473,6 +482,9 @@ class JavaScriptCatalogTests(TestCase):
         self.assertIn("no live connection", body)  # act()'s own "canlı bağlantı yok" Error (was untranslated)
         self.assertIn("pending decision", body)  # Adım 18: inc-sub özeti (%(pending)s karar bekliyor)
         self.assertIn("No incidents are pending a decision.", body)  # Adım 18: inc-pending boş durum
+        self.assertIn("Usable feedback", body)  # Adım 19/ML-14: ml-retrain KPI etiketi
+        self.assertIn("feedback macro-F1", body)  # Adım 19/ML-14: ml-retrain KPI etiketi ("·" JSON'da \u00b7 olarak kaçar)
+        self.assertIn("testing it on its own memorization", body)  # Adım 19/ML-14: ml-retrain-note metni
 
     def test_catalog_stays_turkish_when_language_not_switched(self):
         body = self.client.get("/jsi18n/").content.decode()

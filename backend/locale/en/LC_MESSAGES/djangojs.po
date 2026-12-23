@@ -1269,3 +1269,33 @@ msgstr "Istanbul"
 
 msgid "ŞEMATİK · COĞRAFİ KONUM DEĞİL"
 msgstr "SCHEMATIC · NOT GEOGRAPHIC LOCATION"
+
+msgid "Kullanılabilir geri bildirim"
+msgstr "Usable feedback"
+
+msgid "Atlanan geri bildirim"
+msgstr "Skipped feedback"
+
+msgid "Eski model · orijinal test makro-F1"
+msgstr "Old model · original test macro-F1"
+
+msgid "Eski model · geri bildirim makro-F1"
+msgstr "Old model · feedback macro-F1"
+
+msgid "Yeni model · orijinal test makro-F1"
+msgstr "New model · original test macro-F1"
+
+msgid "%(n)s kullanılabilir panel kararı (Onayla/Yanlış alarm) geri bildirim olarak kullanıldı. "
+msgstr "%(n)s usable panel decisions (Confirm/False positive) were used as feedback. "
+
+msgid "%(n)s karar, bu projenin sınıfları dışında kaldığı için atlandı. "
+msgstr "%(n)s decisions were skipped because they fall outside this project's classes. "
+
+msgid "Eski model (yalnızca orijinal eğitim) bu geri bildirimi hiç görmeden değerlendirildi (ilk matris); yeni model bu geri bildirim de eklenerek yeniden eğitildi ve AYNI orijinal test setinde ölçüldü (ikinci matris). Yeni modelin KENDİ eğitiminde kullandığı geri bildirim verisinde ayrıca ölçülmesi kasıtlı olarak yapılmaz: bu, modeli kendi ezberiyle sınamak olur. "
+msgstr "The old model (trained only on the original data) was evaluated without ever seeing this feedback (first matrix); the new model was retrained with this feedback added and measured on the SAME original test set (second matrix). The new model is deliberately never also measured on the feedback data it was trained on: that would mean testing it on its own memorization. "
+
+msgid "Henüz yeniden eğitim için kullanılabilir geri bildirim yok; yalnızca eski modelin kendi orijinal test benchmark’ı gösteriliyor. "
+msgstr "There isn't usable feedback for retraining yet; only the old model's own original test benchmark is shown. "
+
+msgid "Örnek sayısı küçükse sonuçlar bir işarettir, istatistiksel kanıt değildir."
+msgstr "If the sample size is small, the results are a signal, not statistical proof."

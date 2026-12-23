@@ -608,6 +608,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           <div class="table-wrap"><table id="ml-noise-table" aria-label="{% trans 'Şüpheli pencereler dahil ve hariç sonuçlar' %}"></table></div>
         </figure>
       </div>
+      <h3 class="sub" id="ml-retrain-title">{% trans "Panel geri bildirimiyle yeniden eğitim: eski vs yeni model" %}</h3>
+      <p class="soc-intro" id="ml-retrain-note"></p>
+      <div class="kpis" id="ml-retrain-kpis"></div>
+      <div class="charts" id="ml-retrain-charts">
+        <figure class="chartbox">
+          <figcaption id="ml-cm-retrain-old-cap">{% trans "Eski model — panel geri bildirimi (eski model bunu hiç görmedi)" %}</figcaption>
+          <div class="table-wrap"><table id="ml-cm-retrain-old" aria-label="{% trans 'Eski modelin panel geri bildirimindeki karışıklık matrisi' %}"></table></div>
+        </figure>
+        <figure class="chartbox">
+          <figcaption id="ml-cm-retrain-new-cap">{% trans "Yeni model (orijinal + geri bildirim) — orijinal test" %}</figcaption>
+          <div class="table-wrap"><table id="ml-cm-retrain-new" aria-label="{% trans 'Yeni modelin orijinal test setindeki karışıklık matrisi' %}"></table></div>
+        </figure>
+      </div>
       <h3 class="sub">{% trans "Okurken dikkat" %}</h3>
       <ul class="ml-notes" id="ml-notes"></ul>
     </div>
@@ -2084,6 +2097,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       }
       t.appendChild(body);
     }
+    if (d.retrain_feedback) {
+      const rf = d.retrain_feedback;
+      const items = [
+        mlKpi(rf.n_feedback.toLocaleString(mlLocale()), gettext('Kullanılabilir geri bildirim')),
+      ];
+      if (rf.n_skipped) items.push(mlKpi(rf.n_skipped.toLocaleString(mlLocale()), gettext('Atlanan geri bildirim')));
+      items.push(mlKpi(f3(rf.old.macro_f1), gettext('Eski model · orijinal test makro-F1')));
+      if (rf.old_on_feedback) items.push(mlKpi(f3(rf.old_on_feedback.macro_f1), gettext('Eski model · geri bildirim makro-F1')));
+      if (rf.new) items.push(mlKpi(f3(rf.new.macro_f1), gettext('Yeni model · orijinal test makro-F1')));
+      $('ml-retrain-kpis').replaceChildren(...items);
+      $('ml-retrain-charts').hidden = !rf.new;
+      if (rf.old_on_feedback) renderMatrix('ml-cm-retrain-old', rf.old_on_feedback.matrix, d.classes);
+      if (rf.new) renderMatrix('ml-cm-retrain-new', rf.new.matrix, d.classes);
+      for (const id of ['ml-cm-retrain-old', 'ml-cm-retrain-new']) $(id).classList.add('cm');
+    }
   }
 
   function renderMl() {
@@ -2210,10 +2238,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         + gettext('Paket kaydı (pcap) olmadan bunun etiket hatası olduğu kanıtlanamaz; bu yüzden pencereler yeniden etiketlenmedi, yalnızca “şüpheli” işaretlenip sonuç iki şekilde verildi.')
         + (d.xgboost_version ? interpolate(gettext(' Model sayıları xgboost %(ver)s ile üretildi; başka sürümde küçük farklar çıkabilir.'), { ver: d.xgboost_version }, true) : '');
     }
+    if (d.retrain_feedback) {
+      const rf = d.retrain_feedback;
+      let note = interpolate(gettext('%(n)s kullanılabilir panel kararı (Onayla/Yanlış alarm) geri bildirim olarak kullanıldı. '), { n: rf.n_feedback.toLocaleString(mlLocale()) }, true);
+      if (rf.n_skipped) note += interpolate(gettext('%(n)s karar, bu projenin sınıfları dışında kaldığı için atlandı. '), { n: rf.n_skipped.toLocaleString(mlLocale()) }, true);
+      note += rf.new
+        ? gettext('Eski model (yalnızca orijinal eğitim) bu geri bildirimi hiç görmeden değerlendirildi (ilk matris); yeni model bu geri bildirim de eklenerek yeniden eğitildi ve AYNI orijinal test setinde ölçüldü (ikinci matris). Yeni modelin KENDİ eğitiminde kullandığı geri bildirim verisinde ayrıca ölçülmesi kasıtlı olarak yapılmaz: bu, modeli kendi ezberiyle sınamak olur. ')
+        : gettext('Henüz yeniden eğitim için kullanılabilir geri bildirim yok; yalnızca eski modelin kendi orijinal test benchmark’ı gösteriliyor. ');
+      note += gettext('Örnek sayısı küçükse sonuçlar bir işarettir, istatistiksel kanıt değildir.');
+      $('ml-retrain-note').textContent = note;
+    }
     $('ml-h1-title').hidden = $('ml-h1-note').hidden = !d.equal_fpr;
     $('ml-noise-title').hidden = $('ml-noise-note').hidden = !d.label_noise;
     $('ml-ae-title').hidden = $('ml-ae-note').hidden = !d.autoencoder;
     $('ml-lab-title').hidden = $('ml-lab-note').hidden = !d.lab;
+    $('ml-retrain-title').hidden = $('ml-retrain-note').hidden = !d.retrain_feedback;
     $('ml-sub').textContent = interpolate(gettext('%(dataset)s · %(window)s · rapor tarihi %(generated)s'), { dataset: d.dataset, window: d.window, generated: d.generated }, true);
   }
 

@@ -12,6 +12,13 @@ H1 (eşit yanlış alarm) ve etiket gürültüsü bölümleri her çalıştırma
 dokunmadan yalnızca bu iki bölümü (ve xgboost sürümünü) yenilemek için:
 
     python export_report.py data/windows_lycos.csv --out ../backend/core/ml_report.json --extras-only
+
+`--feedback <csv>` verilirse panel geri bildirimiyle eski-vs-yeni model karşılaştırması da (ML-13/ML-14)
+eklenir/yenilenir — hem tam çalıştırmada hem --extras-only ile birlikte kullanılabilir, çünkü
+retrain_with_feedback.py gibi yalnızca eğitim + bir tahmin turu gerektirir, autoencoder kadar yavaş değildir:
+
+    python export_report.py data/windows_lycos.csv --out ../backend/core/ml_report.json \\
+        --extras-only --feedback ml_veri.csv
 """
 
 import argparse
@@ -58,6 +65,35 @@ def build_extras(rows):
     return {"equal_fpr": equal_fpr.panel_summary(scores), "label_noise": noise, "xgboost_version": xgboost.__version__}
 
 
+def build_retrain_feedback(feedback_csv, rows):
+    """Panel geri bildirimiyle (ML-13) eski-vs-yeni model karşılaştırması. `evaluate_model`'ın KENDİ
+    formatında (matrix/per_class/macro_f1/fpr) döner ki panel mevcut matris/tablo bileşenlerini
+    (renderMatrix, mlKpi) aynen yeniden kullanabilsin — yeni bir gösterim yazılmaz.
+
+    feedback_csv'de kullanılabilir satır yoksa (hepsi atlandıysa ya da dosya boşsa) "old" dışında hiçbir
+    anahtar eklenmez — retrain_with_feedback.py'nin kendi davranışıyla aynı: küçük/sıfır örnekte çökmez,
+    yalnızca eksik kalan bölümleri panel gizler.
+    """
+    from retrain_with_feedback import load_feedback
+
+    train_rows = [r for r in rows if r["split"] == "train"]
+    test_rows = [r for r in rows if r["split"] == "test"]
+    feedback_rows, skipped = load_feedback(feedback_csv)
+
+    old_model = train(train_rows)
+    result = {
+        "n_feedback": len(feedback_rows),
+        "n_skipped": sum(skipped.values()),
+        "class_counts": {c: sum(1 for r in feedback_rows if r["cls"] == c) for c in CLASSES},
+        "old": evaluate_model(old_model, test_rows),
+    }
+    if feedback_rows:
+        result["old_on_feedback"] = evaluate_model(old_model, feedback_rows)
+        new_model = train(train_rows + feedback_rows)
+        result["new"] = evaluate_model(new_model, test_rows)
+    return result
+
+
 def build_report(rows, lab=None, with_ae=True):
     train_rows = [r for r in rows if r["split"] == "train"]
     test_rows = [r for r in rows if r["split"] == "test"]
@@ -101,6 +137,8 @@ def main(argv=None):
     ap.add_argument("--no-ae", action="store_true", help="autoencoder'ı çalıştırma (yaklaşık 1 dk sürer)")
     ap.add_argument("--extras-only", action="store_true",
                     help="mevcut --out dosyasındaki diğer bölümlere dokunma; yalnızca H1 ve etiket gürültüsünü yenile")
+    ap.add_argument("--feedback", help="export_ml_features çıktısı (ör. ml_veri.csv); verilirse "
+                    "retrain_feedback bölümü eklenir/yenilenir (ML-13/ML-14)")
     args = ap.parse_args(argv)
     rows = assign_split(load_windows(args.csv))
     if args.extras_only:
@@ -111,6 +149,8 @@ def main(argv=None):
         report.update(build_extras(rows))
     else:
         report = build_report(rows, lab=args.lab, with_ae=not args.no_ae)
+    if args.feedback:
+        report["retrain_feedback"] = build_retrain_feedback(args.feedback, rows)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=1, sort_keys=True)
         fh.write("\n")

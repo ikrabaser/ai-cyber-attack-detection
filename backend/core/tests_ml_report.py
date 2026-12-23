@@ -116,7 +116,8 @@ class MlReportExtrasTests(TestCase):
         self.client.force_login(self.staff)
         resp = self.client.get("/panel/")
         for needle in ("ml-h1-table", "ml-h1-clean-table", "ml-noise-table", "renderMlExtras",
-                       "Eşit yanlış alarmda karşılaştırma", "Etiket gürültüsü"):
+                       "Eşit yanlış alarmda karşılaştırma", "Etiket gürültüsü",
+                       "ml-cm-retrain-old", "ml-cm-retrain-new", "ml-retrain-kpis"):
             self.assertContains(resp, needle)
         html = resp.content.decode("utf-8")
         start = html.index("function renderMlExtras")
@@ -132,7 +133,8 @@ class MlReportExtrasTests(TestCase):
         from pathlib import Path
 
         report = {"generated": "2026-01-01", "equal_fpr": {"targets": [0.01], "variants": {"all": [], "clean": []}},
-                  "label_noise": {"suspect_ip": "172.16.0.1", "profile": {}, "rows": []}, "xgboost_version": "3.4.1"}
+                  "label_noise": {"suspect_ip": "172.16.0.1", "profile": {}, "rows": []}, "xgboost_version": "3.4.1",
+                  "retrain_feedback": {"n_feedback": 0, "n_skipped": 0, "class_counts": {}, "old": {"macro_f1": 0.9}}}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "r.json"
             path.write_text(json.dumps(report), encoding="utf-8")
@@ -142,6 +144,7 @@ class MlReportExtrasTests(TestCase):
         self.assertEqual(data["xgboost_version"], "3.4.1")
         self.assertIn("equal_fpr", data)
         self.assertIn("label_noise", data)
+        self.assertIn("retrain_feedback", data)
 
     def test_shipped_report_extras_are_consistent_when_present(self):
         report = json.loads(views_panel.ML_REPORT_PATH.read_text(encoding="utf-8"))
@@ -160,3 +163,12 @@ class MlReportExtrasTests(TestCase):
             for row in noise["rows"]:
                 self.assertLessEqual(row["false_alarms"], row["normals"])
             self.assertGreaterEqual(noise["profile"]["suspects"], 0)
+        # ML-13/ML-14: retrain_feedback de isteğe bağlı — canlı panel kararlarına bağlı olduğu için
+        # (lab/equal_fpr/label_noise gibi sabit bir dosyadan değil), çoğu ortamda hiç olmayabilir.
+        rf = report.get("retrain_feedback")
+        if rf:
+            self.assertGreaterEqual(rf["n_feedback"], 0)
+            self.assertIn("old", rf)
+            self.assertEqual(bool(rf.get("new")), bool(rf.get("old_on_feedback")))
+            if rf["n_feedback"] == 0:
+                self.assertNotIn("new", rf)

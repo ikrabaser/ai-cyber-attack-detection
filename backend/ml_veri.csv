@@ -1,1 +1,11 @@
 event_id,incident_id,attack_type,attck_id,attck_tactic,n_conns,n_dst_ports,n_dst_hosts,fail_ratio,mean_duration,mean_bytes,top_port_share,xgb_score,ae_score,lstm_score,risk_score,risk_level,label,decided_at
+133,19,port_scan,T1046,Discovery,1029.0,1024.0,1.0,0.9931972789115646,0.06008451020408163,17.399416909620992,0.0058309037900874635,,,,0.9986,high,attack,2026-12-23T19:42:20.006223+00:00
+134,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,19.797256750000003,3740.0,1.0,,,,0.8,medium,attack,2026-12-23T19:42:20.006223+00:00
+135,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,17.59874025,3736.0,1.0,,,,0.9,high,attack,2026-12-23T19:42:20.006223+00:00
+136,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,19.791586249999998,3734.0,1.0,,,,1.0,high,attack,2026-12-23T19:42:20.006223+00:00
+137,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,8.33533875,3300.0,1.0,,,,1.0,high,attack,2026-12-23T19:42:20.006223+00:00
+138,19,port_scan,T1046,Discovery,1024.0,1024.0,1.0,0.998046875,2.93261718749996e-06,0.0,0.0009765625,,,,0.9996,high,attack,2026-12-23T19:42:20.006223+00:00
+139,19,brute_force,T1110,Credential Access,5.0,1.0,1.0,0.0,10.6100008,3580.8,1.0,,,,0.7,medium,attack,2026-12-23T19:42:20.006223+00:00
+140,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,17.600801750000002,3740.0,1.0,,,,0.8,medium,attack,2026-12-23T19:42:20.006223+00:00
+141,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,16.510601,3736.0,1.0,,,,0.9,high,attack,2026-12-23T19:42:20.006223+00:00
+142,19,brute_force,T1110,Credential Access,4.0,1.0,1.0,0.0,17.60172575,3734.0,1.0,,,,1.0,high,attack,2026-12-23T19:42:20.006223+00:00

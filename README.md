@@ -608,7 +608,8 @@ istatistiksel olarak yetersiz olabilir — bu yüzden burada "canlı, sürekli k
 döngü yerine, ileride tek seferlik/kontrollü bir deney (offline yeniden-eğitim + eski/yeni model
 karşılaştırması) için veri hazırlığı olarak bırakıldı. Bu deney artık `ml/README.md`'de ML-13 olarak var:
 bu komutun çıktısını (`ml_veri.csv`) girdi alıp eski/yeni modeli AYNI orijinal test setinde precision/
-recall/F1 ile kıyaslar (`ml/retrain_with_feedback.py`).
+recall/F1 ile kıyaslar (`ml/retrain_with_feedback.py`). ML-14 (`ml/README.md`) bu üç sayıyı panelin
+"Model değerlendirmesi" sekmesine de taşıdı (`ml/export_report.py --feedback`), geri bildirim yoksa gizlenir.
 
 ### Incident zaman çizelgesi (olay raporunun ilk küçük parçası)
 

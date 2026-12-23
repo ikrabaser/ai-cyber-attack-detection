@@ -376,5 +376,26 @@ muhtemel) sonuçlar bir İŞARETTİR, istatistiksel olarak güçlü bir kanıt d
 aynı mantık. Script örnek sayısı sıfır veya çok azsa çökmez/uydurmaz: feedback verisi yoksa yeniden eğitim
 ve `--chart` atlanır, yalnızca eski modelin kendi benchmark'ı yazdırılır ve bu açıkça belirtilir.
 
-Henüz panele taşınmadı (ML-12'nin ML-8/ML-9'u taşıdığı gibi) — veri miktarı netleşmeden panel entegrasyonu
-erken olur; istenirse sonraki adım olabilir.
+Artık panelde de görünüyor (bkz. ML-14).
+
+## ML-14: ML-13'ü panele taşımak
+
+ML-12'nin ML-8/ML-9'u taşıdığı gibi, ML-13'ün üç sayısı da artık "Model değerlendirmesi" sekmesinde: kaç
+geri bildirim kullanılabildi, eski/yeni modelin orijinal testteki makro-F1'i, eski modelin geri bildirimdeki
+makro-F1'i (ML-13'ün en değerli sayısı) ve iki karışıklık matrisi (eski model → geri bildirim, yeni model →
+orijinal test). Bölüm raporda yoksa (ya da içinde henüz kullanılabilir geri bildirim yoksa ikinci matris ve
+"yeni model" KPI'ları) panel gizler — ML-12'deki aynı "isteğe bağlı bölüm" deseni.
+
+ML-8/ML-9'dan FARKI: o ikisi tek bir sabit CSV'den (`data/windows_lycos.csv`) üretilir, her çalıştırmada aynı
+sonucu verir. Bu bölüm panelin CANLI, sürekli değişen insan kararlarına bağlı — bu yüzden `--lab` gibi isteğe
+bağlı bir argüman (`--feedback`) olarak eklendi, otomatik her seferinde üretilmez:
+
+    python export_report.py data/windows_lycos.csv --out ../backend/core/ml_report.json \
+        --extras-only --feedback ml_veri.csv
+
+`ml_veri.csv`, panelde `export_ml_features --out ml_veri.csv` ile üretilen AYNI dosyadır (ML-13, Adım 17).
+`--extras-only` autoencoder gibi yavaş kısımlara dokunmadan yalnızca bu bölümü (ve H1/etiket gürültüsünü)
+yeniler; `--feedback` olmadan çalıştırılırsa rapordaki mevcut `retrain_feedback` bölümüne dokunulmaz (silinmez,
+sadece güncellenmez). Panel kararları değiştikçe (yeni onay/yanlış-alarm) bu komutu tekrar çalıştırıp
+`ml_report.json`'u commit etmek gerekir — ML-12/ML-13'teki gibi panel dosyayı olduğu gibi okur, kendi hesabını
+yapmaz.
