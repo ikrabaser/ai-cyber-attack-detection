@@ -249,9 +249,14 @@ Sensör, ajan ve onayın kendi saatleri veritabanında, bu dosyalarda yok; bu y�
 saniye" der. Hareket azaltma tercihinde kendiliğinden oynamaz, son durum gösterilir; JS yoksa her şey düz görünür.
 Testler: `core/tests_landing_attack.py`.
 
-**Kapağı açılan dizüstü.** Tanıtım sayfasının en üstünde dizüstünün kapağı yarı kapalı ve ekranı karanlık;
-sayfa kaydıkça kapak dikleşir, ekran yanar ve panel turu ancak o zaman saymaya başlar. Hareket azaltma
-tercihinde ve JS yokken dizüstü baştan açıktır.
+**Yerine oturan dizüstü ve büyüteç.** Tanıtım sayfasının en üstünde dizüstü hafif eğik ve biraz küçük;
+sayfa kaydıkça düzleşip büyür ve üst kenarı menünün altına geldiği anda tam yerine oturur (o an dizüstünün
+tamamı ekrandadır; genişliği pencere yüksekliğine göre ayarlanır). Panel turu ancak o zaman saymaya başlar.
+Ekranın sağ altındaki büyüteç düğmesi imlecin ya da parmağın altındaki bölgeyi 2,5 kat büyütür; açıkken tur
+durur, Esc kapatır, klavyede ok tuşları merceği taşır. Tur görselleri bunun için 2400×1500 çekildi.
+Görsel adreslerinde içerikten üretilen bir sürüm var (`?v=…`, `core/site_pages.asset_version`); görsel
+değişince tarayıcı eskisini 7 günlük önbellekten göstermez. Hareket azaltma tercihinde ve JS yokken dizüstü
+baştan yerindedir.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
@@ -871,7 +876,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 980 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 982 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

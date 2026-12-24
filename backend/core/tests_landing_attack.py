@@ -53,3 +53,21 @@ class LaptopLidTests(TestCase):
         self.assertIn('product.classList.add("lid-anim")', body)
         self.assertIn("if (!still.matches) {", body)
         self.assertNotIn('class="product product-wide lid-anim"', body)
+
+
+@override_settings(SITE_LANDING_ENABLED=True)
+class TourImagesTests(TestCase):
+    def test_tour_images_carry_a_content_version(self):
+        # Görseller tarayıcıda 7 gün önbellekte kalır; adresteki sürüm, görsel değişince eskisinin
+        # gösterilmesini önler.
+        from core.site_pages import asset_version
+
+        body = self.client.get("/").content.decode()
+        version = asset_version()
+        self.assertRegex(version, r"^[0-9a-f]{8}$")
+        self.assertEqual(body.count(f".webp?v={version}"), 6)
+
+    def test_magnifier_is_a_real_button(self):
+        body = self.client.get("/").content.decode()
+        self.assertIn('id="loupe-toggle" aria-pressed="false"', body)
+        self.assertIn('id="loupe" aria-hidden="true" hidden', body)

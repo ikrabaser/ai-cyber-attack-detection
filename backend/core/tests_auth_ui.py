@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
@@ -110,13 +111,14 @@ class LoginPageAssetsTests(TestCase):
             self.assertNotIn("<canvas", body, url)  # eski animasyonlu sahne kaldırıldı
         body = self.client.get("/").content.decode()
         for view in ("live", "actions", "models"):
-            self.assertIn(f'src="/site/panel-{view}-tr-dark.webp"', body)
-            self.assertIn(f'src="/site/panel-{view}-tr-light.webp"', body)
+            self.assertIn(f'src="/site/panel-{view}-tr-dark.webp?v=', body)
+            self.assertIn(f'src="/site/panel-{view}-tr-light.webp?v=', body)
 
     def test_panel_tour_has_three_views_and_only_the_first_is_shown(self):
         body = self.client.get("/").content.decode()
         self.assertEqual(body.count('class="tour-tab'), 3)
-        self.assertEqual(body.count('aria-pressed="true"'), 1)
+        # Yalnızca düğmelerdeki öznitelikler sayılır; sayfaya gömülü CSS de [aria-pressed="true"] içeriyor.
+        self.assertEqual(len(re.findall(r'<button[^>]*aria-pressed="true"', body)), 1)
         self.assertEqual(body.count('class="slide is-active"'), 1)
         self.assertEqual(body.count('class="slide" data-slide'), 2)
         self.assertIn('aria-controls="tour-screen"', body)

@@ -40,20 +40,29 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
                 <span class="laptop-cam" aria-hidden="true"></span>
                 <div class="laptop-screen" id="tour-screen">
                 <div class="slide is-active" data-slide="0">
-                    <img class="shot-dark" src="/site/panel-live-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async"
+                    <img class="shot-dark" src="/site/panel-live-{{ lang }}-dark.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async"
                          alt="{% if tr %}CyberGuard panelinin Canlı görünüm sekmesi: özet sayaçlar ve kaynaktan hedefe bağlantı haritası{% else %}The CyberGuard panel's Live view tab: summary counters and the source-to-target connection map{% endif %}">
-                    <img class="shot-light" src="/site/panel-live-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                    <img class="shot-light" src="/site/panel-live-{{ lang }}-light.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async" loading="lazy" alt="">
                 </div>
                 <div class="slide" data-slide="1" aria-hidden="true">
-                    <img class="shot-dark" src="/site/panel-actions-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async" loading="lazy"
+                    <img class="shot-dark" src="/site/panel-actions-{{ lang }}-dark.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async" loading="lazy"
                          alt="{% if tr %}Panelin Müdahaleler sekmesi: onay bekleyen üç IP engelleme önerisi ve eylem listesi{% else %}The panel's Responses tab: three IP block proposals awaiting approval and the action list{% endif %}">
-                    <img class="shot-light" src="/site/panel-actions-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                    <img class="shot-light" src="/site/panel-actions-{{ lang }}-light.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async" loading="lazy" alt="">
                 </div>
                 <div class="slide" data-slide="2" aria-hidden="true">
-                    <img class="shot-dark" src="/site/panel-models-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async" loading="lazy"
+                    <img class="shot-dark" src="/site/panel-models-{{ lang }}-dark.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async" loading="lazy"
                          alt="{% if tr %}Panelin Model değerlendirmesi sekmesi: XGBoost ile kuralların makro-F1 ve yanlış alarm oranları{% else %}The panel's Model evaluation tab: macro-F1 and false-alarm rates for XGBoost and the rules{% endif %}">
-                    <img class="shot-light" src="/site/panel-models-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                    <img class="shot-light" src="/site/panel-models-{{ lang }}-light.webp?v={{ asset_v }}" width="1600" height="1000" decoding="async" loading="lazy" alt="">
                 </div>
+                <div class="loupe" id="loupe" aria-hidden="true" hidden></div>
+                <p class="loupe-hint" id="loupe-hint" hidden>{% if tr %}Büyütmek istediğiniz yerin üstünde gezinin{% else %}Move over the part you want to enlarge{% endif %}</p>
+                <button type="button" class="loupe-toggle" id="loupe-toggle" aria-pressed="false" aria-controls="tour-screen"
+                        data-label-on="{% if tr %}Büyüteci kapat{% else %}Close the magnifier{% endif %}"
+                        data-label-off="{% if tr %}Büyüteç: ekranın bir bölümünü büyüt{% else %}Magnifier: enlarge part of the screen{% endif %}"
+                        aria-label="{% if tr %}Büyüteç: ekranın bir bölümünü büyüt{% else %}Magnifier: enlarge part of the screen{% endif %}">
+                    <svg class="i-zoom" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <svg class="i-close" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
                 </div>
             </div>
             <div class="laptop-base" aria-hidden="true"><span class="laptop-notch"></span></div>
@@ -446,10 +455,9 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
         });
         // Ekrana bakarken (fare dizüstünün üstündeyken) tur bekler; sekmelerin üstündeyken beklemez,
         // yoksa oynat'a basan kişi bir şey olmadığını sanırdı. Klavye için açık duraklat düğmesi var.
-        // Kapağı açılan dizüstü: sayfanın en üstünde kapak neredeyse kapalı, ekran karanlık; kaydırdıkça
-        // açılır, ekran yanar ve tur ancak o zaman saymaya başlar. Geri kaydırınca kapak yine kapanır.
+        // Yerine oturan dizüstü: sayfanın en üstünde hafif eğik ve biraz küçük; kaydırdıkça düzleşip büyür,
+        // tur ancak o zaman saymaya başlar. Geri kaydırınca yine eğilir.
         const product = tour.closest(".product");
-        const lid = product.querySelector(".laptop-lid");
         if (!still.matches) {
             product.classList.add("lid-anim");
             tour.classList.add("is-waiting");
@@ -467,7 +475,7 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             const paintLid = () => {
                 pending = false;
                 const p = Math.min(1, Math.max(0, window.scrollY / openAt));
-                lid.style.setProperty("--lid", p.toFixed(3));
+                product.style.setProperty("--lid-open", p.toFixed(3));
                 if (p >= 0.98) tour.classList.remove("is-waiting");
             };
             window.addEventListener("scroll", () => { if (!pending) { pending = true; requestAnimationFrame(paintLid); } }, { passive: true });
@@ -478,6 +486,68 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             measure();
             paintLid();
         }
+        // Büyüteç: düğmeyle açılır; imleç ya da parmak ekranın üstünde gezdikçe altındaki bölgeyi 2,5 kat
+        // büyütür. Açıkken tur durur. Klavyede: düğme odaktayken ok tuşları merceği taşır, Esc kapatır.
+        const screen = document.getElementById("tour-screen");
+        const loupe = document.getElementById("loupe");
+        const hint = document.getElementById("loupe-hint");
+        const toggle = document.getElementById("loupe-toggle");
+        const ZOOM = 2.5;
+        let lensOn = false, lx = 0.5, ly = 0.5;
+        const visibleShot = () => Array.from(screen.querySelectorAll(".slide.is-active img"))
+            .find((img) => getComputedStyle(img).display !== "none");
+        const placeLens = () => {
+            const img = visibleShot();
+            if (!img) return;
+            const r = screen.getBoundingClientRect();
+            const size = Math.round(Math.min(260, Math.max(130, r.width * 0.26)));
+            loupe.style.setProperty("--loupe-size", size + "px");
+            loupe.style.left = (lx * r.width) + "px";
+            loupe.style.top = (ly * r.height) + "px";
+            loupe.style.backgroundImage = 'url("' + (img.currentSrc || img.src) + '")';
+            loupe.style.backgroundSize = (r.width * ZOOM) + "px " + (r.height * ZOOM) + "px";
+            loupe.style.backgroundPosition = (size / 2 - lx * r.width * ZOOM) + "px " + (size / 2 - ly * r.height * ZOOM) + "px";
+            loupe.hidden = false;
+            hint.hidden = true;
+        };
+        const setLens = (on) => {
+            lensOn = on;
+            toggle.setAttribute("aria-pressed", on ? "true" : "false");
+            toggle.setAttribute("aria-label", on ? toggle.dataset.labelOn : toggle.dataset.labelOff);
+            screen.classList.toggle("is-loupe", on);
+            loupe.hidden = true;
+            hint.hidden = !on;
+            if (on) { auto = false; sync(); }
+        };
+        toggle.addEventListener("click", (e) => {
+            setLens(!lensOn);
+            // Klavyeyle açıldıysa (fare konumu yok) mercek ortada belirir.
+            if (lensOn && e.detail === 0) { lx = 0.5; ly = 0.5; placeLens(); }
+        });
+        screen.addEventListener("pointermove", (e) => {
+            if (!lensOn || e.target.closest(".loupe-toggle")) return;
+            const r = screen.getBoundingClientRect();
+            lx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+            ly = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+            placeLens();
+        });
+        screen.addEventListener("pointerdown", (e) => {
+            if (lensOn && e.pointerType !== "mouse" && !e.target.closest(".loupe-toggle")) screen.setPointerCapture(e.pointerId);
+        });
+        screen.addEventListener("pointerleave", () => { if (lensOn && !loupe.hidden) { loupe.hidden = true; hint.hidden = false; } });
+        toggle.addEventListener("keydown", (e) => {
+            if (!lensOn) return;
+            const step = 0.04, moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+            if (moves[e.key]) {
+                e.preventDefault();
+                lx = Math.min(1, Math.max(0, lx + moves[e.key][0]));
+                ly = Math.min(1, Math.max(0, ly + moves[e.key][1]));
+                placeLens();
+            }
+        });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lensOn) { setLens(false); toggle.focus(); } });
+        tabs.forEach((tab) => tab.addEventListener("click", () => { if (lensOn && !loupe.hidden) requestAnimationFrame(placeLens); }));
+
         const laptop = tour.closest(".product").querySelector(".laptop");
         laptop.addEventListener("mouseenter", () => tour.classList.add("is-paused"));
         laptop.addEventListener("mouseleave", () => tour.classList.remove("is-paused"));

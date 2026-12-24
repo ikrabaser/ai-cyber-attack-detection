@@ -9,6 +9,8 @@ from django.shortcuts import redirect, render
 from django.utils.translation import get_language
 from django.views.decorators.http import require_safe
 
+from .site_pages import asset_version
+
 
 @require_safe
 def landing(request):
@@ -25,6 +27,7 @@ def landing(request):
         "landing_enabled": True,
         "block_minutes": math.ceil(settings.AUTO_BLOCK_TTL_SECONDS / 60),
         "max_block_minutes": math.ceil(settings.MAX_AUTO_BLOCK_TTL_SECONDS / 60),
+        "asset_v": asset_version(),
     })
     response["Content-Security-Policy"] = (
         "default-src 'none'; "

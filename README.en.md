@@ -255,9 +255,14 @@ the page theme. Each dot is one connection in conn.log. The sensor, agent and ap
 so the section only says "at most 98 seconds". With reduced motion it does not play by itself and shows
 the final state; without JS everything is shown as is. Tests: `core/tests_landing_attack.py`.
 
-**A laptop whose lid opens.** At the top of the landing page the laptop's lid is half closed and the
-screen is dark; as you scroll the lid straightens, the screen lights up and only then does the panel tour
-start counting. With reduced motion or without JS the laptop is open from the start. Tests: `core/tests_panel_nav.py`.
+**A laptop that settles into place, and a magnifier.** At the top of the landing page the laptop is
+slightly tilted and a little smaller; as you scroll it straightens and grows, settling fully in place the
+moment its top edge reaches the menu (the whole laptop is on screen then; its width follows the window
+height). Only then does the panel tour start counting. The magnifier button in the screen's bottom right
+enlarges the area under the pointer or finger 2.5×; while it is on the tour pauses, Esc closes it and the
+arrow keys move the lens. The tour images were shot at 2400×1500 for this. Image URLs carry a version made
+from their content (`?v=…`, `core/site_pages.asset_version`), so a changed image is never shown from the
+7-day browser cache. With reduced motion or without JS the laptop is in place from the start. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
@@ -912,7 +917,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 980 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 982 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

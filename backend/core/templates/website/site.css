@@ -918,9 +918,23 @@ button, input { font: inherit; letter-spacing: inherit; }
     .ra-legend .ra-src { display: none; }
 }
 
-/* Kapağı açılan dizüstü: --lid 0 (kapalı) → 1 (açık), sayfa kaydıkça JS ayarlar. Kapak alt kenarından
-   döner; ekran kapak neredeyse açılınca yanar. Hareket azaltma tercihinde sınıf hiç eklenmez. */
-.lid-anim .laptop { perspective: 2400px; perspective-origin: 50% 0%; }
-.lid-anim .laptop-lid { transform-origin: 50% 100%; transform: rotateX(calc((1 - var(--lid, 1)) * -38deg)); will-change: transform; }
-/* Kapalıyken ekran karanlık; üstünde çok hafif bir yansıma. Kapak dikleşirken ekran yanar. */
-.lid-anim .laptop-screen::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 42%), #050506; opacity: calc(1 - clamp(0, (var(--lid, 1) - .45) / .5, 1)); }
+/* Yerine oturan dizüstü: --lid-open 0 → 1, sayfa kaydıkça JS ayarlar. Dizüstü hafif eğik ve biraz
+   küçük başlar, kaydırdıkça düzleşip büyür. Ekran içeriği hep görünür. (Değişken adı --lid değil:
+   o ad kapak çerçevesinin rengi.) Hareket azaltma tercihinde sınıf hiç eklenmez. */
+.lid-anim .laptop { perspective: 2400px; perspective-origin: 50% 0%; transform: scale(calc(.92 + var(--lid-open, 1) * .08)); transform-origin: 50% 100%; will-change: transform; }
+.lid-anim .laptop-lid { transform-origin: 50% 100%; transform: rotateX(calc((1 - var(--lid-open, 1)) * -16deg)); will-change: transform; }
+.lid-anim .laptop-screen img { filter: brightness(calc(.82 + var(--lid-open, 1) * .18)); }
+
+/* Büyüteç: ekranın sağ altındaki düğmeyle açılır; imlecin (ya da parmağın) altındaki bölgeyi büyütür. */
+.loupe-toggle { position: absolute; right: 2.2%; bottom: 3.2%; z-index: 4; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(29, 29, 31, .72); color: #f5f5f7; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.loupe-toggle:hover { background: rgba(29, 29, 31, .86); }
+.loupe-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.loupe-toggle[aria-pressed="true"] { background: #f5f5f7; color: #1d1d1f; }
+.loupe-toggle .i-close { display: none; }
+.loupe-toggle[aria-pressed="true"] .i-zoom { display: none; }
+.loupe-toggle[aria-pressed="true"] .i-close { display: block; }
+.laptop-screen.is-loupe { cursor: none; touch-action: none; }
+.loupe { position: absolute; z-index: 3; width: var(--loupe-size, 220px); height: var(--loupe-size, 220px); margin: calc(var(--loupe-size, 220px) / -2) 0 0 calc(var(--loupe-size, 220px) / -2); border-radius: 50%; background-repeat: no-repeat; background-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 10px 32px rgba(0, 0, 0, .35); pointer-events: none; }
+.loupe[hidden] { display: none; }
+.loupe-hint { position: absolute; left: 50%; bottom: 3.2%; z-index: 4; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 980px; background: rgba(29, 29, 31, .72); color: #f5f5f7; font-size: 12px; white-space: nowrap; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.loupe-hint[hidden] { display: none; }
