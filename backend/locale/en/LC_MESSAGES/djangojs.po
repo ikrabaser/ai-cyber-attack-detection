@@ -1433,3 +1433,12 @@ msgstr "small task"
 
 msgid "ilk sağlayıcı yanıt vermedi"
 msgstr "first provider did not respond"
+
+msgid "Bu sağlayıcının API anahtarı tanımlı değil (.env)"
+msgstr "No API key is set for this provider (.env)"
+
+msgid "Her mesaj bu sağlayıcıya gider; küçük ya da büyük model yine kurala göre seçilir"
+msgstr "Every message goes to this provider; its small or large model is still picked by the rules"
+
+msgid "senin seçimin"
+msgstr "your choice"

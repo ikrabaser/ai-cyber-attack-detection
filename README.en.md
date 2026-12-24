@@ -549,6 +549,12 @@ set in `.env` (`AI_SMALL_PROVIDER`, `AI_LARGE_PROVIDER`, optionally `AI_SMALL_MO
 With only one key, every task goes to that provider; small tasks to its small model (`claude-haiku-5-5`
 for Claude).
 
+In CyberGuard, the **Model** picker under the message box (Automatic · OpenAI · Claude) lets you choose the
+chat's provider by hand. That provider's small or large model is still picked by the rules; the choice is
+remembered in the browser and shown as "your choice" under the answer. A provider without a key has its
+button disabled. With a manual choice an error is shown instead of silently switching to the other
+provider. Event investigations are always routed automatically.
+
 If a provider fails (quota, outage) the same task is retried once with the other provider — but only if
 the user hasn't seen any text yet and no tool has run, so an action proposal is never created twice. If
 both fail, event investigation falls back to RuleAgent as before. Whichever provider the model comes
@@ -990,7 +996,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1015 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1018 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -297,6 +297,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-bubble .soc-links{padding-top:8px}
 .copilot-status{font-size:12px;margin:0;padding:0 16px;flex:none}
 .copilot-form{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
+.cg-model-row{flex:none;display:flex;align-items:baseline;gap:14px;padding:0 16px 12px;font-size:12px}
+.cg-model-label{color:var(--muted)}
+.cg-model-btn{border:0;background:none;padding:0;font:inherit;color:var(--muted);cursor:pointer}
+.cg-model-btn:hover{color:var(--text)}
+.cg-model-btn[aria-checked="true"]{color:var(--text);font-weight:600}
+.cg-model-btn:disabled{opacity:.4;cursor:not-allowed}
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
 /* Tam ekran modu: solda sabit "hazır sorular" rayı, sağda geniş sohbet */
 #cg-panel[data-mode="full"] .cg-panel-body{flex-direction:row}
@@ -1339,6 +1345,12 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         <input type="text" id="copilot-input" class="copilot-input" placeholder="Örn: Şu anda sistemime saldırı var mı?" autocomplete="off" maxlength="2000">
         <button type="submit" class="btn" id="copilot-send">Gönder</button>
       </form>
+      <div class="cg-model-row" id="cg-model-row" role="radiogroup" aria-label="{% trans 'Model' %}">
+        <span class="cg-model-label">{% trans "Model" %}</span>
+        <button type="button" class="cg-model-btn" data-cg-provider="auto" role="radio" aria-checked="true" title="{% trans 'Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider' %}">{% trans "Otomatik" %}</button>
+        <button type="button" class="cg-model-btn" data-cg-provider="openai" role="radio" aria-checked="false">OpenAI</button>
+        <button type="button" class="cg-model-btn" data-cg-provider="anthropic" role="radio" aria-checked="false">Claude</button>
+      </div>
     </div>
   </div>
 </section>
@@ -2930,6 +2942,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const tier = m.tier === 'large' ? gettext('büyük iş') : gettext('küçük iş');
     const why = LLM_REASON[m.reason] || '';
     let text = `${m.model} · ${tier}` + (why ? ` (${why})` : '');
+    if (m.chosen) text += ' · ' + gettext('senin seçimin');
     if (m.fallback) text += ' · ' + gettext('ilk sağlayıcı yanıt vermedi');
     return el('div', { cls: 'llm-line', text });
   }
@@ -2985,6 +2998,38 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   function copilotCsrfToken() {
     const input = document.querySelector('input[name=csrfmiddlewaretoken]');
     return input ? input.value : '';
+  }
+
+  // Model seçici: Otomatik (küçük/büyük kuralı) ya da sağlayıcıyı kullanıcı seçer (bkz. core/llm.py).
+  const CG_PROVIDER_KEY = 'cg-provider';
+  let cgProvider = 'auto';
+  function cgApplyProvider(p) {
+    const avail = cfg.llmProviders || {};
+    if (p !== 'auto' && !avail[p]) p = 'auto';
+    cgProvider = p;
+    for (const b of document.querySelectorAll('[data-cg-provider]')) {
+      const on = b.dataset.cgProvider === p;
+      b.setAttribute('aria-checked', String(on));
+    }
+    try { localStorage.setItem(CG_PROVIDER_KEY, p); } catch {}
+  }
+  function initCgProvider() {
+    const avail = cfg.llmProviders || {};
+    for (const b of document.querySelectorAll('[data-cg-provider]')) {
+      const p = b.dataset.cgProvider;
+      if (p !== 'auto') {
+        if (!avail[p]) {
+          b.disabled = true;
+          b.title = gettext('Bu sağlayıcının API anahtarı tanımlı değil (.env)');
+        } else {
+          b.title = gettext('Her mesaj bu sağlayıcıya gider; küçük ya da büyük model yine kurala göre seçilir');
+        }
+      }
+      b.addEventListener('click', () => { if (!b.disabled) cgApplyProvider(p); });
+    }
+    let saved = null;
+    try { saved = localStorage.getItem(CG_PROVIDER_KEY); } catch {}
+    cgApplyProvider(saved || 'auto');
   }
 
   function cgApplyOpMode(opmode) {
@@ -3050,7 +3095,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-CSRFToken': copilotCsrfToken() },
-        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, conversation_id: cgConversationId }),
+        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, provider: cgProvider, conversation_id: cgConversationId }),
       });
       const contentType = r.headers.get('Content-Type') || '';
       if (!contentType.includes('text/event-stream')) {
@@ -4071,6 +4116,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const validSavedOpMode = ['advisor', 'analyst', 'response'].includes(savedOpMode)
       && (savedOpMode !== 'response' || cfg.cyberguardResponseAllowed);
     cgApplyOpMode(validSavedOpMode ? savedOpMode : 'analyst');
+    initCgProvider();
 
     renderCgPrompts();
     renderCgContext();

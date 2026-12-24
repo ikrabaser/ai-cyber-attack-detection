@@ -65,10 +65,11 @@ class Route:
     reason: str = ""          # kod: response_mode, long_message, long_history, deep_request,
                               # short_question, high_risk_event, low_risk_event (panel çevirir)
     fallback: bool = False    # ilk sağlayıcı hata verdi, bu ikincisi
+    chosen: bool = False      # sağlayıcıyı kullanıcı panelde kendisi seçti (bkz. chosen_route)
 
     def describe(self):
         return {"tier": self.tier, "provider": self.provider, "model": self.model,
-                "reason": self.reason, "fallback": self.fallback}
+                "reason": self.reason, "fallback": self.fallback, "chosen": self.chosen}
 
 
 def _configured_provider(tier):
@@ -76,7 +77,7 @@ def _configured_provider(tier):
     return value if value in PROVIDERS else (OPENAI if tier == SMALL else ANTHROPIC)
 
 
-def _configured_model(tier, provider):
+def _model_for(tier, provider):
     override = (settings.AI_SMALL_MODEL if tier == SMALL else settings.AI_LARGE_MODEL).strip()
     # Elle verilen model adı yalnızca kendi sağlayıcısına aittir; sınıf diğer sağlayıcıya düştüyse
     # (anahtar yok) o sağlayıcının varsayılan modeli kullanılır, yanlış sağlayıcıya model adı gitmez.
@@ -94,7 +95,23 @@ def pick_route(tier, reason=""):
                 "Yapay zekâ için ANTHROPIC_API_KEY ya da OPENAI_API_KEY tanımlı olmalı (.env)."
             )
         provider = other
-    return Route(tier=tier, provider=provider, model=_configured_model(tier, provider), reason=reason)
+    return Route(tier=tier, provider=provider, model=_model_for(tier, provider), reason=reason)
+
+
+def chosen_route(provider, tier, reason=""):
+    """Kullanıcının sohbette kendisi seçtiği sağlayıcı. Küçük/büyük ayrımı yine kurala göre yapılır
+    (o sağlayıcının küçük ya da büyük modeli); seçilen sağlayıcının anahtarı yoksa ImproperlyConfigured.
+    Seçim açık olduğu için hata durumunda diğer sağlayıcıya sessizce geçilmez."""
+    if provider not in PROVIDERS:
+        raise ValueError(f"bilinmeyen sağlayıcı: {provider}")
+    if not has_key(provider):
+        raise ImproperlyConfigured(f"{provider} için API anahtarı tanımlı değil.")
+    return Route(tier=tier, provider=provider, model=_model_for(tier, provider), reason=reason, chosen=True)
+
+
+def available_providers():
+    """Panelin model seçicisi için: hangi sağlayıcının anahtarı var."""
+    return {p: has_key(p) for p in PROVIDERS}
 
 
 def fallback_route(route):

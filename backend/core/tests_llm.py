@@ -233,3 +233,36 @@ class PanelModelLineTests(TestCase):
         self.assertIn("function renderModelLine(m)", html)
         self.assertIn("bubble.setModel(evt.model)", html)
         self.assertIn("renderModelLine(r.model)", html)
+
+
+@override_settings(**BOTH)
+class ProviderChoiceTests(TestCase):
+    def test_chosen_provider_overrides_the_rule_but_keeps_the_size(self):
+        oa, an = oa_client(), an_client(response([text_block("Claude kısa cevap.")], "end_turn"))
+        with use_clients(oa, an):
+            events = list(CopilotAgent().reply_stream([], "selam", mode=Mode.ANALYST, provider="anthropic"))
+        model = events[-1]["model"]
+        self.assertEqual((model["provider"], model["model"], model["tier"]), ("anthropic", "claude-haiku-5-5", "small"))
+        self.assertTrue(model["chosen"])
+        oa.responses.create.assert_not_called()
+
+    def test_chosen_provider_error_is_not_silently_switched(self):
+        oa, an = oa_client(RuntimeError("kota bitti")), an_client()
+        with use_clients(oa, an), self.assertRaises(RuntimeError):
+            list(CopilotAgent().reply_stream([], "selam", mode=Mode.ANALYST, provider="openai"))
+        an.messages.stream.assert_not_called()
+
+    def test_view_validates_provider_and_panel_exposes_availability(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        post = lambda body: self.client.post("/panel/api/copilot/", data=json.dumps(body), content_type="application/json")
+        self.assertEqual(post({"message": "selam", "provider": "gemini"}).status_code, 400)
+        with override_settings(OPENAI_API_KEY=""):
+            resp = post({"message": "selam", "provider": "openai"})
+            self.assertEqual(resp.status_code, 400)
+            self.assertIn("anahtar", resp.json()["error"])
+            html = self.client.get("/panel/").content.decode()
+        self.assertIn('"llmProviders": {"anthropic": true, "openai": false}', html)
+        self.assertIn('data-cg-provider="openai"', html)
+        self.assertIn("provider: cgProvider", html)

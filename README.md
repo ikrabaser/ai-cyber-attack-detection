@@ -537,6 +537,12 @@ yapacağı `.env`'den değişir (`AI_SMALL_PROVIDER`, `AI_LARGE_PROVIDER`, iste�
 `AI_LARGE_MODEL`). Anahtarlardan yalnızca biri varsa bütün işler ona gider; küçük işler o
 sağlayıcının küçük modeline (Claude'da `claude-haiku-5-5`).
 
+CyberGuard'da mesaj kutusunun altındaki **Model** seçicisiyle (Otomatik · OpenAI · Claude) sohbetin
+sağlayıcısı elle de seçilebilir. Seçilen sağlayıcının küçük ya da büyük modeli yine kurala göre
+belirlenir; seçim tarayıcıda hatırlanır ve yanıtın altında "senin seçimin" diye görünür. Anahtarı
+olmayan sağlayıcının düğmesi kapalıdır. Elle seçimde hata olursa diğer sağlayıcıya sessizce
+geçilmez, hata gösterilir. Olay incelemeleri her zaman otomatik yönlendirilir.
+
 Bir sağlayıcı hata verirse (kota, kesinti) aynı iş diğer sağlayıcıyla bir kez daha denenir; ama
 yalnızca kullanıcı henüz hiçbir metin görmediyse ve hiçbir araç çalışmadıysa, böylece bir eylem
 önerisi iki kez oluşmaz. İkisi de başarısız olursa olay incelemesi eskisi gibi RuleAgent'a düşer.
@@ -946,7 +952,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1015 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1018 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).
