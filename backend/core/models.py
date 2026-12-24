@@ -511,3 +511,22 @@ class Workspace(models.Model):
             ("manage_inventory", "Envanter, bağımlılık ve firewall kurallarını yönetebilir"),
             ("save_scenarios", "Senaryo analizi sonuçlarını kaydedip silebilir"),
         ]
+
+
+class FailedLogin(models.Model):
+    """Başarısız bir panel girişi (bkz. core/login_throttle.py). Hesap ve IP başına deneme sınırı
+    bunlardan sayılır; başarılı giriş o hesabın kayıtlarını siler, eski kayıtlar kendiliğinden temizlenir.
+
+    Kullanıcı adı açık metin saklanmaz: yanlışlıkla kullanıcı adı kutusuna yazılmış bir parola
+    veritabanında kalmasın diye anahtarlı bir özeti (HMAC) tutulur.
+    """
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    username_key = models.CharField(max_length=64, db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.ip or '-'}"

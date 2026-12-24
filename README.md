@@ -77,6 +77,22 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   Rol atamak için admin panelindeki Gruplar ya da
   `docker compose exec backend python manage.py set_role <kullanıcı> <viewer|analyst|responder|engineer|admin>`
   (`--list` mevcut rolleri gösterir; `admin` rolü `is_staff`'ı da açar, diğerleri kapatır).
+- **Giriş deneme sınırı** (`core/login_throttle.py`): aynı hesap adına 15 dakika içinde 5 başarısız
+  denemeden sonra o hesap adı 15 dakika kilitlenir; aynı IP'den 30 başarısız deneme o IP'yi kilitler
+  (`LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_LOCKOUT_SECONDS`). Kilit sürerken parola hiç
+  denetlenmez (doğru parola da reddedilir, yanıt 429). Kilit, hesap var olsun olmasın aynı davranır ve
+  hata mesajları genel kalır, yani hesabın varlığı sızmaz. Başarılı giriş o hesabın sayacını sıfırlar.
+  Kullanıcı adı veritabanına açık metin yazılmaz (anahtarlı özet), çünkü kullanıcı adı kutusuna yanlışlıkla
+  yazılmış bir parola kayıtta kalmamalı. Başarılı/başarısız/kilitli girişler denetim kaydına
+  (`login_succeeded`, `login_failed`, `login_locked`) düşer; hesap adı yalnızca var olan bir hesapsa
+  yazılır. `X-Forwarded-For`'a güvenilmez. **Bilinen ödünleşim:** hesap kilidi, bir saldırganın belirli
+  bir hesabı geçici olarak kilitlemesine izin verir; Docker Desktop'ta tüm istemciler aynı ağ geçidi
+  IP'siyle görünebildiğinden IP sınırı orada fiilen genel bir sınıra dönüşür. MFA ve SSO bu projenin
+  kapsamı dışında.
+  Bir kilidi süresi dolmadan açmak için Admin → Failed logins kayıtlarını silmek yeterli.
+- **Giriş sayfası:** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock uyarısı,
+  çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), hareket azaltma
+  tercihine uyan animasyon.
 - **Prompt injection:** `Event.features` ve `summary` saldırgan kontrolünde olabilir; agent'a veri
   olarak verilmeli. Serbest komut yok, `config_fix` yalnızca izin listesindeki düzeltmeleri kabul eder.
 - Proxy uç noktaları ortak sır ister; sır tanımlı değilse hepsi kapalıdır. Sensör girişi Bearer token ister.

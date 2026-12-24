@@ -20,12 +20,12 @@
     let lastTime = 1200;
 
     const nodes = [
-        {x:125,y:110,title:"Zeek",sub:tr?"Ag trafigi":"Network traffic"},
+        {x:125,y:110,title:"Zeek",sub:tr?"Ağ trafiği":"Network traffic"},
         {x:125,y:200,title:tr?"Olaylar":"Events",sub:tr?"Telemetri":"Telemetry"},
         {x:125,y:290,title:"Threat Intel",sub:"CVE / KEV / EPSS"},
         {x:675,y:110,title:tr?"Tespit":"Detection",sub:"Incidents"},
         {x:675,y:200,title:tr?"Analiz":"Investigation",sub:"AI Agent"},
-        {x:675,y:290,title:tr?"Mudahale":"Response",sub:"Policy / Audit"}
+        {x:675,y:290,title:tr?"Müdahale":"Response",sub:"Policy / Audit"}
     ];
 
     function palette() {
@@ -130,8 +130,8 @@
         ctx.scale(scale,scale);
 
         // Three architectural zones.
-        text(tr?"VERI KAYNAKLARI":"DATA SOURCES",125,42,11,p.muted,"center",600);
-        text(tr?"ANALIZ MOTORU":"ANALYSIS ENGINE",400,42,11,p.muted,"center",600);
+        text(tr?"VERİ KAYNAKLARI":"DATA SOURCES",125,42,11,p.muted,"center",600);
+        text(tr?"ANALİZ MOTORU":"ANALYSIS ENGINE",400,42,11,p.muted,"center",600);
         text(tr?"OPERASYONLAR":"OPERATIONS",675,42,11,p.muted,"center",600);
 
         ctx.setLineDash([3,7]);
@@ -211,7 +211,7 @@
         nodes.forEach(node => nodeCard(node,p));
 
         text(
-            tr?"Temsili guvenlik veri akisi":"Illustrative security data flow",
+            tr?"Temsili güvenlik veri akışı":"Illustrative security data flow",
             400,365,11,p.muted
         );
     }

@@ -196,6 +196,9 @@ input:focus-visible {
     cursor: pointer;
     padding: 6px;
     font-size: 12px;
+    /* WCAG 2.2 hedef boyutu (2.5.8): en az 24x24 px */
+    min-width: 28px;
+    min-height: 28px;
 }
 
 .language .active {
@@ -357,6 +360,28 @@ input:focus-visible {
     line-height: 1.6;
     margin-bottom: 20px;
 }
+
+.error-message strong { font-weight: 650; }
+
+.error-message.is-locked {
+    border-color: #b8893f;
+    background: #b8893f14;
+}
+
+.field-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #b8893f;
+}
+
+.submit-button:disabled {
+    cursor: progress;
+    opacity: .7;
+    transform: none;
+}
+
+.access-notice { align-items: flex-start; line-height: 1.6; }
+.access-notice .notice-dot { margin-top: 7px; }
 
 .auth-footer {
     display: flex;

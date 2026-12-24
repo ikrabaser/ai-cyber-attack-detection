@@ -78,6 +78,22 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   already have every permission). To assign a role, use Groups in the admin panel or
   `docker compose exec backend python manage.py set_role <user> <viewer|analyst|responder|engineer|admin>`
   (`--list` shows current roles; the `admin` role also turns on `is_staff`, the others turn it off).
+- **Sign-in attempt limit** (`core/login_throttle.py`): after 5 failed attempts for the same account name
+  within 15 minutes, that account name is locked for 15 minutes; 30 failed attempts from the same IP lock
+  that IP (`LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_LOCKOUT_SECONDS`). While locked, the
+  password isn't checked at all (even a correct one is refused, the response is 429). The lock behaves the
+  same whether or not the account exists, and the error messages stay generic, so the account's existence
+  doesn't leak. A successful sign-in resets that account's counter. The username is never written to the
+  database in plain text (a keyed digest is stored), because a password typed into the username box by
+  mistake shouldn't stay in the records. Successful/failed/locked sign-ins land in the audit log
+  (`login_succeeded`, `login_failed`, `login_locked`); the account name is written only if it's an existing
+  account. `X-Forwarded-For` is not trusted. **Known trade-off:** account lockout lets an attacker
+  temporarily lock a specific account; on Docker Desktop every client may appear with the same gateway IP,
+  so there the IP limit effectively becomes a global limit. MFA and SSO are out of this project's scope.
+  To lift a lock before it expires, delete the rows under Admin → Failed logins.
+- **Sign-in page:** the error message is tied to the fields (`aria-describedby`/`aria-invalid`), a Caps Lock
+  warning, a loading state that prevents double submission, click targets of at least 24 px (WCAG 2.2),
+  and animation that respects the reduced-motion preference.
 - **Prompt injection:** `Event.features` and `summary` may be under attacker control and must be handed to
   the agent as data. There is no free-form command execution; `config_fix` only accepts allow-listed fixes.
 - Proxy endpoints require a shared secret; if the secret isn't set, all of them are closed. Sensor ingestion

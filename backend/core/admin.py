@@ -10,6 +10,7 @@ from .models import (
     DeviceService,
     EpssScore,
     Event,
+    FailedLogin,
     Finding,
     FirewallRule,
     Incident,
@@ -204,6 +205,23 @@ class CopilotConversationAdmin(admin.ModelAdmin):
     list_filter = ("mode",)
     search_fields = ("title", "created_by")
     readonly_fields = [f.name for f in CopilotConversation._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(FailedLogin)
+class FailedLoginAdmin(admin.ModelAdmin):
+    """Giriş deneme sınırının kayıtları (bkz. core/login_throttle.py). Elle eklenmez/değiştirilmez;
+    bir kilidi süresi dolmadan açmak için ilgili kayıtlar silinir (kullanıcı adı özet olarak tutulur,
+    IP'ye göre filtrelenebilir)."""
+
+    list_display = ("created_at", "ip", "username_key")
+    list_filter = ("ip",)
+    readonly_fields = ("created_at", "ip", "username_key")
 
     def has_add_permission(self, request):
         return False

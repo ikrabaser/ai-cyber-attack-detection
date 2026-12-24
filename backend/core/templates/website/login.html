@@ -104,12 +104,25 @@ try {
                 {% endif %}
             </div>
 
-            {% if form.errors %}
-                <div class="error-message" role="alert">
+            {% if locked_minutes %}
+                <div class="error-message is-locked" id="login-error" role="alert">
                     {% if lang == "tr" %}
-                        Giriş yapılamadı. Bilgilerinizi ve erişim yetkinizi kontrol edin.
+                        <strong>Çok fazla başarısız deneme.</strong>
+                        Güvenliğiniz için bu hesap adıyla giriş yaklaşık {{ locked_minutes }} dakika durduruldu.
+                        Sorun sürerse yöneticinize başvurun.
                     {% else %}
-                        Sign-in failed. Check your credentials and access permissions.
+                        <strong>Too many failed attempts.</strong>
+                        For your security, sign-in with this account name is paused for about
+                        {{ locked_minutes }} minute{{ locked_minutes|pluralize }}.
+                        If the problem continues, contact your administrator.
+                    {% endif %}
+                </div>
+            {% elif form.errors %}
+                <div class="error-message" id="login-error" role="alert">
+                    {% if lang == "tr" %}
+                        Giriş yapılamadı. Kullanıcı adınızı ve şifrenizi kontrol edin; hesabınızın bir panel rolü olmalı.
+                    {% else %}
+                        Sign-in failed. Check your username and password; your account needs a workspace role.
                     {% endif %}
                 </div>
             {% endif %}
@@ -131,14 +144,17 @@ try {
                     <div class="password-field">
                         {{ form.password }}
                         <button type="button" id="password-toggle"
-                                aria-pressed="false">
+                                aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">
                             {% if lang == "tr" %}Göster{% else %}Show{% endif %}
                         </button>
                     </div>
+                    <p class="field-hint" id="caps-warning" aria-live="polite" hidden>
+                        {% if lang == "tr" %}Caps Lock açık.{% else %}Caps Lock is on.{% endif %}
+                    </p>
                 </div>
 
-                <button type="submit" class="submit-button">
-                    <span>
+                <button type="submit" class="submit-button" id="submit-button">
+                    <span id="submit-label">
                         {% if lang == "tr" %}Çalışma alanına gir{% else %}Enter workspace{% endif %}
                     </span>
                     <span>&#8599;</span>
@@ -147,11 +163,15 @@ try {
 
             <div class="access-notice">
                 <span class="notice-dot"></span>
+                <span>
                 {% if lang == "tr" %}
-                    Yalnızca yetkili personel erişebilir.
+                    Yalnızca yetkili personel erişebilir. Hesapları ve rolleri yöneticiniz açar;
+                    erişemiyorsanız ona başvurun.
                 {% else %}
-                    Access is restricted to authorized personnel.
+                    Access is restricted to authorized personnel. Accounts and roles are created by
+                    your administrator; contact them if you can't get in.
                 {% endif %}
+                </span>
             </div>
         </div>
 
@@ -186,6 +206,36 @@ passwordToggle.addEventListener("click", () => {
     passwordToggle.textContent = shown
         ? (tr ? "Gizle" : "Hide")
         : (tr ? "Göster" : "Show");
+});
+
+// Hata varsa alanları hataya bağla (ekran okuyucu hangi alanın sorunlu olduğunu duyar).
+const loginError = document.getElementById("login-error");
+const username = document.getElementById("{{ form.username.id_for_label }}");
+if (loginError) {
+    for (const input of [username, password]) {
+        input.setAttribute("aria-describedby", "login-error");
+        input.setAttribute("aria-invalid", "true");
+    }
+}
+
+// Caps Lock uyarısı: parola alanındayken klavye olaylarından okunur.
+const capsWarning = document.getElementById("caps-warning");
+const updateCaps = (event) => {
+    if (typeof event.getModifierState === "function") {
+        capsWarning.hidden = !event.getModifierState("CapsLock");
+    }
+};
+password.addEventListener("keydown", updateCaps);
+password.addEventListener("keyup", updateCaps);
+password.addEventListener("blur", () => { capsWarning.hidden = true; });
+
+// Gönderirken düğmeyi kilitle: çift tıklama iki deneme sayılmasın.
+const loginForm = document.querySelector(".login-form");
+const submitButton = document.getElementById("submit-button");
+loginForm.addEventListener("submit", () => {
+    submitButton.disabled = true;
+    submitButton.setAttribute("aria-busy", "true");
+    document.getElementById("submit-label").textContent = tr ? "Giriş yapılıyor…" : "Signing in…";
 });
 
 {% include "website/login-v2.js" %}

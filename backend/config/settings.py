@@ -96,6 +96,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
+# Panel girişi deneme sınırı (bkz. core/login_throttle.py): pencere içinde bu kadar başarısız denemeden
+# sonra hesap adı (ya da IP) LOGIN_LOCKOUT_SECONDS boyunca kilitlenir.
+LOGIN_MAX_FAILURES = int(env("LOGIN_MAX_FAILURES", "5"))
+LOGIN_MAX_FAILURES_PER_IP = int(env("LOGIN_MAX_FAILURES_PER_IP", "30"))
+LOGIN_LOCKOUT_SECONDS = int(env("LOGIN_LOCKOUT_SECONDS", "900"))
+
 LANGUAGE_CODE = "tr"
 LANGUAGES = [
     ("tr", "Türkçe"),

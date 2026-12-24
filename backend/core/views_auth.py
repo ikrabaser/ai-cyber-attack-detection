@@ -1,11 +1,25 @@
+import math
 import secrets
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.utils.translation import get_language
 
-from . import rbac
+from . import audit, login_throttle, rbac
+
+UNKNOWN_ACCOUNT = "(bilinmeyen hesap)"
+
+
+def _audit_target(username):
+    """Denetim kaydında hesap adı yalnızca gerçekten var olan bir hesapsa yazılır: kullanıcı adı
+    kutusuna yanlışlıkla yazılmış bir parola kayda geçmesin."""
+    User = get_user_model()
+    username = (username or "").strip()
+    if username and User.objects.filter(**{User.USERNAME_FIELD: username}).exists():
+        return username[:100]
+    return UNKNOWN_ACCOUNT
 
 
 class WorkspaceAuthenticationForm(AuthenticationForm):
@@ -28,6 +42,42 @@ class WorkspaceAuthenticationForm(AuthenticationForm):
 class WorkspaceLoginView(LoginView):
     template_name = "website/login.html"
     authentication_form = WorkspaceAuthenticationForm
+
+    locked_seconds = 0
+
+    def _submitted_username(self):
+        return self.request.POST.get("username", "")
+
+    def post(self, request, *args, **kwargs):
+        # Kilit varsa parola HİÇ denetlenmez (doğru parola da reddedilir). Form bağlanmadan (unbound)
+        # yeniden çizilir: bağlı bir formun hatalarına erişmek kimlik doğrulamayı tetiklerdi.
+        username = self._submitted_username()
+        ip = login_throttle.client_ip(request)
+        remaining = login_throttle.lock_remaining(username, ip)
+        if remaining:
+            audit.record(f"ip:{ip or '-'}", "login_locked", _audit_target(username), "denied")
+            self.locked_seconds = remaining
+            form = self.get_form_class()(request, initial={"username": username.strip()[:150]})
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        username = self._submitted_username()
+        if username.strip():
+            ip = login_throttle.client_ip(self.request)
+            login_throttle.record_failure(username, ip)
+            audit.record(f"ip:{ip or '-'}", "login_failed", _audit_target(username), "denied")
+            # Bu deneme sınırı doldurduysa kullanıcı bunu bir sonraki denemede değil HEMEN görsün.
+            self.locked_seconds = login_throttle.lock_remaining(username, ip)
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        user = form.get_user()
+        login_throttle.record_success(self._submitted_username())
+        response = super().form_valid(form)
+        audit.record(f"user:{user.pk}", "login_succeeded", user.get_username(), "ok",
+                     ip=login_throttle.client_ip(self.request))
+        return response
 
     def get_success_url(self):
         # Always enter the authorized workspace.
@@ -57,6 +107,7 @@ class WorkspaceLoginView(LoginView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["nonce"] = self.csp_nonce
+        context["locked_minutes"] = math.ceil(self.locked_seconds / 60) if self.locked_seconds else 0
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )
