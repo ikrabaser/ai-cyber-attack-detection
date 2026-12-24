@@ -237,6 +237,15 @@ JavaScript neredeyse hiç değişmedi, yalnızca üstteki genel sayılar artık 
 Tema seçimi üst çubukta düz yazılı küçük bir menü (Sistem / Koyu / Açık). Panelde ve tanıtım
 sayfalarında, bir ekran boyu aşağı inince sağ altta bir "başa dön" düğmesi belirir. Giriş sayfasındaki
 laptop turunun 12 görseli de bu yeni panelden yeniden çekildi.
+
+**Tanıtım sayfasında "Gerçek bir saldırı" bölümü.** 24 Aralık 2026 lab doğrulamasının kayıtlarından
+(`lab/data/runs.jsonl`, `ssh.log`, `conn.log`): Hydra başladıktan 0,6 sn sonra Zeek ilk bağlantıları görür,
+48. saniyede ikinci dalga gelir, engel 70. ile 98. saniye arasında devreye girer (sensör → ajan önerisi →
+insan onayı), 98. saniyeden sonraki 34 bağlantı denemesinin hiçbiri yanıt almaz, 237. saniyede panelden geri
+alınınca hedef yeniden yanıt verir. Sayfa kaydıkça zaman ilerler; her nokta conn.log'daki bir bağlantı.
+Sensör, ajan ve onayın kendi saatleri veritabanında, bu dosyalarda yok; bu yüzden bölüm yalnızca "en geç 98
+saniye" der. Hareket azaltma tercihinde ve kısa ekranlarda animasyon yok, adımlar düz liste olarak görünür.
+Testler: `core/tests_landing_attack.py`.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
@@ -856,7 +865,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 970 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 978 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

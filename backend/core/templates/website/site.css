@@ -107,7 +107,8 @@ body {
     letter-spacing: -.022em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    /* hidden değil clip: hidden, body'yi kaydırma kabı yapar ve position: sticky'yi bozar. */
+    overflow-x: clip;
     transition: background-color .3s, color .3s;
 }
 
@@ -856,3 +857,64 @@ button, input { font: inherit; letter-spacing: inherit; }
 .to-top:hover { filter: brightness(1.1); }
 .to-top:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; transform: none; } }
+
+/* Gerçek bir saldırı (24 Aralık 2026 lab kayıtları). Her iki temada da koyu bir sahne.
+   Animasyonsuz hali (hareket azaltma, kısa ekran, JS yok) düz bir zaman çizelgesi ve liste. */
+.ra { --ra-text: #f5f5f7; --ra-muted: #86868b; --ra-red: #ff6961; --ra-line: rgba(255, 255, 255, .14); background: #000; color: var(--ra-text); }
+.ra .eyebrow, .ra .section-lede { color: var(--ra-muted); }
+.ra .section-title { color: var(--ra-text); }
+.ra-track { padding: 120px var(--gutter); }
+.ra-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+.ra-head { max-width: 680px; }
+.ra-clock { display: none; margin: 0; font-size: 96px; line-height: 1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ra-clock .mono { font-family: inherit; letter-spacing: -.04em; }
+.ra-clock small { margin-left: 6px; font-size: 28px; font-weight: 500; color: var(--ra-muted); letter-spacing: 0; }
+.ra-figure { margin: 56px 0 0; }
+.ra-axis { display: block; width: 100%; height: auto; overflow: visible; }
+.ra-grid { stroke: var(--ra-line); stroke-width: 1; }
+.ra-base { stroke: rgba(255, 255, 255, .32); stroke-width: 1; }
+.ra-lbl { fill: var(--ra-muted); font-family: inherit; }
+.ra-axis-narrow { display: none; }
+.ra-band { fill: rgba(255, 179, 64, .16); }
+.ra-c.ok rect, .ra-c.ok circle { fill: var(--ra-text); }
+.ra-c.no circle { fill: #000; stroke: var(--ra-red); stroke-width: 1.6; }
+.ra-head-line { display: none; stroke: var(--ra-text); stroke-width: 1.5; }
+.ra-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 18px; font-size: 13px; color: var(--ra-muted); }
+.ra-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; }
+.ra-legend i.ok { background: var(--ra-text); }
+.ra-legend i.no { border: 1.6px solid var(--ra-red); }
+.ra-legend i.band { border-radius: 2px; background: rgba(255, 179, 64, .45); }
+.ra-legend .ra-src { flex-basis: 100%; }
+.ra-steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px; }
+.ra-steps li { display: grid; gap: 4px; align-content: start; padding-top: 14px; border-top: 1px solid var(--ra-line); font-size: 15px; line-height: 1.45; color: var(--ra-muted); }
+.ra-steps b { font-size: 17px; font-weight: 600; color: var(--ra-text); }
+.ra-when { font-size: 13px; color: var(--ra-muted); }
+
+/* Kaydırmaya bağlı hali: bölüm yerinde durur, zaman ilerler */
+.ra.is-animated .ra-track { height: 340vh; padding: 0 var(--gutter); }
+.ra.is-animated .ra-stage { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 72px 0 40px; }
+.ra.is-animated .ra-clock { display: block; }
+.ra.is-animated .ra-figure { margin-top: 40px; }
+.ra.is-animated .ra-head-line { display: inline; }
+.ra.is-animated .ra-c { opacity: .12; transition: opacity .25s; }
+.ra.is-animated .ra-c.is-on { opacity: 1; }
+.ra.is-animated .ra-steps { position: relative; display: block; min-height: 150px; margin-top: 40px; }
+.ra.is-animated .ra-steps li { position: absolute; inset: 0 auto auto 0; max-width: 640px; padding-top: 0; border: 0; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+.ra.is-animated .ra-steps li.is-current { opacity: 1; transform: none; }
+.ra.is-animated .ra-steps b { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; }
+.ra.is-animated .ra-steps li > span:last-child { font-size: 19px; line-height: 1.4; }
+@media (max-width: 1000px) {
+    .ra-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ra-clock { font-size: 64px; }
+    .ra-top { align-items: flex-start; flex-direction: column; gap: 20px; }
+}
+@media (max-width: 600px) {
+    .ra-steps { grid-template-columns: 1fr; }
+    .ra-axis-wide { display: none; }
+    .ra-axis-narrow { display: block; }
+    .ra.is-animated .ra-head .section-lede { display: none; }
+    .ra.is-animated .ra-figure { margin-top: 24px; }
+    .ra-legend .ra-src { display: none; }
+    .ra.is-animated .ra-steps b { font-size: 22px; }
+    .ra.is-animated .ra-steps li > span:last-child { font-size: 17px; }
+}

@@ -1,0 +1,38 @@
+"""Tanıtım sayfasındaki "Gerçek bir saldırı" bölümü.
+
+Bölümün sayıları 24 Aralık 2026 lab kayıtlarından (lab/data/runs.jsonl, ssh.log, conn.log) elle
+alındı; bu testler sayfanın o verileri taşıdığını ve animasyonsuz da okunabildiğini denetler.
+"""
+
+import re
+
+from django.test import TestCase, override_settings
+
+
+@override_settings(SITE_LANDING_ENABLED=True)
+class RealAttackSectionTests(TestCase):
+    def setUp(self):
+        self.body = self.client.get("/").content.decode()
+
+    def test_section_is_on_the_landing_page(self):
+        self.assertIn('id="real-attack"', self.body)
+        self.assertIn("Gerçek bir saldırı", self.body)
+
+    def test_every_connection_from_conn_log_is_drawn_on_both_axes(self):
+        # 45 bağlantı: 1 tarama (önce), 9 yanıtlı SSH, 34 yanıtsız, 1 tarama (geri alındıktan sonra)
+        for axis in ("ra-axis-wide", "ra-axis-narrow"):
+            svg = self.body[self.body.index(f"ra-axis {axis}"):]
+            svg = svg[: svg.index("</svg>")]
+            self.assertEqual(svg.count('class="ra-c ok"'), 11, axis)
+            self.assertEqual(svg.count('class="ra-c no"'), 34, axis)
+
+    def test_steps_are_a_plain_ordered_list(self):
+        # Animasyon kapalıyken (hareket azaltma, JS yok) adımların hepsi metin olarak okunur.
+        steps = re.findall(r'<li data-t="([-0-9.]+)">', self.body)
+        self.assertEqual(steps, ["-44", "0", "0.6", "48.4", "70.4", "98", "154", "236.8"])
+
+    def test_english_copy(self):
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/"})
+        body = self.client.get("/").content.decode()
+        self.assertIn("A real attack", body)
+        self.assertIn("No reply", body)
