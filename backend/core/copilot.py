@@ -532,13 +532,13 @@ class CopilotAgent:
             )
         self._client = client
 
-    def _route(self, history, user_message, mode, provider=None):
+    def _route(self, history, user_message, mode, provider=None, model=None):
         tier, reason = llm.classify_chat(user_message, history, mode)
         if self._client is not None:
             return llm.Route(tier=tier, provider=llm.ANTHROPIC, model=settings.AGENT_MODEL, reason=reason,
                              chosen=provider in llm.PROVIDERS)
         if provider in llm.PROVIDERS:
-            return llm.chosen_route(provider, tier, reason)
+            return llm.chosen_route(provider, tier, reason, model=model)
         return llm.pick_route(tier, reason)
 
     def _dispatch(self, name, tool_input, mode, user):
@@ -550,7 +550,7 @@ class CopilotAgent:
             return _run_propose_action_tool(tool_input, user)
         return _run_readonly_tool(name, tool_input)
 
-    def _run_turns(self, history, user_message, mode, user, provider=None):
+    def _run_turns(self, history, user_message, mode, user, provider=None, model=None):
         """Ortak üretici: model->araç->model turlarını seçilen sağlayıcının (core.llm) akışlı API'siyle çalıştırır
         ve her adımı sırayla yield eder — {"type": "delta", "text": ...} (model metni parça parça
         geldikçe), {"type": "tool_call", "name", "input", "result"} (bir araç çağrısı tamamlanınca,
@@ -568,7 +568,7 @@ class CopilotAgent:
         messages = [dict(h) for h in history[-MAX_HISTORY_MESSAGES:]]
         messages.append({"role": "user", "content": user_message})
         tools = tools_for_mode(mode)
-        route = self._route(history, user_message, mode, provider)
+        route = self._route(history, user_message, mode, provider, model)
         trace = []
         final_text = ""
         streamed_any = False
@@ -628,7 +628,7 @@ class CopilotAgent:
             "model": route.describe(),
         }
 
-    def reply(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None):
+    def reply(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None, model=None):
         """history: [{"role": "user"|"assistant", "content": str}, ...] önceki turlar (düz metin).
         mode: Mode.ADVISOR/ANALYST/RESPONSE — araç setini ve sistem promptunu belirler. Müdahale
         modu, çağıranın (view katmanının) zaten yetki kontrolü yaptığını varsayar; yine de burada
@@ -637,20 +637,20 @@ class CopilotAgent:
         Döner: (yanıt_metni, iz) — iz, panelde "Kanıtlar" gibi gösterilebilecek araç çağrıları.
         Akışsız (tek seferde) kullanım için; arayüz artık reply_stream() kullanır."""
         final_text, trace = "", []
-        for event in self._run_turns(history, user_message, mode, user, provider):
+        for event in self._run_turns(history, user_message, mode, user, provider, model):
             if event["type"] == "done":
                 final_text, trace = event["text"], event["trace"]
         return final_text, trace
 
-    def reply_stream(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None):
+    def reply_stream(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None, model=None):
         """reply() ile birebir aynı mantık (bkz. _run_turns), ama SSE'ye uygun olay sözlükleri
         üretir — model yanıtı kullanıcıya PARÇA PARÇA akar, tek seferde beklemek yerine. Olaylar:
         {"type": "delta", "text": ...}, {"type": "tool_call", "name", "input", "result"},
         {"type": "done", "mode": ...} (mode, izin kontrolünden sonra fiilen kullanılan moddur —
         Müdahale'ye yükseltilemediyse "analyst" olarak gelir).
         provider: None/"auto" → küçük/büyük kuralı sağlayıcıyı seçer; "openai"/"anthropic" →
-        kullanıcının paneldeki seçimi (bkz. core.llm.chosen_route)."""
-        for event in self._run_turns(history, user_message, mode, user, provider):
+        kullanıcının paneldeki seçimi; model: o sağlayıcıda seçilen model (bkz. core.llm.chosen_route)."""
+        for event in self._run_turns(history, user_message, mode, user, provider, model):
             if event["type"] == "done":
                 yield {"type": "done", "mode": event["mode"], "model": event.get("model")}
             else:

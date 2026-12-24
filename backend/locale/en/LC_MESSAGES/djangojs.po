@@ -1442,3 +1442,9 @@ msgstr "Every message goes to this provider; its small or large model is still p
 
 msgid "senin seçimin"
 msgstr "your choice"
+
+msgid "Kurala göre"
+msgstr "By the rules"
+
+msgid "Kurala göre: kısa sorular küçük, ayrıntılı istekler büyük modele gider"
+msgstr "By the rules: short questions go to the small model, detailed requests to the large one"

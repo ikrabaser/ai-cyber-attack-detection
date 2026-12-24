@@ -248,6 +248,10 @@ AI_OPENAI_LARGE_MODEL = env("AI_OPENAI_LARGE_MODEL", "gpt-6.2-sol")
 AI_OPENAI_SMALL_EFFORT = env("AI_OPENAI_SMALL_EFFORT", "low")
 AI_OPENAI_LARGE_EFFORT = env("AI_OPENAI_LARGE_EFFORT", "medium")
 AI_OPENAI_MAX_OUTPUT_TOKENS = int(env("AI_OPENAI_MAX_OUTPUT_TOKENS", "4096"))
+# Paneldeki model listesinde gösterilecek modeller (virgülle). Yukarıdaki küçük/büyük modeller
+# listede yoksa kendiliğinden eklenir. Panelden yalnızca bu listedekiler seçilebilir.
+AI_ANTHROPIC_MODELS = env_list("AI_ANTHROPIC_MODELS", "claude-haiku-5-5,claude-sonnet-5-6,claude-opus-5-6")
+AI_OPENAI_MODELS = env_list("AI_OPENAI_MODELS", "gpt-6-luna,gpt-6.2-sol")
 
 # --- Bildirim (e-posta) ---------------------------------------------------
 

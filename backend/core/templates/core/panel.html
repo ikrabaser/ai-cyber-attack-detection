@@ -303,6 +303,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .cg-model-btn:hover{color:var(--text)}
 .cg-model-btn[aria-checked="true"]{color:var(--text);font-weight:600}
 .cg-model-btn:disabled{opacity:.4;cursor:not-allowed}
+.cg-model-select{margin-left:auto;appearance:none;-webkit-appearance:none;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);font:inherit;padding:0 2px 1px;cursor:pointer;max-width:45%}
+.cg-model-select:hover{border-bottom-color:var(--muted)}
+.cg-model-select option{background:var(--panel);color:var(--text)}
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
 /* Tam ekran modu: solda sabit "hazır sorular" rayı, sağda geniş sohbet */
 #cg-panel[data-mode="full"] .cg-panel-body{flex-direction:row}
@@ -1350,6 +1353,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         <button type="button" class="cg-model-btn" data-cg-provider="auto" role="radio" aria-checked="true" title="{% trans 'Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider' %}">{% trans "Otomatik" %}</button>
         <button type="button" class="cg-model-btn" data-cg-provider="openai" role="radio" aria-checked="false">OpenAI</button>
         <button type="button" class="cg-model-btn" data-cg-provider="anthropic" role="radio" aria-checked="false">Claude</button>
+        <select id="cg-model-select" class="cg-model-select" aria-label="{% trans 'Sağlayıcının modeli' %}" hidden></select>
       </div>
     </div>
   </div>
@@ -2941,7 +2945,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (!m || !m.model) return null;
     const tier = m.tier === 'large' ? gettext('büyük iş') : gettext('küçük iş');
     const why = LLM_REASON[m.reason] || '';
-    let text = `${m.model} · ${tier}` + (why ? ` (${why})` : '');
+    // Modeli kullanıcı seçtiyse küçük/büyük ayrımı modeli değiştirmedi; göstermek yanıltır.
+    let text = m.pinned ? m.model : `${m.model} · ${tier}` + (why ? ` (${why})` : '');
     if (m.chosen) text += ' · ' + gettext('senin seçimin');
     if (m.fallback) text += ' · ' + gettext('ilk sağlayıcı yanıt vermedi');
     return el('div', { cls: 'llm-line', text });
@@ -3003,6 +3008,23 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   // Model seçici: Otomatik (küçük/büyük kuralı) ya da sağlayıcıyı kullanıcı seçer (bkz. core/llm.py).
   const CG_PROVIDER_KEY = 'cg-provider';
   let cgProvider = 'auto';
+  let cgModel = '';  // boş: sağlayıcının küçük/büyük modeli kurala göre
+  const cgModelKey = (p) => 'cg-model-' + p;
+  function cgFillModelSelect(p) {
+    const select = $('cg-model-select');
+    const models = (cfg.llmModels || {})[p] || [];
+    if (p === 'auto' || !models.length) { select.hidden = true; cgModel = ''; return; }
+    select.replaceChildren(
+      el('option', { attrs: { value: '' }, text: gettext('Kurala göre') }),
+      ...models.map((m) => el('option', { attrs: { value: m }, text: m })),
+    );
+    let saved = '';
+    try { saved = localStorage.getItem(cgModelKey(p)) || ''; } catch {}
+    cgModel = models.includes(saved) ? saved : '';
+    select.value = cgModel;
+    select.title = gettext('Kurala göre: kısa sorular küçük, ayrıntılı istekler büyük modele gider');
+    select.hidden = false;
+  }
   function cgApplyProvider(p) {
     const avail = cfg.llmProviders || {};
     if (p !== 'auto' && !avail[p]) p = 'auto';
@@ -3012,6 +3034,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       b.setAttribute('aria-checked', String(on));
     }
     try { localStorage.setItem(CG_PROVIDER_KEY, p); } catch {}
+    cgFillModelSelect(p);
   }
   function initCgProvider() {
     const avail = cfg.llmProviders || {};
@@ -3027,6 +3050,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       }
       b.addEventListener('click', () => { if (!b.disabled) cgApplyProvider(p); });
     }
+    $('cg-model-select').addEventListener('change', (e) => {
+      cgModel = e.target.value;
+      try { localStorage.setItem(cgModelKey(cgProvider), cgModel); } catch {}
+    });
     let saved = null;
     try { saved = localStorage.getItem(CG_PROVIDER_KEY); } catch {}
     cgApplyProvider(saved || 'auto');
@@ -3095,7 +3122,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-CSRFToken': copilotCsrfToken() },
-        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, provider: cgProvider, conversation_id: cgConversationId }),
+        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, provider: cgProvider, model: cgProvider === 'auto' ? '' : cgModel, conversation_id: cgConversationId }),
       });
       const contentType = r.headers.get('Content-Type') || '';
       if (!contentType.includes('text/event-stream')) {

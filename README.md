@@ -543,6 +543,22 @@ belirlenir; seçim tarayıcıda hatırlanır ve yanıtın altında "senin seçim
 olmayan sağlayıcının düğmesi kapalıdır. Elle seçimde hata olursa diğer sağlayıcıya sessizce
 geçilmez, hata gösterilir. Olay incelemeleri her zaman otomatik yönlendirilir.
 
+Bir sağlayıcı seçilince yanında o sağlayıcının modelleri için küçük bir liste çıkar. "Kurala göre"
+seçiliyse küçük/büyük ayrımı geçerlidir; bir model seçilirse o sohbetteki her mesaj o modele gider.
+Listede yalnızca `.env`'deki `AI_ANTHROPIC_MODELS` ve `AI_OPENAI_MODELS` (virgülle ayrılmış) ile
+küçük/büyük modeller bulunur; sunucu bunların dışındaki bir model adını reddeder, panelden keyfi ve
+pahalı bir model çağrılamaz. Maliyet için her sağlayıcıyı tek modele sabitlemek de mümkün:
+
+```
+AGENT_MODEL=claude-sonnet-5-6
+AI_ANTHROPIC_SMALL_MODEL=claude-sonnet-5-6
+AI_OPENAI_SMALL_MODEL=gpt-6-luna
+AI_OPENAI_LARGE_MODEL=gpt-6-luna
+```
+
+"Akıl yürütme" (reasoning) ayarı yalnızca bunu destekleyen OpenAI modellerine (gpt-5 ve sonrası,
+o serisi) gönderilir; `gpt-4o-mini` gibi eski bir model yazılırsa istek yine çalışır.
+
 Bir sağlayıcı hata verirse (kota, kesinti) aynı iş diğer sağlayıcıyla bir kez daha denenir; ama
 yalnızca kullanıcı henüz hiçbir metin görmediyse ve hiçbir araç çalışmadıysa, böylece bir eylem
 önerisi iki kez oluşmaz. İkisi de başarısız olursa olay incelemesi eskisi gibi RuleAgent'a düşer.
@@ -952,7 +968,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1018 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1023 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

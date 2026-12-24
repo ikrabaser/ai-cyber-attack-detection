@@ -204,6 +204,7 @@ def panel(request):
             "mode": mode,
             "cyberguardResponseAllowed": copilot.user_can_use_response_mode(request.user),
             "llmProviders": llm.available_providers(),
+            "llmModels": llm.provider_models(),
             # Yalnızca yetkisiz düğmeleri gizlemek için; asıl denetim sunucuda (bkz. core/rbac.py).
             "can": rbac.capabilities(request.user),
             "channels": [
@@ -728,6 +729,10 @@ def copilot_view(request):
         return JsonResponse({"error": f"geçersiz sağlayıcı: {provider}"}, status=400)
     if provider != "auto" and not llm.has_key(provider):
         return JsonResponse({"error": f"{provider} için API anahtarı tanımlı değil"}, status=400)
+    # Model yalnızca bir sağlayıcı seçiliyken ve o sağlayıcının izinli listesindeyse kabul edilir.
+    model = str(payload.get("model") or "")
+    if model and (provider == "auto" or model not in llm.allowed_models(provider)):
+        return JsonResponse({"error": f"geçersiz model: {model}"}, status=400)
     if mode == copilot.Mode.RESPONSE and not copilot.user_can_use_response_mode(request.user):
         audit.record(f"user:{request.user.pk}", "cyberguard_response_mode_denied", "",
                      "refused", requested_mode=mode)
@@ -745,7 +750,8 @@ def copilot_view(request):
         assistant_chunks = []
         try:
             for event in agent.reply_stream(history, message, mode=mode, user=user,
-                                            provider=None if provider == "auto" else provider):
+                                            provider=None if provider == "auto" else provider,
+                                            model=model or None):
                 if event.get("type") == "tool_call":
                     tool_names.append(event.get("name"))
                 elif event.get("type") == "delta":
@@ -766,7 +772,7 @@ def copilot_view(request):
                         log.exception("CyberGuard sohbeti kaydedilemedi")
                 yield _sse_event(event)
             audit.record(f"user:{user.pk}", "cyberguard_chat", "", "ok",
-                         mode=mode, tool_calls=tool_names, provider=provider)
+                         mode=mode, tool_calls=tool_names, provider=provider, model=model or "auto")
         except Exception:  # noqa: BLE001 - Anthropic API hatası akışı çökertmemeli
             log.exception("CyberGuard yanıt üretemedi")
             yield _sse_event({

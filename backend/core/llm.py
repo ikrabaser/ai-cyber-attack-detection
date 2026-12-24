@@ -66,10 +66,12 @@ class Route:
                               # short_question, high_risk_event, low_risk_event (panel çevirir)
     fallback: bool = False    # ilk sağlayıcı hata verdi, bu ikincisi
     chosen: bool = False      # sağlayıcıyı kullanıcı panelde kendisi seçti (bkz. chosen_route)
+    pinned: bool = False      # modeli de kullanıcı seçti; küçük/büyük ayrımı model seçimini etkilemez
 
     def describe(self):
         return {"tier": self.tier, "provider": self.provider, "model": self.model,
-                "reason": self.reason, "fallback": self.fallback, "chosen": self.chosen}
+                "reason": self.reason, "fallback": self.fallback, "chosen": self.chosen,
+                "pinned": self.pinned}
 
 
 def _configured_provider(tier):
@@ -98,20 +100,42 @@ def pick_route(tier, reason=""):
     return Route(tier=tier, provider=provider, model=_model_for(tier, provider), reason=reason)
 
 
-def chosen_route(provider, tier, reason=""):
-    """Kullanıcının sohbette kendisi seçtiği sağlayıcı. Küçük/büyük ayrımı yine kurala göre yapılır
-    (o sağlayıcının küçük ya da büyük modeli); seçilen sağlayıcının anahtarı yoksa ImproperlyConfigured.
-    Seçim açık olduğu için hata durumunda diğer sağlayıcıya sessizce geçilmez."""
+def chosen_route(provider, tier, reason="", model=None):
+    """Kullanıcının sohbette kendisi seçtiği sağlayıcı (ve isteğe bağlı model). Model verilmezse
+    küçük/büyük ayrımı yine kurala göre yapılır (o sağlayıcının küçük ya da büyük modeli); verilirse
+    her mesaj o modele gider — yalnızca allowed_models() listesindekiler kabul edilir (panelden keyfi,
+    pahalı bir model adı gönderilemesin). Anahtar yoksa ImproperlyConfigured. Seçim açık olduğu için
+    hata durumunda diğer sağlayıcıya sessizce geçilmez."""
     if provider not in PROVIDERS:
         raise ValueError(f"bilinmeyen sağlayıcı: {provider}")
     if not has_key(provider):
         raise ImproperlyConfigured(f"{provider} için API anahtarı tanımlı değil.")
+    if model:
+        if model not in allowed_models(provider):
+            raise ValueError(f"izin verilmeyen model: {model}")
+        return Route(tier=tier, provider=provider, model=model, reason=reason, chosen=True, pinned=True)
     return Route(tier=tier, provider=provider, model=_model_for(tier, provider), reason=reason, chosen=True)
+
+
+def allowed_models(provider):
+    """Panelden seçilebilecek modeller: ayarlardaki liste + o sağlayıcının küçük/büyük modelleri."""
+    listed = settings.AI_ANTHROPIC_MODELS if provider == ANTHROPIC else settings.AI_OPENAI_MODELS
+    models = []
+    for m in [*listed, _model_for(SMALL, provider), _model_for(LARGE, provider)]:
+        m = (m or "").strip()
+        if m and m not in models:
+            models.append(m)
+    return models
 
 
 def available_providers():
     """Panelin model seçicisi için: hangi sağlayıcının anahtarı var."""
     return {p: has_key(p) for p in PROVIDERS}
+
+
+def provider_models():
+    """Panelin model listesi için: anahtarı olan her sağlayıcının seçilebilir modelleri."""
+    return {p: allowed_models(p) for p in PROVIDERS if has_key(p)}
 
 
 def fallback_route(route):
@@ -238,6 +262,16 @@ def openai_tools(tools):
     ]
 
 
+# "Akıl yürütme" (reasoning) ayarını destekleyen OpenAI modelleri: gpt-5 ve sonrası, o1/o3/o4...
+# Diğerlerine (ör. gpt-4o-mini, gpt-4.1) bu ayar ve şifreli akıl yürütme içeriği hiç gönderilmez,
+# yoksa API isteği reddeder.
+_OPENAI_REASONING_MODEL = re.compile(r"^(gpt-(5|6|7|8|9)|o\d)", re.IGNORECASE)
+
+
+def openai_supports_reasoning(model):
+    return bool(_OPENAI_REASONING_MODEL.match(model or ""))
+
+
 class OpenAISession:
     """OpenAI Responses API. store=False: inceleme verisi OpenAI tarafında saklanmasın; bu yüzden
     akıl yürütme öğeleri şifreli içerikleriyle (include) bir sonraki tura elle geri verilir."""
@@ -252,8 +286,10 @@ class OpenAISession:
 
     def _kwargs(self):
         kwargs = dict(model=self.model, instructions=self.system, input=self.input,
-                      max_output_tokens=self.max_tokens, store=False,
-                      include=["reasoning.encrypted_content"], reasoning={"effort": self.effort})
+                      max_output_tokens=self.max_tokens, store=False)
+        if openai_supports_reasoning(self.model):
+            kwargs["include"] = ["reasoning.encrypted_content"]
+            kwargs["reasoning"] = {"effort": self.effort}
         if self.tools:
             kwargs["tools"] = self.tools
         return kwargs

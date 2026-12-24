@@ -266,3 +266,47 @@ class ProviderChoiceTests(TestCase):
         self.assertIn('"llmProviders": {"anthropic": true, "openai": false}', html)
         self.assertIn('data-cg-provider="openai"', html)
         self.assertIn("provider: cgProvider", html)
+
+
+@override_settings(**BOTH, AI_ANTHROPIC_MODELS=["claude-haiku-5-5", "claude-sonnet-5-6"],
+                   AI_OPENAI_MODELS=["gpt-6-luna", "gpt-4o-mini"])
+class ModelChoiceTests(TestCase):
+    def test_reasoning_only_for_models_that_support_it(self):
+        self.assertTrue(llm.openai_supports_reasoning("gpt-6-luna"))
+        self.assertTrue(llm.openai_supports_reasoning("gpt-5.4-mini"))
+        self.assertTrue(llm.openai_supports_reasoning("o3"))
+        self.assertFalse(llm.openai_supports_reasoning("gpt-4o-mini"))
+        self.assertFalse(llm.openai_supports_reasoning("gpt-4.1"))
+        client = oa_client(oa_response(oa_message("Tamam.")))
+        llm.open_session(llm.Route(llm.SMALL, llm.OPENAI, "gpt-4o-mini"), "s", [], [], client=client).step()
+        sent = client.responses.create.call_args.kwargs
+        self.assertNotIn("reasoning", sent)
+        self.assertNotIn("include", sent)
+        self.assertFalse(sent["store"])
+
+    def test_allowed_models_include_the_configured_small_and_large(self):
+        self.assertEqual(llm.allowed_models("anthropic"), ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5"])
+        self.assertEqual(llm.allowed_models("openai"), ["gpt-6-luna", "gpt-4o-mini", "gpt-6.2-sol"])
+
+    def test_pinned_model_is_used_for_every_message(self):
+        an = an_client(response([text_block("Sonnet.")], "end_turn"))
+        with use_clients(oa_client(), an):
+            events = list(CopilotAgent().reply_stream([], "selam", mode=Mode.ANALYST,
+                                                      provider="anthropic", model="claude-sonnet-5-6"))
+        self.assertEqual(an.messages.stream.call_args.kwargs["model"], "claude-sonnet-5-6")
+        self.assertTrue(events[-1]["model"]["pinned"])
+
+    def test_unknown_model_is_refused(self):
+        with self.assertRaises(ValueError):
+            llm.chosen_route("openai", llm.SMALL, model="gpt-6.3-astra")
+
+    def test_view_validates_model(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        post = lambda body: self.client.post("/panel/api/copilot/", data=json.dumps(body), content_type="application/json")
+        self.assertEqual(post({"message": "a", "provider": "openai", "model": "gpt-6.3-astra"}).status_code, 400)
+        self.assertEqual(post({"message": "a", "provider": "auto", "model": "gpt-6-luna"}).status_code, 400)
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('"llmModels": {"anthropic": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5"]', html)
+        self.assertIn('id="cg-model-select"', html)
