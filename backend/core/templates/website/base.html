@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z' fill='%2386868b'/%3E%3C/svg%3E">
+<title>{% block title %}CyberGuard{% endblock %}</title>
+<script nonce="{{ nonce }}">
+/* Tema: panelle aynı ayar ("soc-theme": dark | light | system). İlk boyamadan önce uygulanır. */
+(() => {
+    let mode = "system";
+    try { mode = localStorage.getItem("soc-theme") || "system"; } catch {}
+    if (!["dark", "light", "system"].includes(mode)) mode = "system";
+    const light = mode === "light" || (mode === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    document.documentElement.classList.add("js");
+})();
+</script>
+<link rel="preload" href="/site/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style nonce="{{ nonce }}">
+{% include "website/site.css" %}
+</style>
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+<header class="topbar">
+    <a href="{% if landing_enabled %}/{% else %}{% url 'workspace-login' %}{% endif %}" class="brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="mark" d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z"/>
+            <path class="tick" d="M8.2 12.2l2.6 2.5 5-5.2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        CyberGuard
+    </a>
+    <nav class="topnav" aria-label="{% if tr %}Üst menü{% else %}Top menu{% endif %}">
+{% block nav %}{% endblock %}
+        <div class="tools">
+            <form action="{% url 'set_language' %}" method="post" class="language">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% block lang_next %}/{% endblock %}">
+                <button name="language" value="tr"{% if tr %} aria-current="true"{% endif %}>TR</button>
+                <button name="language" value="en"{% if not tr %} aria-current="true"{% endif %}>EN</button>
+            </form>
+            <button type="button" class="theme-toggle" id="theme-toggle"
+                    aria-label="{% if tr %}Açık ya da koyu tema{% else %}Light or dark theme{% endif %}">
+                <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+    </nav>
+</header>
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <span>{% if tr %}CyberGuard · Yapay zekâ destekli saldırı tespit ve müdahale sistemi · Bitirme projesi{% else %}CyberGuard · AI-supported attack detection and response system · Graduation project{% endif %}</span>
+    <nav aria-label="{% if tr %}Alt bağlantılar{% else %}Footer links{% endif %}">
+        {% if landing_enabled %}<a href="/">{% if tr %}Ana sayfa{% else %}Home{% endif %}</a>{% endif %}
+        <a href="{% url 'workspace-login' %}">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</a>
+        <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+    </nav>
+</footer>
+
+<script nonce="{{ nonce }}">
+(() => {
+    const root = document.documentElement;
+    // Tema: panelle aynı ayar. Düğme açık/koyu arasında geçer ve seçimi kaydeder.
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const next = root.dataset.theme === "light" ? "dark" : "light";
+        root.dataset.theme = next;
+        try { localStorage.setItem("soc-theme", next); } catch {}
+    });
+
+    // Kaydırdıkça beliren bölümler; hareket azaltma tercihinde CSS bunu zaten kapatır.
+    const items = document.querySelectorAll(".reveal-on-scroll");
+    if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) { entry.target.classList.add("is-visible"); io.unobserve(entry.target); }
+            }
+        }, { rootMargin: "0px 0px -8% 0px" });
+        items.forEach((el) => io.observe(el));
+    } else {
+        items.forEach((el) => el.classList.add("is-visible"));
+    }
+})();
+</script>
+{% block page_script %}{% endblock %}
+</body>
+</html>

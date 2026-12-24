@@ -102,6 +102,11 @@ LOGIN_MAX_FAILURES = int(env("LOGIN_MAX_FAILURES", "5"))
 LOGIN_MAX_FAILURES_PER_IP = int(env("LOGIN_MAX_FAILURES_PER_IP", "30"))
 LOGIN_LOCKOUT_SECONDS = int(env("LOGIN_LOCKOUT_SECONDS", "900"))
 
+# Tanıtım sayfası (/). Demo ve proje sunumu için açık. Bir şirkete kurulumda kapatılması önerilir:
+# kapalıyken / doğrudan /login/'e yönlenir, giriş adresine ulaşan biri ürünün iç yapısını
+# (modeller, roller, güvenlik kuralları) anlatan sayfayı görmez.
+SITE_LANDING_ENABLED = env_bool("SITE_LANDING_ENABLED", True)
+
 LANGUAGE_CODE = "tr"
 LANGUAGES = [
     ("tr", "Türkçe"),

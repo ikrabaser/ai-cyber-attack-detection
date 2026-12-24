@@ -90,23 +90,32 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   IP'siyle görünebildiğinden IP sınırı orada fiilen genel bir sınıra dönüşür. MFA ve SSO bu projenin
   kapsamı dışında.
   Bir kilidi süresi dolmadan açmak için Admin → Failed logins kayıtlarını silmek yeterli.
-- **Giriş sayfası:** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock uyarısı,
-  çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), hareket azaltma
-  tercihine uyan animasyon. Sayfa uzun bir ürün sayfası gibi kurgulandı: en üstte başlık, birleşik (iki
-  satırlı) kayan etiketli form ve CSS ile çizilmiş bir dizüstü ekranında panel turu (Canlı görünüm, Müdahale
-  merkezi, Model değerlendirmesi; ikonlu, kutulu sekmelerle seçilir; 6 sn'de bir geçer, fare ekranın üstündeyken
-  bekler, bir sekmeye tıklanınca kendiliğinden ilerlemeyi bırakır, oynat/duraklat düğmesiyle durdurulup
-  yeniden başlatılır, hareket azaltma tercihinde kendiliğinden başlamaz); aşağı kaydırınca dört özet kartı (tespit süresi, modeller, roller, ayardan okunan engel süresi), dört adımda nasıl çalıştığı,
-  örnek bir onay kartıyla insan onayı, platform yetenekleri, güvenlik modeli, rol tablosu ve sayfanın sonunda
-  forma geri dönen bir "Oturum aç" düğmesi. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da
-  `soc-theme`) kullanır, yani girişte seçilen tema panelde de geçerli olur; dil de Django'nun dil çereziyle
-  panele taşınır (test: `LoginCarriesPreferencesTests`). Tur görselleri dil ve temaya göre değişir (3 görünüm × 2 dil × 2 tema = 12 dosya). Ölçüler Apple'ın sitesinden alınan değerlere göre ayarlandı
-  (17 px gövde, hafif negatif harf aralığı, 44 px yarı saydam üst çubuk, hap düğmeler). Font (Inter,
-  SIL OFL lisanslı, `core/website_assets/INTER-LICENSE.txt`) ve ürün görseli dış CDN'den değil
-  `core/website_assets/` altından, beyaz listeli `/site/<ad>` uç noktasıyla servis edilir (CSP:
-  `font-src 'self'`, `img-src 'self'`). **Giriş sayfası oturum açmadan herkese açık olduğu için ürün
-  görselleri (`panel-<görünüm>-<dil>-<tema>.webp`) gerçek lab verisi değil, yalnızca dokümantasyon IP aralıkları
-  (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24) içeren yapay olaylarla çekilmiş panel ekranlarıdır.**
+- **Tanıtım ve giriş ayrı sayfalar:** `/` ürünü anlatan tanıtım sayfası, `/login/` yalnızca oturum açma
+  formu. Kendi kendine kayıt yok: bir güvenlik paneline herkesin hesap açabilmesi açık olurdu, hesapları
+  ve rolleri yönetici açar. Bir şirkete kurulumda `.env` içinde `SITE_LANDING_ENABLED=false` yapılması
+  önerilir: `/` doğrudan `/login/`'e gider ve giriş adresine ulaşan biri modelleri, rolleri ve güvenlik
+  kurallarını anlatan sayfayı görmez (test: `LandingAndSignInSplitTests`). İki sayfa aynı şablonu
+  (`website/base.html`) ve stil dosyasını (`website/site.css`) paylaşır.
+- **Giriş sayfası (`/login/`):** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock
+  uyarısı, çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), birleşik
+  (iki satırlı) kayan etiketli form. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da
+  `soc-theme`) kullanır, yani seçilen tema panelde de geçerli olur; dil de Django'nun dil çereziyle panele
+  taşınır (test: `LoginCarriesPreferencesTests`).
+- **Tanıtım sayfası (`/`):** ortada başlık ve "Oturum aç" düğmesi; altında CSS ile çizilmiş bir dizüstü
+  ekranında panel turu (Canlı görünüm, Müdahale merkezi, Model değerlendirmesi; ikonlu, kutulu sekmelerle
+  seçilir; 6 sn'de bir geçer, fare ekranın üstündeyken bekler, bir sekmeye tıklanınca kendiliğinden
+  ilerlemeyi bırakır, oynat/duraklat düğmesiyle durdurulup yeniden başlatılır, hareket azaltma tercihinde
+  kendiliğinden başlamaz); aşağı kaydırınca dört özet kartı (tespit süresi, modeller, roller, ayardan
+  okunan engel süresi), dört adımda nasıl çalıştığı, örnek bir onay kartıyla insan onayı, platform
+  yetenekleri, güvenlik modeli ve rol tablosu. Tur görselleri dil ve temaya göre değişir (3 görünüm × 2 dil
+  × 2 tema = 12 dosya).
+- **Ortak görünüm:** ölçüler Apple'ın sitesinden alınan değerlere göre ayarlandı (17 px gövde, hafif negatif
+  harf aralığı, 44 px yarı saydam üst çubuk, hap düğmeler). Font (Inter, SIL OFL lisanslı,
+  `core/website_assets/INTER-LICENSE.txt`) ve görseller dış CDN'den değil `core/website_assets/` altından,
+  beyaz listeli `/site/<ad>` uç noktasıyla servis edilir (CSP: `font-src 'self'`, `img-src 'self'`).
+  **Tanıtım sayfası herkese açık olduğu için görseller (`panel-<görünüm>-<dil>-<tema>.webp`) gerçek lab
+  verisi değil, yalnızca dokümantasyon IP aralıkları (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24)
+  içeren yapay olaylarla çekilmiş panel ekranlarıdır.**
 - **Prompt injection:** `Event.features` ve `summary` saldırgan kontrolünde olabilir; agent'a veri
   olarak verilmeli. Serbest komut yok, `config_fix` yalnızca izin listesindeki düzeltmeleri kabul eder.
 - Proxy uç noktaları ortak sır ister; sır tanımlı değilse hepsi kapalıdır. Sensör girişi Bearer token ister.

@@ -119,8 +119,7 @@ class WorkspaceLoginView(LoginView):
         context["locked_minutes"] = math.ceil(self.locked_seconds / 60) if self.locked_seconds else 0
         context["login_max_failures"] = settings.LOGIN_MAX_FAILURES
         context["lockout_minutes"] = math.ceil(settings.LOGIN_LOCKOUT_SECONDS / 60)
-        context["block_minutes"] = math.ceil(settings.AUTO_BLOCK_TTL_SECONDS / 60)
-        context["max_block_minutes"] = math.ceil(settings.MAX_AUTO_BLOCK_TTL_SECONDS / 60)
+        context["landing_enabled"] = settings.SITE_LANDING_ENABLED
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )

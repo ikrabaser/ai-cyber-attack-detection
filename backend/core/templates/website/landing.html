@@ -1,0 +1,419 @@
+{% extends "website/base.html" %}
+{% comment %}
+Tanıtım sayfası (/). Ürünü anlatır; oturum açma formu burada değil, /login/ sayfasında.
+Müşteri kurulumunda SITE_LANDING_ENABLED=false ile kapatılır: o zaman / doğrudan /login/'e gider ve
+giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında bilgi görmez.
+{% endcomment %}
+{% block title %}{% if tr %}CyberGuard — Yapay zekâ destekli saldırı tespiti{% else %}CyberGuard — AI-supported attack detection{% endif %}{% endblock %}
+{% block lang_next %}/{% endblock %}
+{% block body_class %}page-landing{% endblock %}
+
+{% block nav %}
+        <a href="#how">{% if tr %}Nasıl çalışır{% else %}How it works{% endif %}</a>
+        <a href="#platform">Platform</a>
+        <a href="#security">{% if tr %}Güvenlik modeli{% else %}Security model{% endif %}</a>
+        <a class="nav-cta" href="{% url 'workspace-login' %}">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</a>
+{% endblock %}
+
+{% block content %}
+<!-- 1 · Tanıtım ---------------------------------------------------------------- -->
+<section class="intro" aria-labelledby="intro-title">
+    <div class="intro-text">
+        {% if tr %}
+            <h1 id="intro-title">Tehdidi görün.<br>Kararı siz verin.</h1>
+            <p class="lede">Trafiği izleyen üç model, kanıt toplayan bir ajan ve her eylemi onaylayan siz.</p>
+        {% else %}
+            <h1 id="intro-title">See the threat.<br>Make the call.</h1>
+            <p class="lede">Three models watching the traffic, an agent gathering evidence, and you approving every action.</p>
+        {% endif %}
+        <div class="intro-actions">
+            <a class="cta" href="{% url 'workspace-login' %}">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</a>
+            <a class="text-link" href="#how">{% if tr %}Nasıl çalıştığını görün{% else %}See how it works{% endif %}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
+    </div>
+
+    <figure class="product product-wide">
+        <div class="laptop">
+            <div class="laptop-lid">
+                <span class="laptop-cam" aria-hidden="true"></span>
+                <div class="laptop-screen" id="tour-screen">
+                <div class="slide is-active" data-slide="0">
+                    <img class="shot-dark" src="/site/panel-live-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async"
+                         alt="{% if tr %}CyberGuard panelinin Canlı görünüm sekmesi: özet sayaçlar ve kaynaktan hedefe bağlantı haritası{% else %}The CyberGuard panel's Live view tab: summary counters and the source-to-target connection map{% endif %}">
+                    <img class="shot-light" src="/site/panel-live-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                </div>
+                <div class="slide" data-slide="1" aria-hidden="true">
+                    <img class="shot-dark" src="/site/panel-actions-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async" loading="lazy"
+                         alt="{% if tr %}Panelin Müdahaleler sekmesi: onay bekleyen üç IP engelleme önerisi ve eylem listesi{% else %}The panel's Responses tab: three IP block proposals awaiting approval and the action list{% endif %}">
+                    <img class="shot-light" src="/site/panel-actions-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                </div>
+                <div class="slide" data-slide="2" aria-hidden="true">
+                    <img class="shot-dark" src="/site/panel-models-{{ lang }}-dark.webp" width="1600" height="1000" decoding="async" loading="lazy"
+                         alt="{% if tr %}Panelin Model değerlendirmesi sekmesi: XGBoost ile kuralların makro-F1 ve yanlış alarm oranları{% else %}The panel's Model evaluation tab: macro-F1 and false-alarm rates for XGBoost and the rules{% endif %}">
+                    <img class="shot-light" src="/site/panel-models-{{ lang }}-light.webp" width="1600" height="1000" decoding="async" loading="lazy" alt="">
+                </div>
+                </div>
+            </div>
+            <div class="laptop-base" aria-hidden="true"><span class="laptop-notch"></span></div>
+        </div>
+        <div class="tour" role="group" aria-label="{% if tr %}Panel turu: görünüm seçin{% else %}Panel tour: choose a view{% endif %}">
+            <button type="button" class="tour-tab is-active" data-slide="0" aria-pressed="true" aria-controls="tour-screen">
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg>
+                <span class="tour-text">
+                <span class="tour-name">{% if tr %}Canlı görünüm{% else %}Live view{% endif %}</span>
+                <span class="tour-desc">{% if tr %}Kaynaktan hedefe her bağlantı{% else %}Every source-to-target connection{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button type="button" class="tour-tab" data-slide="1" aria-pressed="false" aria-controls="tour-screen">
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V5.8z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span class="tour-text">
+                <span class="tour-name">{% if tr %}Müdahale merkezi{% else %}Response center{% endif %}</span>
+                <span class="tour-desc">{% if tr %}Ajan önerir, siz onaylarsınız{% else %}The agent proposes, you approve{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button type="button" class="tour-tab" data-slide="2" aria-pressed="false" aria-controls="tour-screen">
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+                <span class="tour-text">
+                <span class="tour-name">{% if tr %}Model değerlendirmesi{% else %}Model evaluation{% endif %}</span>
+                <span class="tour-desc">{% if tr %}XGBoost ve kurallar, aynı testte{% else %}XGBoost and the rules, on the same test{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button type="button" class="tour-play" id="tour-play" aria-pressed="false"
+                    data-label-pause="{% if tr %}Turu duraklat{% else %}Pause the tour{% endif %}"
+                    data-label-play="{% if tr %}Turu oynat{% else %}Play the tour{% endif %}"
+                    aria-label="{% if tr %}Turu oynat{% else %}Play the tour{% endif %}">
+                <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/></svg>
+                <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
+            </button>
+        </div>
+        <figcaption>{% if tr %}Yapay verilerle örnek ekranlar · dokümantasyon IP aralıkları{% else %}Sample screens with synthetic data · documentation IP ranges{% endif %}</figcaption>
+    </figure>
+</section>
+
+<!-- 2 · Kısaca: dört sayı, her biri küçük bir gösterimle -------------------- -->
+<section class="glance" aria-label="{% if tr %}Kısaca{% else %}At a glance{% endif %}">
+    <div class="glance-grid">
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Tespit süresi{% else %}Time to detect{% endif %}</p>
+            <p class="glance-value">~20 <small>{% if tr %}sn{% else %}s{% endif %}</small></p>
+            <div class="timeline" aria-hidden="true">
+                <span class="seg seg-window"></span><span class="seg seg-grace"></span><span class="seg-dot"></span>
+            </div>
+            <div class="timeline-legend mono" aria-hidden="true">
+                <span>{% if tr %}pencere 10 sn{% else %}window 10 s{% endif %}</span><span>{% if tr %}bekleme 8 sn{% else %}grace 8 s{% endif %}</span><span>{% if tr %}panel{% else %}panel{% endif %}</span>
+            </div>
+            <p class="glance-note">{% if tr %}Saldırıdan panele, lab ölçümü.{% else %}From attack to panel, measured in the lab.{% endif %}</p>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Model katmanı{% else %}Model layer{% endif %}</p>
+            <p class="glance-value">3 <small>{% if tr %}model{% else %}models{% endif %}</small></p>
+            <ul class="model-list">
+                {% if tr %}
+                    <li><b>XGBoost</b><span>bilinen saldırı</span></li>
+                    <li><b>Autoencoder</b><span>normalden sapma</span></li>
+                    <li><b>LSTM</b><span>zamana yayılan örüntü</span></li>
+                {% else %}
+                    <li><b>XGBoost</b><span>known attacks</span></li>
+                    <li><b>Autoencoder</b><span>anomalies</span></li>
+                    <li><b>LSTM</b><span>patterns over time</span></li>
+                {% endif %}
+            </ul>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Erişim{% else %}Access{% endif %}</p>
+            <p class="glance-value">5 <small>{% if tr %}rol{% else %}roles{% endif %}</small></p>
+            <div class="role-stack" aria-hidden="true">
+                {% if tr %}
+                    <span title="Görüntüleyici">G</span><span title="Analist">A</span><span title="Müdahale sorumlusu">M</span><span title="Güvenlik mühendisi">GM</span><span title="Yönetici">Y</span>
+                {% else %}
+                    <span title="Viewer">V</span><span title="Analyst">A</span><span title="Responder">R</span><span title="Security engineer">SE</span><span title="Administrator">AD</span>
+                {% endif %}
+            </div>
+            <p class="glance-note">{% if tr %}Görüntüleyiciden yöneticiye; her karar sunucuda denetlenir.{% else %}From viewer to administrator; every decision is checked on the server.{% endif %}</p>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Geri alınabilirlik{% else %}Reversibility{% endif %}</p>
+            <p class="glance-value">{{ block_minutes }} <small>{% if tr %}dk{% else %}min{% endif %}</small></p>
+            <div class="ttl" aria-hidden="true">
+                <svg viewBox="0 0 44 44" width="44" height="44"><circle class="ttl-track" cx="22" cy="22" r="18"/><circle class="ttl-left" cx="22" cy="22" r="18" pathLength="100"/></svg>
+                <span class="mono">{% if tr %}süre doluyor{% else %}expiring{% endif %}</span>
+            </div>
+            <p class="glance-note">{% if tr %}Varsayılan engel süresi; en fazla {{ max_block_minutes }} dk. Süre dolunca engel kendiliğinden kalkar.{% else %}Default block time; at most {{ max_block_minutes }} min. When it expires, the block lifts itself.{% endif %}</p>
+        </article>
+
+    </div>
+</section>
+
+<!-- 3 · Nasıl çalışır ----------------------------------------------------------- -->
+<section class="section" id="how">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Nasıl çalışır{% else %}How it works{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Tespitten karara,<br>dört adım.{% else %}From detection to decision,<br>in four steps.{% endif %}</h2>
+        <p class="section-lede">{% if tr %}Her adım bir öncekinin çıktısını alır; hiçbiri insanı devreden çıkarmaz.{% else %}Each step takes the output of the one before; none of them takes the human out of the loop.{% endif %}</p>
+    </div>
+    <div class="steps">
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">01</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l2-5 3 10 3-7 2 2h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            {% if tr %}<h3>Algıla</h3><p>Zeek ağ trafiğini okur; bağlantılar kaynak IP başına 10 saniyelik pencerelere bölünür.</p>{% else %}<h3>Observe</h3><p>Zeek reads the network traffic; connections are grouped into 10-second windows per source IP.</p>{% endif %}
+            <span class="mono">conn.log · ssh.log</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">02</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            {% if tr %}<h3>Puanla</h3><p>Üç model pencereyi puanlar; risk eşiği geçerse bir olay oluşur ve kuyruğa girer.</p>{% else %}<h3>Score</h3><p>Three models score each window; when risk crosses the threshold an event is created and queued.</p>{% endif %}
+            <span class="mono">XGBoost · Autoencoder · LSTM</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">03</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            {% if tr %}<h3>İncele</h3><p>Ajan salt okunur araçlarla kanıt toplar; yapabildiği tek yazma işlemi bir eylem önermektir.</p>{% else %}<h3>Investigate</h3><p>The agent gathers evidence with read-only tools; the only write it can make is to propose an action.</p>{% endif %}
+            <span class="mono">propose_action</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">04</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            {% if tr %}<h3>Karar ver</h3><p>Politika katmanı öneriyi süzer; yetkili rol onaylar, reddeder ya da geri alır.</p>{% else %}<h3>Decide</h3><p>The policy layer filters the proposal; an authorized role approves, rejects or rolls it back.</p>{% endif %}
+            <span class="mono">advise · dry_run · enforce</span>
+        </article>
+    </div>
+</section>
+
+<!-- 4 · Karar ------------------------------------------------------------------- -->
+<section class="section alt">
+    <div class="split">
+        <div class="reveal-on-scroll">
+            <p class="eyebrow">{% if tr %}İnsan onayı{% else %}Human approval{% endif %}</p>
+            <h2 class="section-title">{% if tr %}Ajan önerir.<br>Siz karar verirsiniz.{% else %}The agent proposes.<br>You decide.{% endif %}</h2>
+            <ul class="checks">
+                {% if tr %}
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Kanıt izi.</b> <em>Ajanın hangi aracı çağırıp ne gördüğü onaydan önce panelde.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Öngörülen etki.</b> <em>Eylem uygulanmadan dijital ikizde denenir: neyi etkileyeceği kartta yazar.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Korumalı hedefler.</b> <em>Listedeki IP ve sunucular hiçbir koşulda engellenmez.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Geri alınabilir.</b> <em>Her engel süreli; tek tıkla geri alınır, her adım denetim kaydında.</em></span></li>
+                {% else %}
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Evidence trail.</b> <em>Which tools the agent called and what it saw is in the panel before you approve.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Predicted impact.</b> <em>Each action is tried on the digital twin first: the card says what it would affect.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Protected targets.</b> <em>Listed IPs and hosts are never blocked, under any condition.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Reversible.</b> <em>Every block expires; one click rolls it back, every step is in the audit log.</em></span></li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <figure class="demo reveal-on-scroll">
+            <div class="demo-card" aria-label="{% if tr %}Örnek onay kartı{% else %}Sample approval card{% endif %}">
+                <div class="demo-head">
+                    <span>{% if tr %}Onay bekleyen eylem{% else %}Pending action{% endif %}</span>
+                    <span class="badge">{% if tr %}Kararınızı bekliyor{% else %}Awaiting your decision{% endif %}</span>
+                </div>
+                <div class="demo-body">
+                    <div class="demo-title">{% if tr %}IP engelle{% else %}Block IP{% endif %} · <span class="mono">203.0.113.24</span></div>
+                    <dl class="demo-rows">
+                        {% if tr %}
+                            <div><dt>Saldırı türü</dt><dd>port_scan (T1046)</dd></div>
+                            <div><dt>Risk</dt><dd>0,92 · yüksek</dd></div>
+                            <div><dt>Hedef</dt><dd>Olayın kaynak adresi</dd></div>
+                            <div><dt>Öngörülen etki</dt><dd>Bilinen hiçbir cihazımız değil</dd></div>
+                            <div><dt>Engel süresi</dt><dd>10 dakika, sonra kendiliğinden kalkar</dd></div>
+                            <div><dt>Öneren</dt><dd>claude-agent</dd></div>
+                        {% else %}
+                            <div><dt>Attack type</dt><dd>port_scan (T1046)</dd></div>
+                            <div><dt>Risk</dt><dd>0.92 · high</dd></div>
+                            <div><dt>Target</dt><dd>The event's source address</dd></div>
+                            <div><dt>Predicted impact</dt><dd>Not one of our known devices</dd></div>
+                            <div><dt>Block time</dt><dd>10 minutes, then lifts itself</dd></div>
+                            <div><dt>Proposed by</dt><dd>claude-agent</dd></div>
+                        {% endif %}
+                    </dl>
+                    <div class="demo-actions" aria-hidden="true">
+                        <span class="yes">{% if tr %}Onayla{% else %}Approve{% endif %}</span>
+                        <span class="no">{% if tr %}Reddet{% else %}Reject{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+            <figcaption class="demo-note">{% if tr %}Örnek kart · yapay veri, dokümantasyon IP aralığı{% else %}Sample card · synthetic data, documentation IP range{% endif %}</figcaption>
+        </figure>
+    </div>
+</section>
+
+<!-- 5 · Platform ---------------------------------------------------------------- -->
+<section class="section" id="platform">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">Platform</p>
+        <h2 class="section-title">{% if tr %}Tek çalışma alanı.<br>Her soruya bir yanıt.{% else %}One workspace.<br>An answer for every question.{% endif %}</h2>
+    </div>
+    <div class="bento">
+        <article class="tile wide reveal-on-scroll">
+            <span class="kicker">CyberGuard</span>
+            {% if tr %}
+                <h3>Panel verisini bilen güvenlik asistanı.</h3>
+                <p>Danışman genel soruları yanıtlar, Analist canlı olay ve incident'leri sorgular, Müdahale modu eylem önerir; öneri yine insan onayından geçer.</p>
+                <div class="chips"><span>Danışman</span><span>Analist</span><span>Müdahale</span></div>
+            {% else %}
+                <h3>A security assistant that knows your panel data.</h3>
+                <p>Advisor answers general questions, Analyst queries live events and incidents, and Response mode proposes actions, which still go through human approval.</p>
+                <div class="chips"><span>Advisor</span><span>Analyst</span><span>Response</span></div>
+            {% endif %}
+        </article>
+        <article class="tile wide reveal-on-scroll">
+            <span class="kicker">{% if tr %}Açıklanabilir yapay zekâ{% else %}Explainable AI{% endif %}</span>
+            {% if tr %}
+                <h3>"Bu olay neden böyle sınıflandırıldı?"</h3>
+                <p>Her model kendi gerekçesini gösterir: XGBoost için Shapley değerleri, Autoencoder için özellik başına yeniden kurma hatası, LSTM için pencere duyarlılığı.</p>
+                <div class="chips"><span>Shapley</span><span>Hata dökümü</span><span>Pencere duyarlılığı</span></div>
+            {% else %}
+                <h3>"Why was this event classified this way?"</h3>
+                <p>Each model shows its own reasoning: Shapley values for XGBoost, per-feature reconstruction error for the autoencoder, window sensitivity for the LSTM.</p>
+                <div class="chips"><span>Shapley</span><span>Error breakdown</span><span>Window sensitivity</span></div>
+            {% endif %}
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">MITRE ATT&amp;CK</span>
+            {% if tr %}<h3>Saldırılar tanıdık dilde.</h3><p>Her tür bir tekniğe eşlenir; matris neyi kapsadığını ve neyi henüz kapsamadığını dürüstçe gösterir.</p>{% else %}<h3>Attacks in a familiar language.</h3><p>Each type maps to a technique; the matrix shows honestly what it covers and what it doesn't yet.</p>{% endif %}
+            <div class="chips"><span>T1046</span><span>T1110</span></div>
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">{% if tr %}Dijital ikiz{% else %}Digital twin{% endif %}</span>
+            {% if tr %}<h3>Önce dene, sonra uygula.</h3><p>Port kapatma, cihaz izolasyonu ya da kural değişikliğinin etkisi gerçek ağa dokunmadan hesaplanır.</p>{% else %}<h3>Try it first, then apply it.</h3><p>The impact of closing a port, isolating a device or changing a rule is computed without touching the real network.</p>{% endif %}
+            <div class="chips"><span>{% if tr %}6 senaryo{% else %}6 scenarios{% endif %}</span><span>{% if tr %}Yanal hareket{% else %}Lateral movement{% endif %}</span></div>
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">{% if tr %}Tehdit istihbaratı{% else %}Threat intelligence{% endif %}</span>
+            {% if tr %}<h3>Bilinen kötüleri tanır.</h3><p>Aktif istismar edilen CVE'ler, istismar olasılığı ve botnet komuta sunucuları günde bir güncellenir.</p>{% else %}<h3>Recognizes the known bad.</h3><p>Actively exploited CVEs, exploit probability and botnet command servers are refreshed once a day.</p>{% endif %}
+            <div class="chips"><span>CISA KEV</span><span>EPSS</span><span>Feodo</span></div>
+        </article>
+    </div>
+</section>
+
+<!-- 6 · Güvenlik modeli ---------------------------------------------------------- -->
+<section class="section alt" id="security">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Güvenlik modeli{% else %}Security model{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Kuralları kod koyar,<br>ajan değil.{% else %}The code sets the rules,<br>not the agent.{% endif %}</h2>
+        <p class="section-lede">{% if tr %}Bir güvenlik ürünü önce kendini korumalı. Bu sınırlar ajanın erişemediği bir katmanda.{% else %}A security product should protect itself first. These limits live in a layer the agent can't reach.{% endif %}</p>
+    </div>
+    <div class="guarantees reveal-on-scroll">
+        {% if tr %}
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><div><h3>Engel yalnızca kaynağa</h3><p>Ajan, olayın kaynak IP'si dışında bir adres engelleyemez; log metnine gömülü bir IP reddedilir.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Kademeli otomasyon</h3><p>Öneri, kuru çalıştırma, uygulama. İzolasyon ve yapılandırma değişikliği her kademede insan onayı ister.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 5.5a3 3 0 010 5.5M18 15c1.6.7 2.6 2.4 3 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Rol tabanlı erişim</h3><p>Beş rol; kuralı yazan güvenlik mühendisi, müdahaleyi onaylayamaz.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Denetim kaydı</h3><p>Kim, neyi, ne zaman yaptı. Reddedilen ve yetkisiz denemeler de kayda geçer.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10l2.5 2L8 14M13 14h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Komut enjeksiyonuna karşı</h3><p>Saldırganın yazabildiği alanlar ajana veri olarak gider; gömülü komutlar işaretlenir.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg><div><h3>Sıkı sayfa güvenliği</h3><p>Dış CDN yok, katı içerik güvenlik politikası, giriş denemelerine sınır.</p></div></div>
+        {% else %}
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><div><h3>Blocks only at the source</h3><p>The agent can't block any address but the event's source IP; an IP embedded in log text is refused.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Staged automation</h3><p>Advise, dry run, enforce. Isolation and configuration changes need human approval at every stage.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 5.5a3 3 0 010 5.5M18 15c1.6.7 2.6 2.4 3 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Role-based access</h3><p>Five roles; the security engineer who writes the rules can't approve a response.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Audit log</h3><p>Who did what, and when. Refused and unauthorized attempts are recorded too.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10l2.5 2L8 14M13 14h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Against prompt injection</h3><p>Fields an attacker can write reach the agent as data; embedded commands are flagged.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg><div><h3>Strict page security</h3><p>No outside CDN, a strict content security policy, and a limit on sign-in attempts.</p></div></div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 7 · Roller ------------------------------------------------------------------ -->
+<section class="section">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Roller{% else %}Roles{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Herkes yalnızca<br>işine yetecek kadar.{% else %}Everyone gets<br>just what their job needs.{% endif %}</h2>
+    </div>
+    <div class="roles-wrap reveal-on-scroll">
+        <table class="roles">
+            {% if tr %}
+                <thead><tr><th scope="col">Rol</th><th scope="col">Görüntüleme</th><th scope="col">Incident kararı</th><th scope="col">Eylem kararı</th><th scope="col">Envanter</th><th scope="col">Kullanıcılar</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Görüntüleyici</th><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Analist</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Müdahale sorumlusu</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Güvenlik mühendisi</th><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Yönetici</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td></tr>
+                </tbody>
+            {% else %}
+                <thead><tr><th scope="col">Role</th><th scope="col">View</th><th scope="col">Incident decision</th><th scope="col">Action decision</th><th scope="col">Inventory</th><th scope="col">Users</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Viewer</th><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Analyst</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Responder</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Security engineer</th><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Administrator</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td></tr>
+                </tbody>
+            {% endif %}
+        </table>
+    </div>
+</section>
+
+<!-- 8 · Kapanış ----------------------------------------------------------------- -->
+<section class="closing section alt">
+    <h2 class="section-title reveal-on-scroll">{% if tr %}Çalışma alanınız hazır.{% else %}Your workspace is ready.{% endif %}</h2>
+    <p class="section-lede reveal-on-scroll">{% if tr %}Hesabınızı yöneticiniz açar. Oturum açtığınızda panel burada seçtiğiniz dilde ve temada açılır.{% else %}Your administrator creates your account. When you sign in, the panel opens in the language and theme you chose here.{% endif %}</p>
+    <a class="cta reveal-on-scroll" href="{% url 'workspace-login' %}">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</a>
+</section>
+{% endblock %}
+
+{% block page_script %}
+<script nonce="{{ nonce }}">
+(() => {
+    // Dizüstü turu: üç panel görünümü sırayla gelir. İlerleme çubuğunun animasyonu bitince sonraki
+    // görünüme geçilir; fare ekranın üstündeyken durur. Bir sekmeye tıklanınca tur
+    // kendiliğinden ilerlemeyi bırakır; oynat/duraklat düğmesi turu açıkça durdurur ya da yeniden başlatır
+    // (WCAG 2.2.2). Hareket azaltma tercihinde kendiliğinden başlamaz, ama kullanıcı oynatabilir.
+    const tour = document.querySelector(".tour");
+    if (tour) {
+        const tabs = Array.from(tour.querySelectorAll(".tour-tab"));
+        const slides = Array.from(document.querySelectorAll("#tour-screen .slide"));
+        const play = document.getElementById("tour-play");
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let auto = !still.matches;
+        const show = (index) => {
+            tabs.forEach((tab, i) => {
+                const on = i === index;
+                tab.classList.toggle("is-active", on);
+                tab.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            slides.forEach((slide, i) => {
+                const on = i === index;
+                slide.classList.toggle("is-active", on);
+                if (on) slide.removeAttribute("aria-hidden"); else slide.setAttribute("aria-hidden", "true");
+            });
+        };
+        const sync = () => {
+            tour.classList.toggle("is-auto", auto);
+            play.setAttribute("aria-pressed", auto ? "true" : "false");
+            play.setAttribute("aria-label", auto ? play.dataset.labelPause : play.dataset.labelPlay);
+        };
+        sync();
+        still.addEventListener("change", () => { if (still.matches) { auto = false; sync(); } });
+        tabs.forEach((tab, i) => {
+            tab.addEventListener("click", () => { auto = false; sync(); show(i); });
+            tab.querySelector(".tour-bar i").addEventListener("animationend", () => {
+                if (auto && tab.classList.contains("is-active")) show((i + 1) % tabs.length);
+            });
+        });
+        play.addEventListener("click", () => {
+            auto = !auto;
+            if (auto) {
+                // Oynat'a basınca bir sonraki görünüme geçip baştan sayar; böylece etkisi hemen görülür.
+                const current = tabs.findIndex((t) => t.classList.contains("is-active"));
+                show((current + 1) % tabs.length);
+            }
+            sync();
+        });
+        // Ekrana bakarken (fare dizüstünün üstündeyken) tur bekler; sekmelerin üstündeyken beklemez,
+        // yoksa oynat'a basan kişi bir şey olmadığını sanırdı. Klavye için açık duraklat düğmesi var.
+        const laptop = tour.closest(".product").querySelector(".laptop");
+        laptop.addEventListener("mouseenter", () => tour.classList.add("is-paused"));
+        laptop.addEventListener("mouseleave", () => tour.classList.remove("is-paused"));
+    }
+
+})();
+</script>
+{% endblock %}

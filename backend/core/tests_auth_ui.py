@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from .testing import make_operator
 
@@ -99,20 +99,22 @@ class LoginPageAssetsTests(TestCase):
         for bad in ("INTER-LICENSE.txt", "..%2Fviews_website.py", "panel.html", "yok.webp", "panel-preview-tr-dark.webp"):
             self.assertEqual(self.client.get(f"/site/{bad}").status_code, 404, bad)
 
-    def test_page_loads_nothing_from_other_origins(self):
-        resp = self.client.get("/login/")
-        csp = resp["Content-Security-Policy"]
-        self.assertIn("font-src 'self'", csp)
-        self.assertIn("img-src 'self' data:", csp)
-        body = resp.content.decode()
+    def test_pages_load_nothing_from_other_origins(self):
+        for url in ("/", "/login/"):
+            resp = self.client.get(url)
+            csp = resp["Content-Security-Policy"]
+            self.assertIn("font-src 'self'", csp, url)
+            self.assertIn("img-src 'self' data:", csp, url)
+            body = resp.content.decode()
+            self.assertNotIn("fonts.googleapis", body, url)
+            self.assertNotIn("<canvas", body, url)  # eski animasyonlu sahne kaldırıldı
+        body = self.client.get("/").content.decode()
         for view in ("live", "actions", "models"):
             self.assertIn(f'src="/site/panel-{view}-tr-dark.webp"', body)
             self.assertIn(f'src="/site/panel-{view}-tr-light.webp"', body)
-        self.assertNotIn("fonts.googleapis", body)
-        self.assertNotIn("<canvas", body)  # eski animasyonlu sahne kaldırıldı
 
     def test_panel_tour_has_three_views_and_only_the_first_is_shown(self):
-        body = self.client.get("/login/").content.decode()
+        body = self.client.get("/").content.decode()
         self.assertEqual(body.count('class="tour-tab'), 3)
         self.assertEqual(body.count('aria-pressed="true"'), 1)
         self.assertEqual(body.count('class="slide is-active"'), 1)
@@ -137,14 +139,45 @@ class LoginCarriesPreferencesTests(TestCase):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/login/"})
         page = self.client.get("/login/").content.decode()
         self.assertIn('<html lang="en">', page)
-        self.assertIn('src="/site/panel-actions-en-dark.webp"', page)
         self.client.post("/login/", {"username": "ikra", "password": "Parola-123456"})
         panel = self.client.get("/panel/").content.decode()
         self.assertIn('lang="en"', panel)
 
     def test_theme_uses_the_same_storage_key_as_the_panel(self):
-        page = self.client.get("/login/").content.decode()
-        self.assertIn('localStorage.getItem("soc-theme")', page)
-        self.assertIn('localStorage.setItem("soc-theme"', page)
+        for url in ("/", "/login/"):
+            page = self.client.get(url).content.decode()
+            self.assertIn('localStorage.getItem("soc-theme")', page, url)
+            self.assertIn('localStorage.setItem("soc-theme"', page, url)
         panel_template = (Path(__file__).resolve().parent / "templates" / "core" / "panel.html").read_text()
         self.assertIn("localStorage.getItem('soc-theme')", panel_template)
+
+
+class LandingAndSignInSplitTests(TestCase):
+    """Tanıtım (/) ile oturum açma (/login/) ayrı: giriş sayfası ürünün iç yapısını anlatmaz."""
+
+    def test_sign_in_page_only_holds_the_form(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertIn('class="login-form"', body)
+        for marker in ('class="tour', "panel-live-", 'id="security"', 'class="roles', "XGBoost", "claude-agent"):
+            self.assertNotIn(marker, body, marker)
+        self.assertIn('href="/"', body)  # tanıtım açıkken "Ürünü tanıyın" bağlantısı
+
+    def test_landing_sends_visitors_to_the_sign_in_page(self):
+        body = self.client.get("/").content.decode()
+        self.assertNotIn('class="login-form"', body)
+        self.assertNotIn('name="password"', body)
+        self.assertGreaterEqual(body.count('href="/login/"'), 3)  # üst çubuk, giriş, kapanış
+        self.assertIn('value="/"', body)  # dil değişince tanıtımda kalınır
+
+    def test_language_switch_on_sign_in_page_returns_there(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertIn('name="next" value="/login/"', body)
+
+    @override_settings(SITE_LANDING_ENABLED=False)
+    def test_landing_can_be_turned_off_for_customer_installs(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "/login/")
+        body = self.client.get("/login/").content.decode()
+        self.assertNotIn('href="/"', body)
+        self.assertNotIn("Ürünü tanıyın", body)

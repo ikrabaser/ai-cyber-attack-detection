@@ -91,26 +91,33 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   temporarily lock a specific account; on Docker Desktop every client may appear with the same gateway IP,
   so there the IP limit effectively becomes a global limit. MFA and SSO are out of this project's scope.
   To lift a lock before it expires, delete the rows under Admin → Failed logins.
-- **Sign-in page:** the error message is tied to the fields (`aria-describedby`/`aria-invalid`), a Caps Lock
-  warning, a loading state that prevents double submission, click targets of at least 24 px (WCAG 2.2),
-  and animation that respects the reduced-motion preference. The page is built like a long product page:
-  at the top the headline, a fused (two-row) floating-label form and a panel tour on a CSS-drawn laptop screen (Live view,
-  Response center, Model evaluation; picked with boxed tabs that have icons; it moves on every 6 s, waits while the
-  pointer is over the screen, stops advancing once a tab is clicked, can be paused and resumed with a
-  play/pause button, and does not start by itself with reduced motion); scrolling down,
-  four summary cards (time to detect, models, roles, block time read from settings), how it works in four steps, human approval with a sample approval card, platform
-  capabilities, the security model, a roles table, and at the end a "Sign in" button that returns to the
-  form. The light/dark theme button uses the same setting as the panel (`soc-theme` in `localStorage`), so the
-  theme picked on the sign-in page carries into the panel; the language carries over through Django's
-  language cookie (test: `LoginCarriesPreferencesTests`). The tour images change with language and theme
-  (3 views × 2 languages × 2 themes = 12 files). Sizes are
-  tuned to values taken from Apple's site (17 px body, slightly negative letter spacing, a 44 px translucent
-  top bar, pill buttons). The font (Inter, SIL OFL licensed, `core/website_assets/INTER-LICENSE.txt`) and
-  the product image are served not from an outside CDN but from `core/website_assets/`, through the
-  allow-listed `/site/<name>` endpoint (CSP: `font-src 'self'`, `img-src 'self'`). **Because the sign-in page
-  is public before signing in, the product images (`panel-<view>-<lang>-<theme>.webp`) are not real lab data but panel
-  screens captured with synthetic events that use only documentation IP ranges (203.0.113.0/24,
-  198.51.100.0/24, 192.0.2.0/24).**
+- **Product page and sign-in are separate pages:** `/` is the product page, `/login/` holds only the
+  sign-in form. There is no self sign-up: letting anyone create an account on a security console would be
+  a hole, so the administrator creates accounts and roles. For a company install, setting
+  `SITE_LANDING_ENABLED=false` in `.env` is recommended: `/` then goes straight to `/login/`, and someone who
+  reaches the sign-in address does not see the page describing the models, roles and security rules (test:
+  `LandingAndSignInSplitTests`). Both pages share one template (`website/base.html`) and stylesheet
+  (`website/site.css`).
+- **Sign-in page (`/login/`):** the error message is tied to the fields (`aria-describedby`/`aria-invalid`),
+  a Caps Lock warning, a loading state that prevents double submission, click targets of at least 24 px
+  (WCAG 2.2), and a fused (two-row) floating-label form. The light/dark theme button uses the same setting
+  as the panel (`soc-theme` in `localStorage`), so the chosen theme carries into the panel; the language
+  carries over through Django's language cookie (test: `LoginCarriesPreferencesTests`).
+- **Product page (`/`):** a centered headline and a "Sign in" button; below it a panel tour on a CSS-drawn
+  laptop screen (Live view, Response center, Model evaluation; picked with boxed tabs that have icons; it
+  moves on every 6 s, waits while the pointer is over the screen, stops advancing once a tab is clicked, can
+  be paused and resumed with a play/pause button, and does not start by itself with reduced motion);
+  scrolling down, four summary cards (time to detect, models, roles, block time read from settings), how it
+  works in four steps, human approval with a sample approval card, platform capabilities, the security model
+  and a roles table. The tour images change with language and theme (3 views × 2 languages × 2 themes =
+  12 files).
+- **Shared look:** sizes are tuned to values taken from Apple's site (17 px body, slightly negative letter
+  spacing, a 44 px translucent top bar, pill buttons). The font (Inter, SIL OFL licensed,
+  `core/website_assets/INTER-LICENSE.txt`) and the images are served not from an outside CDN but from
+  `core/website_assets/`, through the allow-listed `/site/<name>` endpoint (CSP: `font-src 'self'`,
+  `img-src 'self'`). **Because the product page is public, the images (`panel-<view>-<lang>-<theme>.webp`)
+  are not real lab data but panel screens captured with synthetic events that use only documentation IP
+  ranges (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24).**
 - **Prompt injection:** `Event.features` and `summary` may be under attacker control and must be handed to
   the agent as data. There is no free-form command execution; `config_fix` only accepts allow-listed fixes.
 - Proxy endpoints require a shared secret; if the secret isn't set, all of them are closed. Sensor ingestion
