@@ -55,7 +55,8 @@ def coverage_matrix():
     stats_by_attack_type = {
         row["attack_type"]: row
         for row in (
-            Incident.objects.filter(attack_type__in=ATTCK_TECHNIQUES.keys())
+            # Saldırı tekrarları sayılmaz: kapsama "gerçek trafikte görüldü" demektir.
+            Incident.objects.filter(attack_type__in=ATTCK_TECHNIQUES.keys(), is_replay=False)
             .values("attack_type")
             .annotate(incident_count=Count("id"), last_seen=Max("last_seen"))
         )

@@ -39,7 +39,8 @@ def collect_rows(include_unlabeled=False, since=None):
 
     rows = []
     skipped = 0
-    events = Event.objects.filter(incident_id__in=mapping.keys()).order_by("id")
+    # Saldırı tekrarı olayları gerçek trafik değildir, eğitim verisine girmez (bkz. Event.is_replay).
+    events = Event.objects.filter(incident_id__in=mapping.keys(), is_replay=False).order_by("id")
     for event in events:
         raw = event.features if isinstance(event.features, dict) else {}
         try:

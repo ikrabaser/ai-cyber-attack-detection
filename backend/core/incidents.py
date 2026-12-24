@@ -180,6 +180,8 @@ def decide(incident_id, user, decision):
             raise DecisionError(409, "incident zaten onaylı")
         # Karar anının kaydı (değişiklikten ÖNCE): öneri + kanıt kodları; ileride ML için etiketli veri.
         detail = {"triage": triage.snapshot(incident)}
+        if incident.is_replay:
+            detail["replay"] = True  # saldırı tekrarı: ML etiketi olarak dışa aktarılmaz (decision_export)
         if decision == "confirm":
             incident.status = Incident.Status.CONFIRMED
             incident.decided_by = actor

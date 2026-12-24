@@ -187,3 +187,55 @@ class ReplayApiTests(TestCase):
         event = ingest.ingest_event(_payload(), replay=True)
         self.assertTrue(realtime.event_payload(event)["is_replay"])
         self.assertTrue(realtime.incident_payload(event.incident)["is_replay"])
+
+
+class ReplayKeptOutOfRealFiguresTests(TestCase):
+    """Tekrar kayıtları "gerçek trafikte görüldü" diyen hiçbir sayıma girmez."""
+
+    def setUp(self):
+        self.user = make_operator("ops")
+        self.replayed = ingest.ingest_event(_payload(), replay=True)  # brute_force, 10.77.0.20
+
+    def test_attck_coverage_and_stats_ignore_replays(self):
+        from . import attck, stats
+
+        matrix = attck.coverage_matrix()
+        self.assertEqual(matrix["covered_technique_count"], 0)
+        self.assertEqual(stats.build_stats()["totals"]["events"], 0)
+        ingest.ingest_event(_payload(ip="203.0.113.9"))
+        self.assertEqual(attck.coverage_matrix()["covered_technique_count"], 1)
+        self.assertEqual(stats.build_stats()["totals"]["events"], 1)
+
+    def test_replay_decisions_are_not_ml_labels(self):
+        from . import decision_export, incidents
+
+        incidents.decide(self.replayed.incident_id, self.user, "confirm")
+        self.assertEqual(decision_export.label_map(), {})
+        real = ingest.ingest_event(_payload(ip="203.0.113.9"))
+        incidents.decide(real.incident_id, self.user, "confirm")
+        self.assertEqual(list(decision_export.label_map()), [real.incident_id])
+
+    def test_triage_history_and_correlation_stay_apart(self):
+        from . import correlation, incidents, triage
+
+        incidents.decide(self.replayed.incident_id, self.user, "confirm")
+        incidents.decide(self.replayed.incident_id, self.user, "resolve")
+        real = ingest.ingest_event(_payload())  # aynı IP, aynı hedef, gerçek
+        history = triage._history(real.incident)
+        self.assertEqual((history["total"], history["confirmed"]), (0, 0))
+        other_replay = ingest.ingest_event(_payload(ip="10.77.0.30"), replay=True)  # aynı hedefe başka tekrar
+        other_real = ingest.ingest_event(_payload(ip="10.77.0.40"))  # aynı hedefe başka gerçek saldırı
+        related = [r["incident_id"] for r in correlation.related_incidents(real.incident)]
+        self.assertEqual(related, [other_real.incident_id])
+        self.assertNotIn(other_replay.incident_id, related)
+
+    def test_observed_topology_ignores_replays(self):
+        from . import topology
+        from .models import Dependency, Device
+
+        Device.objects.create(name="saldirgan", ip_address="10.77.0.20")
+        Device.objects.create(name="hedef", ip_address="10.77.0.10")
+        self.assertEqual(topology.refresh_observed_dependencies(), 0)
+        self.assertFalse(Dependency.objects.filter(source=Dependency.Source.OBSERVED).exists())
+        ingest.ingest_event(_payload())  # aynı trafik gerçek olsaydı haritaya girerdi
+        self.assertEqual(topology.refresh_observed_dependencies(), 1)

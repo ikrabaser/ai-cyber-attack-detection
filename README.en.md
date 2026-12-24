@@ -516,6 +516,9 @@ catalog via `/jsi18n/`, they are kept apart at the source:
     recorded as a dry run and no email is sent (`core/actions.py`).
   - "Delete replay records" removes the events, incidents and actions that came from replays and leaves real
     records alone; the audit log stays.
+  - They stay out of every figure that describes real traffic: MITRE ATT&CK coverage, Analytics statistics, the ML
+    export (decisions on replays are not labels), the network map's observed links. Related incidents, triage
+    history and the false-positive assessment compare real with real and replay with replay.
   Playback runs in the background of the web process (so it doesn't occupy the worker queue and hold up
   investigations), one replay at a time; if the server restarts, an unfinished run is closed as "interrupted".
   Playing, stopping and deleting need the decide-action permission (Responder, Administrator); the panel runs
@@ -1113,7 +1116,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1059 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1063 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

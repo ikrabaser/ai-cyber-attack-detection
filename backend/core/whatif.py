@@ -491,9 +491,10 @@ def false_positive_safety(event_id):
 
     device = topology.resolve_device(event.target_host)
     dependents_count = Dependency.objects.filter(target_device=device).count() if device else None
-    other_events = Event.objects.filter(source_ip=event.source_ip).exclude(pk=event.pk).count()
+    other_events = (Event.objects.filter(source_ip=event.source_ip, is_replay=event.is_replay)
+                    .exclude(pk=event.pk).count())
     confirmed_incidents = Incident.objects.filter(
-        source_ip=event.source_ip, status=Incident.Status.CONFIRMED
+        source_ip=event.source_ip, status=Incident.Status.CONFIRMED, is_replay=event.is_replay
     ).count()
 
     if event.risk_level == Event.Level.HIGH:

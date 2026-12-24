@@ -244,7 +244,7 @@ def refresh_observed_dependencies(window_days=DEFAULT_OBSERVATION_WINDOW_DAYS):
         Dependency.objects.filter(source=Dependency.Source.OBSERVED).delete()
         return 0
 
-    qs = Event.objects.all()
+    qs = Event.objects.filter(is_replay=False)  # tekrar trafiği ağ haritasına "gözlendi" diye yazılmaz
     if window_days:
         qs = qs.filter(created_at__gte=timezone.now() - timedelta(days=window_days))
 

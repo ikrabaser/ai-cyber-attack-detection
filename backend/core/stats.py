@@ -59,7 +59,8 @@ def build_stats(range_key=DEFAULT_RANGE, now=None):
     now = now or timezone.now()
     since, keys, labels = _bucket_starts(spec, now)
 
-    events = Event.objects.filter(created_at__gte=since)
+    # Saldırı tekrarı istatistiğe girmez (bkz. Event.is_replay): grafikler gerçek trafiği gösterir.
+    events = Event.objects.filter(created_at__gte=since, is_replay=False)
 
     # Zaman serisi: kova başına düzeye göre olay sayısı (eksik kovalar sıfır).
     series = {key: {"low": 0, "medium": 0, "high": 0} for key in keys}

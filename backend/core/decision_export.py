@@ -63,6 +63,8 @@ def label_map(include_unlabeled=False, since=None):
         entries = entries.filter(created_at__gte=since)
     latest = {}
     for entry in entries:
+        if (entry.detail or {}).get("replay"):
+            continue  # saldırı tekrarına verilen karar gerçek trafiğin etiketi değildir
         snap = (entry.detail or {}).get("triage")
         incident_id = (entry.detail or {}).get("incident_id")
         label = _label_for_entry(entry)

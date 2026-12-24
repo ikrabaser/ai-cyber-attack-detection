@@ -71,7 +71,7 @@ def related_incidents(incident, window_seconds=None):
     window_end = incident.last_seen + window
 
     candidates = (
-        Incident.objects.filter(events__target_host=target)
+        Incident.objects.filter(events__target_host=target, is_replay=incident.is_replay)
         .exclude(source_ip=incident.source_ip)
         .exclude(pk=incident.pk)
         .filter(first_seen__lte=window_end, last_seen__gte=window_start)

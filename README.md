@@ -508,6 +508,10 @@ olarak servis edilse de kaynakta ayrılar:
     kuru çalıştırma olarak kaydedilir, e-posta gitmez (`core/actions.py`).
   - "Tekrar kayıtlarını sil" tekrardan gelen olayları, incident'leri ve eylemleri siler, gerçek kayıtlara
     dokunmaz; denetim kaydı kalır.
+  - Gerçek trafiği anlatan hiçbir sayıma girmez: MITRE ATT&CK kapsaması, Analizler istatistikleri, ML dışa
+    aktarımı (tekrara verilen kararlar etiket olmaz), ağ haritasının gözlenen bağlantıları. İlişkili
+    incident'ler, triage geçmişi ve yanlış pozitif değerlendirmesi gerçekle gerçeği, tekrarla tekrarı
+    karşılaştırır.
   Oynatma web sürecinde arka planda koşar (işçi kuyruğunu meşgul edip incelemeleri bekletmesin diye), aynı
   anda tek tekrar koşar; sunucu yeniden başlarsa yarım kalan koşu "yarıda kaldı" olarak kapanır. Oynatmak,
   durdurmak ve silmek eylem kararı yetkisi ister (Müdahale sorumlusu, Yönetici); panel kabuk komutu
@@ -1066,7 +1070,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1059 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1063 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

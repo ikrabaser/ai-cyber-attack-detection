@@ -87,7 +87,7 @@ def _item(code, weight, text):
 def _history(incident):
     """Aynı IP'nin bu incident dışındaki geçmişi."""
     rows = (
-        Incident.objects.filter(source_ip=incident.source_ip)
+        Incident.objects.filter(source_ip=incident.source_ip, is_replay=incident.is_replay)
         .exclude(pk=incident.pk)
         .aggregate(
             total=Count("pk"),
@@ -95,11 +95,14 @@ def _history(incident):
         )
     )
     # "Saldırıyı onayla" kararı denetim kaydında kalır; incident sonradan Çöz ile kapansa da saldırı sayılır.
-    rows["confirmed"] = (
-        AuditLog.objects.filter(verb="confirm_incident", target=incident.source_ip)
-        .exclude(detail__incident_id=incident.pk)
-        .count()
-    )
+    confirmed = AuditLog.objects.filter(verb="confirm_incident", target=incident.source_ip).exclude(
+        detail__incident_id=incident.pk)
+    # Saldırı tekrarına verilen onaylar gerçek geçmişe sayılmaz (ve tersi).
+    # (has_key: anahtarı hiç olmayan eski kayıtlar "replay=True değil" sayılsın; eşitlik karşılaştırması
+    # eksik anahtarda NULL verir ve exclude o satırları da düşürürdü.)
+    confirmed = (confirmed.filter(detail__has_key="replay") if incident.is_replay
+                 else confirmed.exclude(detail__has_key="replay"))
+    rows["confirmed"] = confirmed.count()
     return rows
 
 
