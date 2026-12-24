@@ -524,6 +524,10 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   notification appears while the panel is in front (the event is already in the feed), attack replays never
   notify, and one incident notifies at most once every 2 minutes. The choice is kept per user in the browser.
   Notifications only work over HTTPS or on localhost (a browser rule).
+- **Live indicator** (in the header next to the logo): the state of the Centrifugo connection. While connected
+  the green dot pulses with a slowly spreading ring and reads "Live · last event 12 sec. ago"; while connecting it
+  blinks orange, and when unreachable it turns red "Disconnected". Hovering explains what it means (e.g. that the
+  approval buttons do not work without a connection).
 - **Your place stays in the address:** the current tab is written to the address (`#actions`, `#tools/replay`,
   `#incidents/4`, `#ai/overview`). Reloading the page or switching TR/EN brings the panel back to the same tab and
   open incident; sharing that address opens the same place. No browser history entries are added.
@@ -1166,7 +1170,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1081 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1082 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

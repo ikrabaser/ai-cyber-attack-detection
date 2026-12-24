@@ -581,7 +581,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; min-height: 50px; padding: 6px 0; margin: 0; border-bottom: 0; font-size: 13px; }
 header.top h1.soc-brand { flex: 0 0 auto; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
 header.top #conn { border: 0; background: none; padding: 0; gap: 6px; color: var(--muted); font-size: 13px; }
-header.top #conn .dot { width: 7px; height: 7px; }
+header.top #conn .dot { width: 7px; height: 7px; position: relative; flex: none; }
+/* Canlı göstergesi: bağlıyken noktadan yavaşça yayılan bir halka; ad koyu, ayrıntı (son olay ne zaman) sönük */
+header.top #conn { cursor: default; }
+header.top #conn.ok #conn-text { color: var(--text); font-weight: 500; }
+header.top #conn .conn-detail { color: var(--muted); font-variant-numeric: tabular-nums; }
+header.top #conn .conn-detail:not(:empty)::before { content: "·"; margin: 0 6px 0 1px; }
+header.top #conn.ok .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); animation: conn-halo 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+header.top #conn.warn .dot { animation: conn-wait 1.2s ease-in-out infinite; }
+@keyframes conn-halo { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(3); opacity: 0; } }
+@keyframes conn-wait { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { header.top #conn.ok .dot::after, header.top #conn.warn .dot { animation: none; } }
 header.top #soc-mode-open { margin-left: auto; border: 0; background: none; padding: 0; gap: 4px; color: var(--muted); font-size: 13px; }
 header.top #soc-mode-open b { color: var(--info); font-weight: 600; }
 header.top #soc-mode-open.mode-enforce b { color: var(--warn); }
@@ -854,7 +864,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 <div class="wrap">
   <header class="top">
     <h1 class="soc-brand">{% include "brand/logo.html" %}</h1>
-    <span id="conn" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="conn-text">{% trans "Bağlanıyor…" %}</span></span>
+    <span id="conn" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="conn-text">{% trans "Bağlanıyor…" %}</span><span id="conn-detail" class="conn-detail" aria-hidden="true"></span></span>
     <button type="button" class="pill pill-btn mode-{{ mode }}" id="soc-mode-open" aria-haspopup="dialog" aria-controls="soc-mode-dialog" title="{{ mode_label }}">{% trans "Kademe" %}: <b id="soc-mode-value">{{ mode }}</b></button>
     <form action="{% url 'set_language' %}" method="post" class="soc-lang">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
       <button type="submit" name="language" value="tr" class="btn small"{% if LANGUAGE_CODE == "tr" %} aria-current="true"{% endif %}>TR</button>
@@ -1938,6 +1948,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (data.type === 'event') {
       upsert(events, data); live.set('e:' + data.id, Date.now());
       socNotifyEvent(data);
+      connDetail();
       if (filterActive() && matchesFilter(data)) {
         if (!filtered.has(data.id)) filteredTotal += 1;
         upsert(filtered, data);
@@ -5984,10 +5995,37 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   // ---- Bağlantı ------------------------------------------------------------
+  // Başlıktaki canlı göstergesi: durum adı + bağlıyken "son olay 12 sn önce" + üzerine gelince ne anlama geldiği.
+  const CONN_HINT = {
+    ok: gettext('Gerçek zamanlı akışa bağlı: yeni olaylar ve kararlar sayfa yenilenmeden gelir.'),
+    warn: gettext('Canlı akışa bağlanılıyor; bağlantı koparsa kendiliğinden yeniden dener.'),
+    bad: gettext('Canlı akışa ulaşılamıyor: liste görünür ama yeni olaylar ve onay düğmeleri çalışmaz.'),
+  };
+  let connTone = '';
   function setConn(tone, text) {
+    connTone = tone;
     $('conn').className = 'pill ' + tone;
+    $('conn').title = CONN_HINT[tone] || '';
     $('conn-text').textContent = text;
+    connDetail();
   }
+  function connAgo(ms) {
+    const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    let rtf;
+    try { rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || 'tr', { numeric: 'auto', style: 'short' }); } catch { return ''; }
+    if (sec < 60) return rtf.format(-sec, 'second');
+    if (sec < 3600) return rtf.format(-Math.floor(sec / 60), 'minute');
+    if (sec < 86400) return rtf.format(-Math.floor(sec / 3600), 'hour');
+    return rtf.format(-Math.floor(sec / 86400), 'day');
+  }
+  function connDetail() {
+    const box = $('conn-detail');
+    if (connTone !== 'ok') { box.textContent = ''; return; }
+    let newest = 0;
+    for (const e of events.values()) { const t = Date.parse(e.created_at); if (t > newest) newest = t; }
+    box.textContent = newest ? interpolate(gettext('son olay %(t)s'), { t: connAgo(newest) }, true) : gettext('akış dinleniyor');
+  }
+  setInterval(connDetail, 5000);
 
   function start() {
     render();

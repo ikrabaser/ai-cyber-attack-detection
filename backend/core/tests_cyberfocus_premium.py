@@ -204,3 +204,12 @@ class LocationKeptOnLanguageSwitchTests(TestCase):
         resp = self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/#incidents/4"})
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp["Location"], "/panel/#incidents/4")
+
+
+class LiveIndicatorTests(TestCase):
+    def test_header_indicator_explains_itself_and_shows_the_last_event(self):
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        for marker in ('id="conn-detail"', "CONN_HINT", "Intl.RelativeTimeFormat", "gettext('son olay %(t)s')",
+                       "@keyframes conn-halo", "prefers-reduced-motion: reduce) { header.top #conn.ok .dot::after"):
+            self.assertIn(marker, html)

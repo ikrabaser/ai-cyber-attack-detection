@@ -2223,3 +2223,18 @@ msgstr "Notifications on"
 
 msgid "Panel arka plandayken yüksek riskli olaylarda burada haber vereceğim."
 msgstr "While the panel is in the background, I will let you know here about high-risk events."
+
+msgid "Gerçek zamanlı akışa bağlı: yeni olaylar ve kararlar sayfa yenilenmeden gelir."
+msgstr "Connected to the real-time feed: new events and decisions arrive without reloading the page."
+
+msgid "Canlı akışa bağlanılıyor; bağlantı koparsa kendiliğinden yeniden dener."
+msgstr "Connecting to the live feed; if the connection drops it retries on its own."
+
+msgid "Canlı akışa ulaşılamıyor: liste görünür ama yeni olaylar ve onay düğmeleri çalışmaz."
+msgstr "The live feed cannot be reached: the list is shown, but new events and the approval buttons do not work."
+
+msgid "son olay %(t)s"
+msgstr "last event %(t)s"
+
+msgid "akış dinleniyor"
+msgstr "listening"
