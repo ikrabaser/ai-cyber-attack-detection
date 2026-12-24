@@ -715,21 +715,21 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
         };
         const draw = (dt) => {
             ctx.clearRect(0, 0, w, h);
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 1.2;
             for (const e of EDGES) {
                 e.phase = (e.phase + e.speed * dt / 1000) % 1;
                 if (e.alert > 0) e.alert = Math.max(0, e.alert - dt / 1800);
                 const [, , cx, cy] = pt(e, 0);
-                ctx.globalAlpha = 0.14 + e.alert * 0.45;
+                ctx.globalAlpha = 0.3 + e.alert * 0.5;
                 ctx.strokeStyle = e.alert > 0.02 ? colors.bad : colors.line;
                 ctx.beginPath(); ctx.moveTo(e.a.x * w, e.a.y * h); ctx.quadraticCurveTo(cx, cy, e.b.x * w, e.b.y * h); ctx.stroke();
                 const [px, py] = pt(e, e.phase);
-                ctx.globalAlpha = 0.28 + e.alert * 0.6;
+                ctx.globalAlpha = 0.6 + e.alert * 0.4;
                 ctx.fillStyle = e.alert > 0.02 ? colors.bad : colors.line;
-                ctx.beginPath(); ctx.arc(px, py, 1.8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
             }
-            ctx.globalAlpha = 0.42; ctx.fillStyle = colors.line;
-            for (const n of SRC.concat(DST)) { ctx.beginPath(); ctx.arc(n.x * w, n.y * h, 2.4, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 0.75; ctx.fillStyle = colors.line;
+            for (const n of SRC.concat(DST)) { ctx.beginPath(); ctx.arc(n.x * w, n.y * h, 3, 0, Math.PI * 2); ctx.fill(); }
             ctx.globalAlpha = 1;
         };
         const frame = (now) => {
