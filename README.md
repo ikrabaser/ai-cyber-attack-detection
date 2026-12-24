@@ -662,6 +662,28 @@ veriden türetilir:
    bağımlılıkları izlenir (zaten kurulu erişimin kötüye kullanılması varsayımı); CyberGuard'ın
    diğer What-If araçlarıyla aynı şekilde sohbetten de çağrılabilir.
 
+Harita katmanlı çizilir: bir cihaz, bağımlı olduğu cihazların üstünde durur (istemciler ve yük
+dengeleyici yukarıda, veritabanı ve kimlik doğrulama gibi herkesin dayandığı servisler en altta),
+bağımlılığı olmayanlar ayrı bir son satırda. Cihaz sayısı arttıkça harita yazılar küçülmeden genişler.
+
+**Örnek ağ (sunum ve deneme için).** Envanter boşken simülatörde gösterilecek bir şey olmaz; tek
+komutla 19 cihazlık küçük bir şirket ağı yüklenebilir: güvenlik duvarı, VPN, yük dengeleyici, iki web
+sunucusu, API, iki veritabanı, önbellek, kimlik doğrulama, DNS, e-posta, dosya, yedekleme, izleme,
+sensör, iki iş istasyonu ve laboratuvardaki hedef makine (10.77.0.10). Yanında 33 servis, 19
+bağımlılık (zorunlu/esnek), 18 güvenlik duvarı kuralı ve 7 gerçek CVE bulgusu (Log4Shell,
+regreSSHion, HTTP/2 Rapid Reset…) gelir. Kurallar, her bağımlılığın trafiğine izin verecek şekilde
+yazılmıştır (değerlendirme beyaz liste olduğu için).
+
+```bash
+docker compose exec backend python manage.py seed_demo_network          # yükle (tekrar çalıştırmak kopya üretmez)
+docker compose exec backend python manage.py seed_demo_network --clear  # yalnızca örnek ağı sil
+```
+
+Eklenen cihazların ve kuralların açıklaması `[örnek ağ]` ile başlar; `--clear` yalnızca bunları
+(ve bu cihazlara bağlı servis, bulgu ve bağımlılıkları) siler. Aynı ad ya da IP'de elle eklenmiş bir
+cihaz varsa ona dokunulmaz, örnek ağdaki karşılığı atlanır. Panelin sandbox modu bundan
+etkilenmez; o kendi gömülü demo verisini kullanır.
+
 ### Açıklanabilir Yapay Zekâ (XAI): "bu olay neden böyle sınıflandırıldı?"
 
 Backend `./backend:/app` dışında hiçbir dosyaya (sensör/ml) erişemediği için, üç modelin matematiği
@@ -894,7 +916,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 990 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 995 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

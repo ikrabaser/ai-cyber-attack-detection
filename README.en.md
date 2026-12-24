@@ -678,6 +678,28 @@ Built on `core/whatif.py` and `core/topology.py`, three new capabilities, all wi
    assumption of abusing already-established access); can be called from chat just like CyberGuard's other
    What-If tools.
 
+The map is drawn in layers: a device sits above the devices it depends on (clients and the load balancer
+at the top, services everyone relies on such as the database and authentication at the bottom), and
+devices with no dependencies get a separate last row. As the device count grows the map gets wider
+instead of shrinking its text.
+
+**Sample network (for demos and trying things out).** With an empty inventory the simulator has nothing
+to show; one command loads a small 19-device company network: firewall, VPN, load balancer, two web
+servers, API, two databases, cache, authentication, DNS, mail, file, backup, monitoring, sensor, two
+workstations and the lab target machine (10.77.0.10). It comes with 33 services, 19 dependencies
+(hard/soft), 18 firewall rules and 7 real CVE findings (Log4Shell, regreSSHion, HTTP/2 Rapid Reset…).
+The rules are written so that every dependency's traffic is allowed (evaluation is a whitelist).
+
+```bash
+docker compose exec backend python manage.py seed_demo_network          # load (re-running creates no duplicates)
+docker compose exec backend python manage.py seed_demo_network --clear  # delete only the sample network
+```
+
+The descriptions of the added devices and rules start with `[örnek ağ]`; `--clear` deletes only those
+(and the services, findings and dependencies attached to those devices). If a device with the same name
+or IP was added by hand it is left alone and its sample counterpart is skipped. The panel's sandbox mode
+is unaffected; it uses its own built-in demo data.
+
 ### Explainable AI (XAI): "why was this event classified this way?"
 
 Since the backend can't reach any file outside `./backend:/app` (sensor/ml), the math of all three models
@@ -938,7 +960,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 990 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 995 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

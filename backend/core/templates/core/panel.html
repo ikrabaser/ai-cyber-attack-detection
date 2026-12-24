@@ -337,13 +337,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .sl-dot.high { background: var(--warn); }
 .sl-dot.critical { background: var(--bad); }
 .tg-wrap { position: relative; min-height: 260px; display: flex; align-items: center; justify-content: center; padding: 10px; }
-.tg-wrap svg { width: 100%; height: 260px; }
+.tg-wrap svg { max-width: 100%; height: auto; }
 .tg-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 0 14px 12px; font-size: 11px; color: var(--muted); }
 .tg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .tg-head h3 { margin: 0; font-size: 13px; }
 .tg-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); margin: 0 14px 14px; }
 .sl-node text { fill: var(--text); font-size: 11px; font-weight: 500; }
 .sl-node text.ip { fill: var(--muted); font-size: 10px; font-weight: 400; }
+.sl-node text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .sl-node circle { stroke: var(--bg); stroke-width: 3px; }
 .sl-edge { stroke: var(--line); stroke-width: 1.4px; fill: none; }
 .sl-edge.cut { stroke: var(--bad); stroke-dasharray: 4 3; }
@@ -3343,9 +3344,66 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   // ---- Ağ haritası: senaryodan bağımsız, TÜM cihaz/bağımlılıklar (bkz. core/topology.py:full_graph) ----
-  // slRenderGraph'tan farkı: üç sabit satır (indirect/affected/target) yerine, node sayısı kadar
-  // değişebilen criticality satırları (low/medium/high/critical) — büyük bir ağda hepsi tek satıra
-  // sıkışmasın diye.
+  // Katmanlı yerleşim: bir cihaz, bağımlı olduğu cihazların ÜSTÜNDE durur (istemciler ve yük
+  // dengeleyici yukarıda, veritabanı/kimlik doğrulama gibi herkesin dayandığı servisler en altta).
+  // Bağımlılığı olmayan cihazlar ayrı bir son satırda. Satır içi sıra, komşuların ortalama konumuna
+  // göre birkaç turda düzeltilir (kesişen çizgiler azalsın). SVG, viewBox boyutunda (1:1) çizilir ve
+  // dar ekranda küçülür; düğüm sayısı arttıkça harita yazılar küçülmeden genişler/uzar.
+  const TG_COL = 124, TG_ROW = 92, TG_PAD = 30;
+
+  function tgLayers(graph) {
+    const ids = graph.nodes.map((n) => n.id);
+    const down = Object.fromEntries(ids.map((id) => [id, []]));
+    const linked = new Set();
+    for (const e of (graph.edges || [])) {
+      if (!(e.source in down) || !(e.target in down) || e.source === e.target) continue;
+      down[e.source].push(e.target); linked.add(e.source); linked.add(e.target);
+    }
+    // Yükseklik = kendisinden aşağı en uzun bağımlılık zinciri (döngüdeki kenarlar yok sayılır).
+    const height = {}, onStack = new Set();
+    const visit = (id) => {
+      if (id in height) return height[id];
+      onStack.add(id);
+      let h = 0;
+      for (const t of down[id]) if (!onStack.has(t)) h = Math.max(h, visit(t) + 1);
+      onStack.delete(id);
+      return (height[id] = h);
+    };
+    ids.forEach(visit);
+    const top = Math.max(0, ...ids.filter((id) => linked.has(id)).map((id) => height[id]));
+    const layers = Array.from({ length: top + 1 }, () => []);
+    const loose = [];
+    for (const n of graph.nodes) (linked.has(n.id) ? layers[top - height[n.id]] : loose).push(n.id);
+    if (loose.length) layers.push(loose);
+    return { layers: layers.filter((l) => l.length), down };
+  }
+
+  function tgOrder(layers, graph) {
+    const nb = {};
+    for (const e of (graph.edges || [])) {
+      (nb[e.source] = nb[e.source] || []).push(e.target);
+      (nb[e.target] = nb[e.target] || []).push(e.source);
+    }
+    const name = Object.fromEntries(graph.nodes.map((n) => [n.id, n.name]));
+    layers.forEach((l) => l.sort((a, b) => name[a].localeCompare(name[b])));
+    const x = {};
+    const place = () => layers.forEach((l) => l.forEach((id, i) => { x[id] = (i + 1) / (l.length + 1); }));
+    place();
+    for (let pass = 0; pass < 6; pass++) {
+      const seq = pass % 2 ? [...layers].reverse() : layers;
+      for (const l of seq) {
+        const key = {};
+        l.forEach((id) => {
+          const ns = (nb[id] || []).filter((t) => t in x);
+          key[id] = ns.length ? ns.reduce((a, t) => a + x[t], 0) / ns.length : x[id];
+        });
+        l.sort((a, b) => key[a] - key[b]);
+        l.forEach((id, i) => { x[id] = (i + 1) / (l.length + 1); });
+      }
+    }
+    return layers;
+  }
+
   function tgRenderGraph(graph) {
     const svg = $('tg-graph'), empty = $('tg-empty'), legend = $('tg-legend');
     svg.replaceChildren();
@@ -3355,16 +3413,16 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       return;
     }
     empty.hidden = true; legend.hidden = false; setHidden(svg, false);
-    const TG_ROWS = ['low', 'medium', 'high', 'critical'];
-    const rowH = 260 / (TG_ROWS.length + 1);
-    const rows = { low: [], medium: [], high: [], critical: [] };
-    for (const n of graph.nodes) (rows[n.criticality] || rows.medium).push(n);
+    const layers = tgOrder(tgLayers(graph).layers, graph);
+    const W = Math.max(560, Math.max(...layers.map((l) => l.length)) * TG_COL);
+    const H = layers.length * TG_ROW + 8;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', H);
     const pos = {};
-    TG_ROWS.forEach((crit, ri) => {
-      const row = rows[crit];
-      if (!row.length) return;
-      const gap = 560 / (row.length + 1);
-      row.forEach((n, i) => { pos[n.id] = { x: gap * (i + 1), y: rowH * (ri + 1) }; });
+    layers.forEach((l, ri) => {
+      const gap = W / (l.length + 1);
+      l.forEach((id, i) => { pos[id] = { x: gap * (i + 1), y: TG_PAD + ri * TG_ROW }; });
     });
     const edgesG = svgEl('g');
     for (const e of (graph.edges || [])) {
@@ -3379,13 +3437,17 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       const p = pos[n.id]; if (!p) continue;
       const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 10 });
       circle.setAttribute('fill', `var(--${n.criticality === 'critical' ? 'bad' : n.criticality === 'high' ? 'warn' : n.criticality === 'medium' ? 'info' : 'muted'})`);
+      const tip = svgEl('title');
+      tip.textContent = n.ip ? `${n.name} · ${n.ip}` : n.name;
+      circle.append(tip);
       nodesG.append(circle);
-      // Ad dairenin altında, IP onun altında soluk ikinci satır (eskiden IP dairenin içindeydi ve taşıyordu).
-      const label = svgEl('text', { x: p.x, y: p.y + 25, 'text-anchor': 'middle' });
+      // Ad dairenin altında, IP onun altında soluk ikinci satır; yazının arkasındaki çizgiler
+      // okunurluğu bozmasın diye metne zemin rengiyle ince bir kontur (paint-order) verilir.
+      const label = svgEl('text', { x: p.x, y: p.y + 25, 'text-anchor': 'middle', class: 'halo' });
       label.textContent = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
       nodesG.append(label);
       if (n.ip) {
-        const sub = svgEl('text', { x: p.x, y: p.y + 38, 'text-anchor': 'middle', class: 'ip' });
+        const sub = svgEl('text', { x: p.x, y: p.y + 38, 'text-anchor': 'middle', class: 'ip halo' });
         sub.textContent = n.ip;
         nodesG.append(sub);
       }
