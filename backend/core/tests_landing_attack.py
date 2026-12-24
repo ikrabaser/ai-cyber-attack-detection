@@ -31,6 +31,13 @@ class RealAttackSectionTests(TestCase):
         steps = re.findall(r'<li data-t="([-0-9.]+)">', self.body)
         self.assertEqual(steps, ["-44", "0", "0.6", "48.4", "70.4", "98", "154", "236.8"])
 
+    def test_section_can_be_played_and_scrubbed(self):
+        # Sayfa kaydırmaya bağlı değil: oynat/duraklat düğmesi, zaman kaydırıcısı ve adım düğmeleri var.
+        self.assertIn('id="ra-play"', self.body)
+        self.assertIn('id="ra-range" min="-55" max="250"', self.body)
+        self.assertEqual(self.body.count('class="ra-step"'), 8)
+        self.assertNotIn("ra-track", self.body)
+
     def test_english_copy(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/"})
         body = self.client.get("/").content.decode()

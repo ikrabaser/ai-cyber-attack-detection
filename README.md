@@ -242,9 +242,11 @@ laptop turunun 12 görseli de bu yeni panelden yeniden çekildi.
 (`lab/data/runs.jsonl`, `ssh.log`, `conn.log`): Hydra başladıktan 0,6 sn sonra Zeek ilk bağlantıları görür,
 48. saniyede ikinci dalga gelir, engel 70. ile 98. saniye arasında devreye girer (sensör → ajan önerisi →
 insan onayı), 98. saniyeden sonraki 34 bağlantı denemesinin hiçbiri yanıt almaz, 237. saniyede panelden geri
-alınınca hedef yeniden yanıt verir. Sayfa kaydıkça zaman ilerler; her nokta conn.log'daki bir bağlantı.
+alınınca hedef yeniden yanıt verir. Bölüm ekrana gelince bir kez kendiliğinden oynar; oynat/duraklat
+düğmesi, sürüklenebilir zaman kaydırıcısı ve tıklanabilir adımlarla elle gezilir. Sayfanın temasını izler.
+Her nokta conn.log'daki bir bağlantı.
 Sensör, ajan ve onayın kendi saatleri veritabanında, bu dosyalarda yok; bu yüzden bölüm yalnızca "en geç 98
-saniye" der. Hareket azaltma tercihinde ve kısa ekranlarda animasyon yok, adımlar düz liste olarak görünür.
+saniye" der. Hareket azaltma tercihinde kendiliğinden oynamaz, son durum gösterilir; JS yoksa her şey düz görünür.
 Testler: `core/tests_landing_attack.py`.
 
 **Kapağı açılan dizüstü.** Tanıtım sayfasının en üstünde dizüstünün kapağı yarı kapalı ve ekranı karanlık;
@@ -869,7 +871,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 979 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 980 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

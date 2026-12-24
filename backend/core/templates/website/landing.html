@@ -191,7 +191,7 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
 <!-- 3b · Gerçek bir saldırı (24 Aralık 2026 lab kayıtlarından) -------------------- -->
 <!-- Veriler lab/data/runs.jsonl, ssh.log ve conn.log'dan; saatler Hydra'nın başladığı ana göre. -->
 <section class="ra" id="real-attack" aria-labelledby="ra-title">
-    <div class="ra-track">
+    <div class="ra-wrap">
         <div class="ra-stage">
             <div class="ra-top">
                 <div class="ra-head">
@@ -199,14 +199,28 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
                     <h2 class="section-title" id="ra-title">{% if tr %}Gerçek bir saldırı,<br>baştan sona.{% else %}A real attack,<br>start to finish.{% endif %}</h2>
                     <p class="section-lede">{% if tr %}Saldırı başladıktan en geç 98 saniye sonra hedef saldırgana yanıt vermiyordu. Buna bir insanın onayı da dahil.{% else %}At most 98 seconds after the attack began, the target stopped answering the attacker. That includes a person’s approval.{% endif %}</p>
                 </div>
-                <p class="ra-clock" aria-hidden="true"><span class="mono" id="ra-t">−55</span><small>{% if tr %}sn{% else %}s{% endif %}</small></p>
+                <p class="ra-clock" aria-hidden="true"><span class="mono" id="ra-t">250</span><small>{% if tr %}sn{% else %}s{% endif %}</small></p>
             </div>
             <figure class="ra-figure">
                 <svg class="ra-axis ra-axis-wide" data-w="1000" viewBox="0 -4 1000 132" aria-hidden="true" focusable="false"><rect class="ra-band" x="411.1" y="20" width="90.5" height="84" rx="3"/><line class="ra-grid" x1="180.3" x2="180.3" y1="20" y2="104"/><text class="ra-lbl" x="180.3" y="122" text-anchor="middle" font-size="12">0</text><line class="ra-grid" x1="377.0" x2="377.0" y1="20" y2="104"/><text class="ra-lbl" x="377.0" y="122" text-anchor="middle" font-size="12">60</text><line class="ra-grid" x1="573.8" x2="573.8" y1="20" y2="104"/><text class="ra-lbl" x="573.8" y="122" text-anchor="middle" font-size="12">120</text><line class="ra-grid" x1="770.5" x2="770.5" y1="20" y2="104"/><text class="ra-lbl" x="770.5" y="122" text-anchor="middle" font-size="12">180</text><line class="ra-grid" x1="967.2" x2="967.2" y1="20" y2="104"/><text class="ra-lbl" x="967.2" y="122" text-anchor="middle" font-size="12">240</text><line class="ra-base" x1="0" x2="1000" y1="104" y2="104"/><g class="ra-c ok" data-t="-44.2"><circle cx="35.5" cy="34" r="3.2"/></g><g class="ra-c ok" data-t="0.6"><rect x="182.2" y="88.5" width="2.0" height="3" rx="1.5"/><circle cx="182.2" cy="90" r="3.2"/></g><g class="ra-c ok" data-t="0.9"><rect x="183.3" y="46.5" width="65.0" height="3" rx="1.5"/><circle cx="183.3" cy="48" r="3.2"/></g><g class="ra-c ok" data-t="0.9"><rect x="183.3" y="60.5" width="65.0" height="3" rx="1.5"/><circle cx="183.3" cy="62" r="3.2"/></g><g class="ra-c ok" data-t="0.9"><rect x="183.3" y="74.5" width="65.1" height="3" rx="1.5"/><circle cx="183.3" cy="76" r="3.2"/></g><g class="ra-c ok" data-t="0.9"><rect x="183.3" y="88.5" width="65.0" height="3" rx="1.5"/><circle cx="183.3" cy="90" r="3.2"/></g><g class="ra-c ok" data-t="48.4"><rect x="338.9" y="32.5" width="72.1" height="3" rx="1.5"/><circle cx="338.9" cy="34" r="3.2"/></g><g class="ra-c ok" data-t="48.4"><rect x="338.9" y="46.5" width="72.1" height="3" rx="1.5"/><circle cx="338.9" cy="48" r="3.2"/></g><g class="ra-c ok" data-t="48.4"><rect x="339.0" y="60.5" width="72.1" height="3" rx="1.5"/><circle cx="339.0" cy="62" r="3.2"/></g><g class="ra-c ok" data-t="48.4"><rect x="339.0" y="74.5" width="72.1" height="3" rx="1.5"/><circle cx="339.0" cy="76" r="3.2"/></g><g class="ra-c no" data-t="98.0"><circle cx="501.6" cy="34" r="3.2"/></g><g class="ra-c no" data-t="98.0"><circle cx="501.6" cy="48" r="3.2"/></g><g class="ra-c no" data-t="98.0"><circle cx="501.7" cy="62" r="3.2"/></g><g class="ra-c no" data-t="98.0"><circle cx="501.7" cy="76" r="3.2"/></g><g class="ra-c no" data-t="103.1"><circle cx="518.3" cy="34" r="3.2"/></g><g class="ra-c no" data-t="103.1"><circle cx="518.3" cy="48" r="3.2"/></g><g class="ra-c no" data-t="103.1"><circle cx="518.4" cy="62" r="3.2"/></g><g class="ra-c no" data-t="103.1"><circle cx="518.4" cy="76" r="3.2"/></g><g class="ra-c no" data-t="109.3"><circle cx="538.7" cy="34" r="3.2"/></g><g class="ra-c no" data-t="109.3"><circle cx="538.7" cy="48" r="3.2"/></g><g class="ra-c no" data-t="109.3"><circle cx="538.7" cy="62" r="3.2"/></g><g class="ra-c no" data-t="109.3"><circle cx="538.7" cy="76" r="3.2"/></g><g class="ra-c no" data-t="117.5"><circle cx="565.6" cy="34" r="3.2"/></g><g class="ra-c no" data-t="117.5"><circle cx="565.6" cy="48" r="3.2"/></g><g class="ra-c no" data-t="117.5"><circle cx="565.6" cy="62" r="3.2"/></g><g class="ra-c no" data-t="117.5"><circle cx="565.6" cy="76" r="3.2"/></g><g class="ra-c no" data-t="130.0"><circle cx="606.7" cy="34" r="3.2"/></g><g class="ra-c no" data-t="130.0"><circle cx="606.7" cy="48" r="3.2"/></g><g class="ra-c no" data-t="130.1"><circle cx="606.8" cy="62" r="3.2"/></g><g class="ra-c no" data-t="130.1"><circle cx="606.8" cy="76" r="3.2"/></g><g class="ra-c no" data-t="135.2"><circle cx="623.5" cy="34" r="3.2"/></g><g class="ra-c no" data-t="135.2"><circle cx="623.5" cy="48" r="3.2"/></g><g class="ra-c no" data-t="135.2"><circle cx="623.6" cy="62" r="3.2"/></g><g class="ra-c no" data-t="135.2"><circle cx="623.6" cy="76" r="3.2"/></g><g class="ra-c no" data-t="141.3"><circle cx="643.6" cy="34" r="3.2"/></g><g class="ra-c no" data-t="141.3"><circle cx="643.6" cy="48" r="3.2"/></g><g class="ra-c no" data-t="141.3"><circle cx="643.6" cy="62" r="3.2"/></g><g class="ra-c no" data-t="141.3"><circle cx="643.6" cy="76" r="3.2"/></g><g class="ra-c no" data-t="149.5"><circle cx="670.5" cy="34" r="3.2"/></g><g class="ra-c no" data-t="149.5"><circle cx="670.5" cy="48" r="3.2"/></g><g class="ra-c no" data-t="149.5"><circle cx="670.5" cy="62" r="3.2"/></g><g class="ra-c no" data-t="149.5"><circle cx="670.5" cy="76" r="3.2"/></g><g class="ra-c no" data-t="163.9"><circle cx="717.7" cy="34" r="3.2"/></g><g class="ra-c no" data-t="164.0"><circle cx="718.0" cy="48" r="3.2"/></g><g class="ra-c ok" data-t="236.8"><circle cx="956.6" cy="34" r="3.2"/></g><line class="ra-head-line" x1="0" x2="0" y1="14" y2="108"/></svg>
                 <svg class="ra-axis ra-axis-narrow" data-w="420" viewBox="0 -4 420 129" aria-hidden="true" focusable="false"><rect class="ra-band" x="172.7" y="20" width="38.0" height="80" rx="3"/><line class="ra-grid" x1="75.7" x2="75.7" y1="20" y2="100"/><text class="ra-lbl" x="75.7" y="119" text-anchor="middle" font-size="13">0</text><line class="ra-grid" x1="158.4" x2="158.4" y1="20" y2="100"/><text class="ra-lbl" x="158.4" y="119" text-anchor="middle" font-size="13">60</text><line class="ra-grid" x1="241.0" x2="241.0" y1="20" y2="100"/><text class="ra-lbl" x="241.0" y="119" text-anchor="middle" font-size="13">120</text><line class="ra-grid" x1="323.6" x2="323.6" y1="20" y2="100"/><text class="ra-lbl" x="323.6" y="119" text-anchor="middle" font-size="13">180</text><line class="ra-grid" x1="406.2" x2="406.2" y1="20" y2="100"/><text class="ra-lbl" x="406.2" y="119" text-anchor="middle" font-size="13">240</text><line class="ra-base" x1="0" x2="420" y1="100" y2="100"/><g class="ra-c ok" data-t="-44.2"><circle cx="14.9" cy="34" r="3.6"/></g><g class="ra-c ok" data-t="0.6"><rect x="76.5" y="84.3" width="2.0" height="3.4" rx="1.7"/><circle cx="76.5" cy="86" r="3.6"/></g><g class="ra-c ok" data-t="0.9"><rect x="77.0" y="45.3" width="27.3" height="3.4" rx="1.7"/><circle cx="77.0" cy="47" r="3.6"/></g><g class="ra-c ok" data-t="0.9"><rect x="77.0" y="58.3" width="27.3" height="3.4" rx="1.7"/><circle cx="77.0" cy="60" r="3.6"/></g><g class="ra-c ok" data-t="0.9"><rect x="77.0" y="71.3" width="27.3" height="3.4" rx="1.7"/><circle cx="77.0" cy="73" r="3.6"/></g><g class="ra-c ok" data-t="0.9"><rect x="77.0" y="84.3" width="27.3" height="3.4" rx="1.7"/><circle cx="77.0" cy="86" r="3.6"/></g><g class="ra-c ok" data-t="48.4"><rect x="142.3" y="32.3" width="30.3" height="3.4" rx="1.7"/><circle cx="142.3" cy="34" r="3.6"/></g><g class="ra-c ok" data-t="48.4"><rect x="142.3" y="45.3" width="30.3" height="3.4" rx="1.7"/><circle cx="142.3" cy="47" r="3.6"/></g><g class="ra-c ok" data-t="48.4"><rect x="142.4" y="58.3" width="30.3" height="3.4" rx="1.7"/><circle cx="142.4" cy="60" r="3.6"/></g><g class="ra-c ok" data-t="48.4"><rect x="142.4" y="71.3" width="30.3" height="3.4" rx="1.7"/><circle cx="142.4" cy="73" r="3.6"/></g><g class="ra-c no" data-t="98.0"><circle cx="210.7" cy="34" r="3.6"/></g><g class="ra-c no" data-t="98.0"><circle cx="210.7" cy="47" r="3.6"/></g><g class="ra-c no" data-t="98.0"><circle cx="210.7" cy="60" r="3.6"/></g><g class="ra-c no" data-t="98.0"><circle cx="210.7" cy="73" r="3.6"/></g><g class="ra-c no" data-t="103.1"><circle cx="217.7" cy="34" r="3.6"/></g><g class="ra-c no" data-t="103.1"><circle cx="217.7" cy="47" r="3.6"/></g><g class="ra-c no" data-t="103.1"><circle cx="217.7" cy="60" r="3.6"/></g><g class="ra-c no" data-t="103.1"><circle cx="217.7" cy="73" r="3.6"/></g><g class="ra-c no" data-t="109.3"><circle cx="226.3" cy="34" r="3.6"/></g><g class="ra-c no" data-t="109.3"><circle cx="226.3" cy="47" r="3.6"/></g><g class="ra-c no" data-t="109.3"><circle cx="226.3" cy="60" r="3.6"/></g><g class="ra-c no" data-t="109.3"><circle cx="226.3" cy="73" r="3.6"/></g><g class="ra-c no" data-t="117.5"><circle cx="237.5" cy="34" r="3.6"/></g><g class="ra-c no" data-t="117.5"><circle cx="237.5" cy="47" r="3.6"/></g><g class="ra-c no" data-t="117.5"><circle cx="237.5" cy="60" r="3.6"/></g><g class="ra-c no" data-t="117.5"><circle cx="237.5" cy="73" r="3.6"/></g><g class="ra-c no" data-t="130.0"><circle cx="254.8" cy="34" r="3.6"/></g><g class="ra-c no" data-t="130.0"><circle cx="254.8" cy="47" r="3.6"/></g><g class="ra-c no" data-t="130.1"><circle cx="254.8" cy="60" r="3.6"/></g><g class="ra-c no" data-t="130.1"><circle cx="254.9" cy="73" r="3.6"/></g><g class="ra-c no" data-t="135.2"><circle cx="261.9" cy="34" r="3.6"/></g><g class="ra-c no" data-t="135.2"><circle cx="261.9" cy="47" r="3.6"/></g><g class="ra-c no" data-t="135.2"><circle cx="261.9" cy="60" r="3.6"/></g><g class="ra-c no" data-t="135.2"><circle cx="261.9" cy="73" r="3.6"/></g><g class="ra-c no" data-t="141.3"><circle cx="270.3" cy="34" r="3.6"/></g><g class="ra-c no" data-t="141.3"><circle cx="270.3" cy="47" r="3.6"/></g><g class="ra-c no" data-t="141.3"><circle cx="270.3" cy="60" r="3.6"/></g><g class="ra-c no" data-t="141.3"><circle cx="270.3" cy="73" r="3.6"/></g><g class="ra-c no" data-t="149.5"><circle cx="281.6" cy="34" r="3.6"/></g><g class="ra-c no" data-t="149.5"><circle cx="281.6" cy="47" r="3.6"/></g><g class="ra-c no" data-t="149.5"><circle cx="281.6" cy="60" r="3.6"/></g><g class="ra-c no" data-t="149.5"><circle cx="281.6" cy="73" r="3.6"/></g><g class="ra-c no" data-t="163.9"><circle cx="301.4" cy="34" r="3.6"/></g><g class="ra-c no" data-t="164.0"><circle cx="301.6" cy="47" r="3.6"/></g><g class="ra-c ok" data-t="236.8"><circle cx="401.8" cy="34" r="3.6"/></g><line class="ra-head-line" x1="0" x2="0" y1="14" y2="104"/></svg>
+                <div class="ra-controls">
+                    <button type="button" class="ra-play" id="ra-play"
+                            data-label-play="{% if tr %}Oynat{% else %}Play{% endif %}"
+                            data-label-pause="{% if tr %}Duraklat{% else %}Pause{% endif %}"
+                            data-label-replay="{% if tr %}Baştan oynat{% else %}Play again{% endif %}"
+                            aria-label="{% if tr %}Oynat{% else %}Play{% endif %}">
+                        <svg class="i-play" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
+                        <svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/></svg>
+                        <svg class="i-replay" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <input type="range" class="ra-range" id="ra-range" min="-55" max="250" step="1" value="250"
+                           aria-label="{% if tr %}Saldırının başlangıcından itibaren saniye{% else %}Seconds from the start of the attack{% endif %}"
+                           data-unit="{% if tr %}sn{% else %}s{% endif %}">
+                </div>
                 <figcaption class="ra-legend"><span><i class="ok"></i>{% if tr %}Hedef yanıt verdi{% else %}Target replied{% endif %}</span><span><i class="no"></i>{% if tr %}Yanıt yok{% else %}No reply{% endif %}</span><span><i class="band"></i>{% if tr %}Engelin devreye girdiği aralık{% else %}When the block took effect{% endif %}</span><span class="ra-src">{% if tr %}Her nokta Zeek’in conn.log’undaki bir bağlantı · saniyeler saldırının başlangıcına göre{% else %}Each dot is one connection in Zeek’s conn.log · seconds from the start of the attack{% endif %}</span></figcaption>
             </figure>
-            <ol class="ra-steps">{% if tr %}<li data-t="-44"><span class="ra-when mono">−44 sn</span><b>Önce</b><span>Hedefin SSH portu açık: nmap “open” diyor.</span></li><li data-t="0"><span class="ra-when mono">0 sn</span><b>Saldırı başladı</b><span>Saldırgan (10.77.0.20) Hydra ile hedefin SSH parolasını denemeye başladı.</span></li><li data-t="0.6"><span class="ra-when mono">0,6 sn</span><b>Zeek gördü</b><span>Dört paralel bağlantı, her birinde beş başarısız giriş denemesi.</span></li><li data-t="48.4"><span class="ra-when mono">48 sn</span><b>İkinci dalga</b><span>Dört bağlantı daha. Başarısız deneme sayısı 40’a çıktı.</span></li><li data-t="70.4"><span class="ra-when mono">70–98 sn</span><b>Karar</b><span>Sensör pencereyi parola denemesi olarak işaretledi, ajan engel önerdi, bir insan panelden onayladı. Kural bu aralıkta devreye girdi.</span></li><li data-t="98"><span class="ra-when mono">98 sn</span><b>Yanıt yok</b><span>Üçüncü dalga cevapsız kaldı: iptables DROP kuralı devrede. Zeek denemeleri görmeye devam ediyor, hedef artık yanıt vermiyor.</span></li><li data-t="154"><span class="ra-when mono">154 sn</span><b>Saldırı durdu</b><span>Hydra durduruldu. Engelden sonra 34 bağlantı denemesinin hiçbiri yanıt almadı.</span></li><li data-t="236.8"><span class="ra-when mono">237 sn</span><b>Geri alındı</b><span>Engel panelden geri alındı. Kural kalktı, hedef yeniden yanıt veriyor.</span></li>{% else %}<li data-t="-44"><span class="ra-when mono">−44 s</span><b>Before</b><span>The target’s SSH port is open: nmap says “open”.</span></li><li data-t="0"><span class="ra-when mono">0 s</span><b>The attack starts</b><span>The attacker (10.77.0.20) starts guessing the target’s SSH password with Hydra.</span></li><li data-t="0.6"><span class="ra-when mono">0.6 s</span><b>Zeek sees it</b><span>Four parallel connections, five failed login attempts in each.</span></li><li data-t="48.4"><span class="ra-when mono">48 s</span><b>Second wave</b><span>Four more connections. Failed attempts reach 40.</span></li><li data-t="70.4"><span class="ra-when mono">70–98 s</span><b>Decision</b><span>The sensor flagged the window as password guessing, the agent proposed a block, a person approved it in the panel. The rule took effect in this interval.</span></li><li data-t="98"><span class="ra-when mono">98 s</span><b>No reply</b><span>The third wave gets no answer: the iptables DROP rule is in place. Zeek still sees the attempts; the target no longer replies.</span></li><li data-t="154"><span class="ra-when mono">154 s</span><b>The attack stops</b><span>Hydra is stopped. None of the 34 connection attempts after the block got a reply.</span></li><li data-t="236.8"><span class="ra-when mono">237 s</span><b>Rolled back</b><span>The block is rolled back from the panel. The rule is gone and the target replies again.</span></li>{% endif %}</ol>
+            <ol class="ra-steps">{% if tr %}<li data-t="-44"><button type="button" class="ra-step" data-t="-44"><span class="ra-when mono">−44 sn</span><b>Önce</b></button><span>Hedefin SSH portu açık: nmap “open” diyor.</span></li><li data-t="0"><button type="button" class="ra-step" data-t="0"><span class="ra-when mono">0 sn</span><b>Saldırı başladı</b></button><span>Saldırgan (10.77.0.20) Hydra ile hedefin SSH parolasını denemeye başladı.</span></li><li data-t="0.6"><button type="button" class="ra-step" data-t="0.6"><span class="ra-when mono">0,6 sn</span><b>Zeek gördü</b></button><span>Dört paralel bağlantı, her birinde beş başarısız giriş denemesi.</span></li><li data-t="48.4"><button type="button" class="ra-step" data-t="48.4"><span class="ra-when mono">48 sn</span><b>İkinci dalga</b></button><span>Dört bağlantı daha. Başarısız deneme sayısı 40’a çıktı.</span></li><li data-t="70.4"><button type="button" class="ra-step" data-t="70.4"><span class="ra-when mono">70–98 sn</span><b>Karar</b></button><span>Sensör pencereyi parola denemesi olarak işaretledi, ajan engel önerdi, bir insan panelden onayladı. Kural bu aralıkta devreye girdi.</span></li><li data-t="98"><button type="button" class="ra-step" data-t="98"><span class="ra-when mono">98 sn</span><b>Yanıt yok</b></button><span>Üçüncü dalga cevapsız kaldı: iptables DROP kuralı devrede. Zeek denemeleri görmeye devam ediyor, hedef artık yanıt vermiyor.</span></li><li data-t="154"><button type="button" class="ra-step" data-t="154"><span class="ra-when mono">154 sn</span><b>Saldırı durdu</b></button><span>Hydra durduruldu. Engelden sonra 34 bağlantı denemesinin hiçbiri yanıt almadı.</span></li><li data-t="236.8"><button type="button" class="ra-step" data-t="236.8"><span class="ra-when mono">237 sn</span><b>Geri alındı</b></button><span>Engel panelden geri alındı. Kural kalktı, hedef yeniden yanıt veriyor.</span></li>{% else %}<li data-t="-44"><button type="button" class="ra-step" data-t="-44"><span class="ra-when mono">−44 s</span><b>Before</b></button><span>The target’s SSH port is open: nmap says “open”.</span></li><li data-t="0"><button type="button" class="ra-step" data-t="0"><span class="ra-when mono">0 s</span><b>The attack starts</b></button><span>The attacker (10.77.0.20) starts guessing the target’s SSH password with Hydra.</span></li><li data-t="0.6"><button type="button" class="ra-step" data-t="0.6"><span class="ra-when mono">0.6 s</span><b>Zeek sees it</b></button><span>Four parallel connections, five failed login attempts in each.</span></li><li data-t="48.4"><button type="button" class="ra-step" data-t="48.4"><span class="ra-when mono">48 s</span><b>Second wave</b></button><span>Four more connections. Failed attempts reach 40.</span></li><li data-t="70.4"><button type="button" class="ra-step" data-t="70.4"><span class="ra-when mono">70–98 s</span><b>Decision</b></button><span>The sensor flagged the window as password guessing, the agent proposed a block, a person approved it in the panel. The rule took effect in this interval.</span></li><li data-t="98"><button type="button" class="ra-step" data-t="98"><span class="ra-when mono">98 s</span><b>No reply</b></button><span>The third wave gets no answer: the iptables DROP rule is in place. Zeek still sees the attempts; the target no longer replies.</span></li><li data-t="154"><button type="button" class="ra-step" data-t="154"><span class="ra-when mono">154 s</span><b>The attack stops</b></button><span>Hydra is stopped. None of the 34 connection attempts after the block got a reply.</span></li><li data-t="236.8"><button type="button" class="ra-step" data-t="236.8"><span class="ra-when mono">237 s</span><b>Rolled back</b></button><span>The block is rolled back from the panel. The rule is gone and the target replies again.</span></li>{% endif %}</ol>
         </div>
     </div>
 </section>
@@ -440,9 +454,19 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             product.classList.add("lid-anim");
             tour.classList.add("is-waiting");
             let pending = false;
+            // Kapak, dizüstünün üst kenarı menünün hemen altına geldiği anda tamamen açılmış olur; o an
+            // dizüstünün tamamı ekrandadır. Başlangıç noktası sayfa yüklenince ve pencere boyutu değişince ölçülür.
+            const bar = document.querySelector(".topbar");
+            let openAt = 1;
+            const measure = () => {
+                // offsetTop dönüşümleri (girişteki "settle" animasyonu) saymaz; ölçüm animasyon sürerken de doğru.
+                let top = 0;
+                for (let el = product; el; el = el.offsetParent) top += el.offsetTop;
+                openAt = Math.max(120, top - (bar ? bar.offsetHeight : 52) - 24);
+            };
             const paintLid = () => {
                 pending = false;
-                const p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.4)));
+                const p = Math.min(1, Math.max(0, window.scrollY / openAt));
                 lid.style.setProperty("--lid", p.toFixed(3));
                 if (p >= 0.98) tour.classList.remove("is-waiting");
             };
@@ -450,6 +474,8 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             still.addEventListener("change", () => {
                 if (still.matches) { product.classList.remove("lid-anim"); tour.classList.remove("is-waiting"); }
             });
+            window.addEventListener("resize", () => { measure(); paintLid(); });
+            measure();
             paintLid();
         }
         const laptop = tour.closest(".product").querySelector(".laptop");
@@ -458,27 +484,26 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
     }
 
 
-    // Gerçek saldırı bölümü: sayfa kaydıkça zaman ilerler (−55 → 250 sn). Hareket azaltma tercihinde
-    // ya da çok kısa ekranlarda animasyon yok; her şey düz liste olarak görünür.
+    // Gerçek saldırı bölümü: ekrana gelince bir kez kendiliğinden oynar (−55 → 250 sn, ~14 sn sürer).
+    // Oynat/duraklat düğmesi, sürüklenebilir zaman kaydırıcısı ve tıklanabilir adımlarla elle de gezilir.
+    // Hareket azaltma tercihinde kendiliğinden oynamaz; son durum (her şey görünür) gösterilir.
     const ra = document.getElementById("real-attack");
     if (ra) {
-        const track = ra.querySelector(".ra-track");
+        const T0 = -55, T1 = 250, DURATION = 14000;
         const clock = document.getElementById("ra-t");
+        const range = document.getElementById("ra-range");
+        const play = document.getElementById("ra-play");
         const heads = Array.from(ra.querySelectorAll(".ra-head-line"));
         const conns = Array.from(ra.querySelectorAll(".ra-c"));
         const steps = Array.from(ra.querySelectorAll(".ra-steps li"));
         const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const tall = window.matchMedia("(min-height: 640px)");
-        const T0 = -55, T1 = 250;
-        const fmt = (t) => (t < 0 ? "−" : "") + Math.abs(Math.round(t));
-        let ticking = false;
+        const fmt = (v) => (v < 0 ? "−" : "") + Math.abs(Math.round(v));
+        let t = still.matches ? T1 : T0, playing = false, last = 0, raf = 0, played = false;
+        ra.classList.add("is-live");
         const paint = () => {
-            ticking = false;
-            const r = track.getBoundingClientRect();
-            const span = track.offsetHeight - window.innerHeight;
-            const p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1;
-            const t = T0 + p * (T1 - T0);
             clock.textContent = fmt(t);
+            range.value = String(Math.round(t));
+            range.setAttribute("aria-valuetext", fmt(t) + " " + range.dataset.unit);
             heads.forEach((line) => {
                 const x = ((t - T0) / (T1 - T0) * Number(line.ownerSVGElement.dataset.w)).toFixed(1);
                 line.setAttribute("x1", x); line.setAttribute("x2", x);
@@ -486,18 +511,44 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             conns.forEach((c) => c.classList.toggle("is-on", Number(c.dataset.t) <= t));
             let current = -1;
             steps.forEach((li, i) => { if (Number(li.dataset.t) <= t) current = i; });
-            steps.forEach((li, i) => li.classList.toggle("is-current", i === current));
+            steps.forEach((li, i) => {
+                li.classList.toggle("is-current", i === current);
+                li.classList.toggle("is-future", i > current);
+            });
         };
-        const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } };
-        const mode = () => {
-            const animate = !still.matches && tall.matches;
-            ra.classList.toggle("is-animated", animate);
-            if (animate) { window.addEventListener("scroll", onScroll, { passive: true }); paint(); }
-            else window.removeEventListener("scroll", onScroll);
+        const sync = () => {
+            const state = playing ? "pause" : (t >= T1 ? "replay" : "play");
+            play.dataset.state = state;
+            play.setAttribute("aria-label", play.dataset["label" + state[0].toUpperCase() + state.slice(1)]);
         };
-        still.addEventListener("change", mode);
-        tall.addEventListener("change", mode);
-        mode();
+        const tick = (now) => {
+            if (!playing) return;
+            t = Math.min(T1, t + (now - last) * (T1 - T0) / DURATION);
+            last = now;
+            if (t >= T1) playing = false;
+            paint(); sync();
+            if (playing) raf = requestAnimationFrame(tick);
+        };
+        const start = () => {
+            if (t >= T1) t = T0;
+            playing = true; played = true; last = performance.now();
+            sync(); raf = requestAnimationFrame(tick);
+        };
+        const stop = () => { playing = false; cancelAnimationFrame(raf); sync(); };
+        play.addEventListener("click", () => (playing ? stop() : start()));
+        range.addEventListener("input", () => { stop(); t = Number(range.value); paint(); sync(); });
+        ra.querySelectorAll(".ra-step").forEach((b) => b.addEventListener("click", () => {
+            stop(); t = Number(b.dataset.t); paint(); sync();
+        }));
+        if ("IntersectionObserver" in window) {
+            new IntersectionObserver((entries) => {
+                for (const e of entries) {
+                    if (e.isIntersecting && !played && !still.matches) start();
+                    else if (!e.isIntersecting && playing) stop();
+                }
+            }, { threshold: 0.45 }).observe(ra.querySelector(".ra-figure"));
+        }
+        paint(); sync();
     }
 
 })();

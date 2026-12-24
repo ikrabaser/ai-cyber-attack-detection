@@ -249,10 +249,11 @@ laptop-tour images on the sign-in page were re-shot from this new panel.
 verification (`lab/data/runs.jsonl`, `ssh.log`, `conn.log`): Zeek sees the first connections 0.6 s after
 Hydra starts, a second wave comes at 48 s, the block takes effect between 70 and 98 s (sensor → agent
 proposal → human approval), none of the 34 connection attempts after 98 s gets a reply, and after the
-rollback from the panel at 237 s the target replies again. Time advances as you scroll; each dot is one
-connection in conn.log. The sensor, agent and approval timestamps live in the database, not in these files,
-so the section only says "at most 98 seconds". With reduced motion or on short screens there is no
-animation; the steps show as a plain list. Tests: `core/tests_landing_attack.py`.
+rollback from the panel at 237 s the target replies again. The section plays once by itself when it comes
+into view; a play/pause button, a draggable time slider and clickable steps let you explore it. It follows
+the page theme. Each dot is one connection in conn.log. The sensor, agent and approval timestamps live in the database, not in these files,
+so the section only says "at most 98 seconds". With reduced motion it does not play by itself and shows
+the final state; without JS everything is shown as is. Tests: `core/tests_landing_attack.py`.
 
 **A laptop whose lid opens.** At the top of the landing page the laptop's lid is half closed and the
 screen is dark; as you scroll the lid straightens, the screen lights up and only then does the panel tour
@@ -911,7 +912,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 979 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 980 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).
