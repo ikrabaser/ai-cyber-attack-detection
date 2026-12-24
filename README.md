@@ -620,8 +620,17 @@ notları Türkçe yazılır.
 
 ### Yapay zekâ sekmesi
 
-Panelin "Yapay zekâ" sekmesi (`/panel/api/ai/`, `core/ai_overview.py`) sistemin yapay zekâ tarafını tek
-sayfada toplar:
+Panelin "Yapay zekâ" sekmesi CyberGuard'ın tam sayfa hâlidir; sağ alttaki baloncuk da yerinde kalır.
+Solda kayıtlı sohbetler (Bugün, Dün, Son 7 gün, Daha eski diye gruplu; üstünde "Yeni sohbet"), ortada
+geniş mesaj alanı, altta yazı kutusu ile sağlayıcı ve model seçimi, üstte çalışma modu (Danışman,
+Analist, Müdahale) bulunur. Boş bir sohbette hazır sorular yazı kutusunun altında görünür.
+
+Sekme baloncuğun kopyası değildir: sekme açılınca baloncuktaki aynı panel parçaları (mesaj akışı, sohbet
+kaydı, mod ve model seçimi) sayfaya taşınır, sekmeden çıkınca baloncuğa geri döner. Bu yüzden iki yerde de
+aynı sohbet sürer ve aynı kod çalışır (`aiPageEnter` / `aiPageLeave`, `panel.html`).
+
+Sol listenin altındaki "Ekip ve kullanım" bağlantısı ikinci görünümü açar (`/panel/api/ai/`,
+`core/ai_overview.py`):
 
 - **Durum:** olayları hangi ajanın incelediği (ekip, tek ajan ya da kural tabanlı), küçük ve büyük işlerin
   o an hangi sağlayıcı ve modele gittiği, hangi API anahtarlarının tanımlı olduğu; son 24 saat ya da 7 gün
@@ -634,7 +643,6 @@ sayfada toplar:
   bildirdiği kullanımdır; olay incelemeleri (`AnalysisRun.detail["usage"]`, ekipte ajan başına) ve
   CyberGuard sohbetleri (denetim kaydındaki `used_model`, `tokens_in`, `tokens_out`) birlikte sayılır.
   Ücret hesaplanmaz.
-- **CyberGuard:** asistanı tam ekran açan düğme.
 
 ### CyberGuard (sohbet tabanlı güvenlik asistanı)
 

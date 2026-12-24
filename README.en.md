@@ -633,7 +633,19 @@ agents write their notes in Turkish.
 
 ### AI tab
 
-The panel's "AI" tab (`/panel/api/ai/`, `core/ai_overview.py`) brings the AI side of the system onto one page:
+The panel's "AI" tab is CyberGuard as a full page; the bubble in the bottom-right corner stays as well. On the
+left are the saved conversations (grouped as Today, Yesterday, Previous 7 days and Older, with "New conversation"
+on top), in the middle a wide message area, at the bottom the input box with the provider and model choice, and
+at the top the working mode (Advisor, Analyst, Response). An empty conversation shows suggested questions under
+the input box.
+
+The tab is not a copy of the bubble: when it opens, the bubble's own panel parts (message stream, conversation
+storage, mode and model choice) move into the page, and they move back to the bubble when you leave the tab. So
+the same conversation continues in both places and the same code runs (`aiPageEnter` / `aiPageLeave`,
+`panel.html`).
+
+The "Team and usage" link at the bottom of the list opens a second view (`/panel/api/ai/`,
+`core/ai_overview.py`):
 
 - **Status:** which agent investigates events (team, single agent or rule-based), which provider and model small
   and large tasks currently go to, which API keys are set; how many team, single-agent and rule-agent
@@ -645,7 +657,6 @@ The panel's "AI" tab (`/panel/api/ai/`, `core/ai_overview.py`) brings the AI sid
 - **Usage:** calls and input/output tokens per model. Tokens are the usage the provider reports in its response;
   event investigations (`AnalysisRun.detail["usage"]`, per agent for the team) and CyberGuard chats (the audit
   log's `used_model`, `tokens_in`, `tokens_out`) are counted together. No cost is calculated.
-- **CyberGuard:** a button that opens the assistant full screen.
 
 ### CyberGuard (chat-based security assistant)
 

@@ -309,6 +309,59 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .ai-agents .team-tools-list{font-size:11.5px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
 #ai-runs td.wrap{white-space:normal;min-width:280px;max-width:520px}
 #ai-usage-card th.num,#ai-usage td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ai-tab-on .cg-fab{display:none}
+.ai-chat-on #soc-heading,.ai-chat-on .soc-footer{display:none}
+.ai-app{display:grid;grid-template-columns:248px minmax(0,1fr);height:640px;min-height:480px}
+.ai-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);padding:16px 12px 12px 0}
+.ai-new{flex:none;text-align:left;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:13px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.ai-new:hover{background:var(--panel-2)}
+.ai-conv-host{flex:1;overflow-y:auto;margin-top:14px;min-height:0}
+.ai-conv-group{font-size:11px;color:var(--muted);padding:14px 10px 6px}
+.ai-conv-group:first-child{padding-top:2px}
+.ai-conv-host .cg-conv-row{grid-template-columns:1fr auto;padding:7px 10px;border-radius:7px;font-size:13px}
+.ai-conv-host .cg-conv-row.active{outline:0;background:var(--panel-2);font-weight:600}
+.ai-conv-host .cg-conv-row .t{display:none}
+.ai-conv-host .cg-conv-row .btn{border:0;background:none;padding:0 2px;color:var(--muted);opacity:0}
+.ai-conv-host .cg-conv-row:hover .btn,.ai-conv-host .cg-conv-row .btn:focus{opacity:1}
+.ai-conv-host .empty{font-size:12.5px;padding:2px 10px}
+.ai-side-foot{flex:none;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.ai-side-link{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:6px 10px;cursor:pointer}
+.ai-side-link:hover{color:var(--text)}
+.ai-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ai-chat-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0 12px 28px;border-bottom:1px solid var(--line)}
+.ai-chat-head h2{font-size:15px;font-weight:600;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-opmode-host .cg-opmode-row{padding:0;border:0}
+.ai-opmode-host .cg-opmode-btn{flex:none;padding:5px 12px;font-size:12px}
+.ai-opmode-host .cg-opmode-btn[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--panel)}
+.ai-chat-host{flex:1;display:flex;flex-direction:column;min-height:0}
+.ai-chat-host .cg-panel-main{flex:1;display:flex;flex-direction:column;min-height:0}
+.ai-chat-host .cg-conv-toggle-row,.ai-chat-host .cg-conv-list{display:none}
+.ai-chat-host .cg-panel-context{justify-content:center;border:0;padding:10px 24px 0}
+.ai-chat-host .copilot-log{padding:20px max(28px,calc((100% - 760px) / 2));gap:22px}
+.ai-chat-host .copilot-bubble{font-size:14.5px;line-height:1.65}
+.ai-chat-host .copilot-msg-bot .copilot-bubble{border:0;background:none;padding:0;max-width:100%}
+.ai-chat-host .copilot-msg-user .copilot-bubble{background:var(--panel-2);color:var(--text);border-radius:18px;padding:10px 16px;max-width:75%}
+.ai-chat-host .copilot-status{padding:0 max(28px,calc((100% - 760px) / 2)) 8px}
+.ai-chat-host .copilot-form{width:min(760px,calc(100% - 56px));margin:0 auto;border:1px solid var(--line);border-radius:22px;padding:6px 6px 6px 18px;background:var(--panel);align-items:center}
+.ai-chat-host .copilot-form:focus-within{border-color:var(--muted)}
+.ai-chat-host .copilot-input{border:0;background:none;outline:0;font-size:14.5px;padding:8px 0;box-shadow:none}
+.ai-chat-host #copilot-send{border-radius:16px}
+.ai-chat-host .cg-model-pick{width:min(760px,calc(100% - 56px));margin:0 auto;padding:10px 4px 16px;font-size:12px}
+.ai-hello{display:none;text-align:center;padding:0 28px 22px}
+.ai-hello h3{font-size:26px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+.ai-hello p{margin:0;color:var(--muted);font-size:14px}
+.ai-chat-host #cg-prompts{display:none}
+.ai-chat-host.ai-fresh .cg-panel-main{justify-content:center}
+.ai-chat-host.ai-fresh .copilot-log,.ai-chat-host.ai-fresh .cg-panel-context{display:none}
+.ai-chat-host.ai-fresh .ai-hello{display:block}
+.ai-chat-host.ai-fresh #cg-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;width:min(760px,calc(100% - 56px));margin:4px auto 0;padding:0 4px;border:0;max-height:none;overflow:visible}
+.ai-chat-host #cg-prompts .cg-prompt-group-label{display:none}
+.ai-chat-host #cg-prompts .cg-prompt-btn{border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;padding:10px 2px;font-size:13px;color:var(--muted)}
+.ai-chat-host #cg-prompts .cg-prompt-btn:hover{color:var(--text)}
+.ai-chat-host #cg-prompts .cg-prompt-btn:nth-of-type(n+7){display:none}
+.ai-overview-bar{padding:8px 0 0}
+.ai-view-off{display:none!important}
+@media(max-width:820px){.ai-app{grid-template-columns:1fr;height:auto}.ai-side{border-right:0;border-bottom:1px solid var(--line);padding-right:0;max-height:220px}.ai-main{min-height:560px}.ai-chat-head{padding-left:0}}
 .ai-note,.ai-lead{font-size:13px;color:var(--muted);max-width:80ch;margin:12px 0 0}
 .ai-lead{font-size:14px;color:var(--text);margin:0 0 16px}
 .team-chain{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0 4px;border-top:1px solid var(--line);white-space:normal}
@@ -952,6 +1005,34 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     </div>
   </section>
 
+  {% comment %}Yapay zekâ sekmesi, sohbet görünümü: CyberGuard'ın tam sayfa hâli. Baloncuktaki AYNI panel
+       parçaları (mesaj akışı, mod, sağlayıcı/model, sohbet listesi) sekme açılınca buraya taşınır,
+       sekmeden çıkınca geri döner; iki yerde aynı sohbet sürer (bkz. aiPageEnter/aiPageLeave).{% endcomment %}
+  <section class="ai-app" id="ai-app" aria-label="{% trans 'CyberGuard sohbeti' %}">
+    <aside class="ai-side" aria-label="{% trans 'Sohbetler' %}">
+      <button type="button" class="ai-new" id="ai-new">{% trans "Yeni sohbet" %}</button>
+      <div class="ai-conv-host" id="ai-conv-host"></div>
+      <div class="ai-side-foot">
+        <button type="button" class="ai-side-link" id="ai-show-overview">{% trans "Ekip ve kullanım" %}</button>
+      </div>
+    </aside>
+    <div class="ai-main">
+      <header class="ai-chat-head">
+        <h2 id="ai-chat-title">{% trans "Yeni sohbet" %}</h2>
+        <div class="ai-opmode-host" id="ai-opmode-host"></div>
+      </header>
+      <div class="ai-chat-host" id="ai-chat-host">
+        <div class="ai-hello" id="ai-hello">
+          <h3>{% trans "Neye bakalım?" %}</h3>
+          <p>{% trans "Panelin canlı verisini okur. Müdahale modunda öneri yapabilir, her öneri senin onayını bekler." %}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="ai-overview-bar" id="ai-overview-bar">
+    <button type="button" class="ai-side-link" id="ai-back-chat">← {% trans "Sohbete dön" %}</button>
+  </div>
+
   {# ---- Yapay zekâ sekmesi: yapılandırma, ekip, son ekip koşuları, kullanım (bkz. core/ai_overview.py) ---- #}
   <section class="card ai-sec" id="ai-status-card" aria-labelledby="ai-status-title">
     <h2>
@@ -989,11 +1070,6 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     </div>
     <p class="empty" id="ai-usage-empty" hidden>{% trans "Bu aralıkta model çağrısı yok." %}</p>
     <p class="ai-note">{% trans "Jetonlar sağlayıcının yanıtta bildirdiği kullanımdır; olay incelemeleri ve CyberGuard sohbetleri birlikte sayılır. Ücret hesaplanmaz, fiyatlar sağlayıcıya göre değişir." %}</p>
-  </section>
-  <section class="card ai-sec" id="ai-chat-card" aria-labelledby="ai-chat-title">
-    <h2><span><span id="ai-chat-title">CyberGuard</span> <small>{% trans "panel verisini okuyan asistan" %}</small></span></h2>
-    <p class="ai-lead">{% trans "Sorularını panelin canlı verisiyle cevaplar; Müdahale modunda öneri yapabilir, her öneri insan onayı bekler. Model satırından sağlayıcıyı ve modeli seçebilirsin." %}</p>
-    <p><button type="button" class="btn" id="ai-open-chat">{% trans "CyberGuard'ı tam ekran aç" %}</button></p>
   </section>
 
   <section class="card" id="assets-card" aria-labelledby="assets-title">
@@ -2890,7 +2966,98 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         loadAi();
       });
     }
-    $('ai-open-chat').addEventListener('click', () => { cgApplyMode('full'); cgPanelSetOpen(true); });
+    $('ai-new').addEventListener('click', () => { cgNewConversation(); $('copilot-input').focus(); });
+    $('ai-show-overview').addEventListener('click', () => { aiView = 'overview'; socShow('ai'); });
+    $('ai-back-chat').addEventListener('click', () => { aiView = 'chat'; socShow('ai'); });
+    new MutationObserver(aiSyncFresh).observe($('copilot-log'), { childList: true });
+    addEventListener('resize', aiFitHeight);
+  }
+
+  // ---- Yapay zekâ sekmesi, sohbet görünümü ---------------------------------------------------------
+  // Baloncuktaki CyberGuard parçaları sekmeye taşınır; böylece mesaj akışı, sohbet kaydı, mod ve
+  // model seçimi tek bir koddan çalışır ve iki yerde de aynı sohbet görünür. Taşınan her düğümün eski
+  // yeri saklanır, sekmeden çıkınca aynı yere geri konur.
+  let aiView = 'chat';
+  let aiPageActive = false;
+  let aiMoved = [];
+  let cgConvCache = [];
+
+  function aiMove(node, parent, before) {
+    aiMoved.push({ node, parent: node.parentNode, next: node.nextSibling });
+    parent.insertBefore(node, before || null);
+  }
+
+  function aiPageEnter() {
+    if (aiPageActive) return;
+    if (!$('cg-panel').hidden) cgPanelSetOpen(false);
+    aiPageActive = true;
+    const host = $('ai-chat-host');
+    const main = document.querySelector('#cg-panel .cg-panel-main');
+    aiMove($('cg-opmode-row'), $('ai-opmode-host'));
+    aiMove($('cg-conv-items'), $('ai-conv-host'));
+    aiMove($('cg-conv-empty'), $('ai-conv-host'));
+    aiMove(main, host);
+    aiMove($('ai-hello'), main, main.querySelector('#copilot-status'));
+    aiMove($('cg-prompts'), main);
+    $('cg-prompts').hidden = false;
+    renderCgContext();
+    aiSyncFresh();
+    aiFitHeight();
+    cgLoadConversationsList();
+    if (cgConversationId && copilotHistory.length === 0) cgLoadConversation(cgConversationId);
+  }
+
+  function aiPageLeave() {
+    if (!aiPageActive) return;
+    aiPageActive = false;
+    for (const m of aiMoved.reverse()) m.parent.insertBefore(m.node, m.next);
+    aiMoved = [];
+    cgPromptsSetOpen($('cg-panel').dataset.mode === 'full');
+  }
+
+  // Yeni ya da boş sohbette büyük karşılama ve hazır sorular; ilk mesajla mesaj akışına geçilir.
+  function aiSyncFresh() {
+    if (!aiPageActive) return;
+    $('ai-chat-host').classList.toggle('ai-fresh', !$('copilot-log').querySelector('.copilot-msg-user'));
+  }
+
+  function aiFitHeight() {
+    if (!aiPageActive || innerWidth <= 820) { $('ai-app').style.height = ''; return; }
+    const top = $('ai-app').getBoundingClientRect().top + scrollY;
+    $('ai-app').style.height = Math.max(480, innerHeight - top - 16) + 'px';
+  }
+
+  function aiConvGroup(iso) {
+    const d = new Date(iso), now = new Date();
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff <= 0) return gettext('Bugün');
+    if (diff === 1) return gettext('Dün');
+    if (diff < 7) return gettext('Son 7 gün');
+    return gettext('Daha eski');
+  }
+
+  // Sohbet listesi sekmede tarihe göre gruplanır ve sohbetin başlığı üstte yazar.
+  function aiDecorateConvs() {
+    if (!aiPageActive) return;
+    const rows = [...$('cg-conv-items').children].filter((r) => r.classList.contains('cg-conv-row'));
+    let last = null;
+    rows.forEach((row, i) => {
+      const conv = cgConvCache[i];
+      if (!conv) return;
+      const g = aiConvGroup(conv.updated_at);
+      if (g !== last) row.before(el('div', { cls: 'ai-conv-group', text: g }));
+      last = g;
+    });
+    aiSyncTitle();
+  }
+
+  function aiSyncTitle() {
+    const conv = cgConvCache.find((c) => c.id === cgConversationId);
+    $('ai-chat-title').textContent = (conv && conv.title) || gettext('Yeni sohbet');
+    for (const [i, row] of [...$('cg-conv-items').querySelectorAll('.cg-conv-row')].entries()) {
+      row.classList.toggle('active', !!cgConvCache[i] && cgConvCache[i].id === cgConversationId);
+    }
   }
 
   async function loadAssets() {
@@ -3592,6 +3759,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     } finally {
       copilotBusy = false;
       $('copilot-send').disabled = false;
+      if (aiPageActive) cgLoadConversationsList();
     }
   }
 
@@ -3602,6 +3770,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       if (cgConversationId) localStorage.setItem(CG_CONV_KEY, String(cgConversationId));
       else localStorage.removeItem(CG_CONV_KEY);
     } catch {}
+    if (aiPageActive) aiSyncTitle();
   }
 
   function cgClearLog() {
@@ -3660,6 +3829,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       const d = await r.json();
       $('cg-conv-items').replaceChildren(...d.results.map(cgConvRow));
       $('cg-conv-empty').hidden = !!d.results.length;
+      cgConvCache = d.results;
+      aiDecorateConvs();
     } catch (err) {
       toast(gettext('Sohbetler yüklenemedi: ') + err.message, 'bad');
     }
@@ -4614,6 +4785,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   function cgPanelSetOpen(open) {
+    if (open && aiPageActive) { $('copilot-input').focus(); return; }
     $('cg-panel').hidden = !open;
     $('cg-fab').setAttribute('aria-expanded', String(open));
     $('cg-backdrop').classList.toggle('show', open && $('cg-panel').dataset.mode === 'full');
@@ -4634,7 +4806,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   function cgFillPrompt(text, placeholder) {
-    if ($('cg-panel').dataset.mode !== 'full') cgPromptsSetOpen(false);
+    if ($('cg-panel').dataset.mode !== 'full' && !aiPageActive) cgPromptsSetOpen(false);
     const input = $('copilot-input');
     input.value = text;
     input.focus();
@@ -4664,7 +4836,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   function renderCgContext() {
     const box = $('cg-context');
-    if (!box || $('cg-panel').hidden) return;
+    if (!box || ($('cg-panel').hidden && !aiPageActive)) return;
     const acts = sortedDesc(actions);
     const highCount = sortedDesc(events).filter((e) => e.risk_level === 'high').length;
     box.replaceChildren(
@@ -4867,7 +5039,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     analytics: [gettext('Trafik ve risk analizi'), gettext('Seçilen zaman aralığındaki sunucu istatistikleri ve MITRE ATT&CK kapsaması')],
     ml: [gettext('Model değerlendirmesi'), gettext('Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması')],
     assets: [gettext('Varlık Yönetimi'), gettext('Cihaz envanteri, kritiklik ve bilinen CVE bulguları')],
-    ai: [gettext('Yapay zekâ'), gettext('Olayları inceleyen ekip, kullanılan modeller ve kullanım')],
+    ai: [gettext('Ekip ve kullanım'), gettext('Olayları inceleyen ekip, kullanılan modeller ve kullanım')],
     replay: [gettext('Saldırı Tekrarı (Attack Replay)'), gettext('Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu')],
     loganalyzer: [gettext('Zeek Log Analizi'), gettext('Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi')],
     sources: [gettext('Kaynak incelemesi'), gettext('Bir kaynak IP seçerek zaman çizelgesini açın.')],
@@ -4912,6 +5084,11 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     soc.tab = tab;
     const visible = (group) => group === tab || (tab === 'analytics' && group === 'attck') || (tab === 'tools' && group === soc.tool);
     for (const [node, group] of socGroups) node.classList.toggle('soc-off', !visible(group));
+    const aiChat = tab === 'ai' && aiView === 'chat';
+    document.body.classList.toggle('ai-tab-on', tab === 'ai');
+    document.body.classList.toggle('ai-chat-on', aiChat);
+    $('ai-app').classList.toggle('ai-view-off', !aiChat);
+    for (const id of ['ai-overview-bar', 'ai-status-card', 'ai-team-card', 'ai-runs-card', 'ai-usage-card']) $(id).classList.toggle('ai-view-off', aiChat);
     const navTab = tab === 'sources' ? soc.prevTab : tab;
     for (const b of document.querySelectorAll('[data-soc-tab]')) b.setAttribute('aria-selected',String(b.dataset.socTab===navTab));
     $('soc-tools-nav').hidden = tab !== 'tools';
@@ -4921,7 +5098,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (tab === 'overview') socOverviewHeadline();
     if (tab === 'ml') loadMl();
     if (tab === 'assets') loadAssets();
-    if (tab === 'ai') loadAi();
+    if (aiChat) aiPageEnter(); else aiPageLeave();
+    if (tab === 'ai' && !aiChat) loadAi();
     if (tab === 'analytics') loadAttck();
     if (tab === 'tools' && soc.tool === 'scenario') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
@@ -5032,7 +5210,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
-    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');for(const id of ['ai-status-card','ai-team-card','ai-runs-card','ai-usage-card','ai-chat-card'])group($(id),'ai');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
+    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');for(const id of ['ai-app','ai-overview-bar','ai-status-card','ai-team-card','ai-runs-card','ai-usage-card'])group($(id),'ai');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
     const intro=el('div',{cls:'soc-intro',attrs:{id:'source-intro'},text:gettext('Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.')});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     // Üstteki genel sayılar yalnızca Canlı görünümde; diğer sekmelerin kendi sayıları var.

@@ -1841,3 +1841,18 @@ msgid "%(n)s kez çalışamadı"
 msgid_plural "%(n)s kez çalışamadı"
 msgstr[0] "failed %(n)s time"
 msgstr[1] "failed %(n)s times"
+
+msgid "Bugün"
+msgstr "Today"
+
+msgid "Daha eski"
+msgstr "Older"
+
+msgid "Ekip ve kullanım"
+msgstr "Team and usage"
+
+msgid "Son 7 gün"
+msgstr "Previous 7 days"
+
+msgid "Yeni sohbet"
+msgstr "New conversation"

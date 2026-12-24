@@ -62,6 +62,11 @@ class AiOverviewTests(TestCase):
         self.assertIn('data-soc-tab="ai"', html)
         self.assertIn('id="ai-agents"', html)
         self.assertIn('"aiOverviewUrl": "/panel/api/ai/"', html)
+        # Sohbet görünümü: sol sohbet listesi, ortada CyberGuard'ın taşındığı alan; baloncuk yerinde kalır.
+        for marker in ('id="ai-app"', 'id="ai-conv-host"', 'id="ai-chat-host"', 'id="ai-new"',
+                       'id="ai-show-overview"', 'id="cg-fab"', "function aiPageEnter", "function aiPageLeave"):
+            self.assertIn(marker, html)
+        self.assertNotIn("{# ", html)  # şablon yorumu sayfaya sızmasın
 
     def test_requires_login(self):
         self.client.logout()
