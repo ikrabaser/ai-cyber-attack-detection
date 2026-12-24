@@ -246,6 +246,10 @@ alınınca hedef yeniden yanıt verir. Sayfa kaydıkça zaman ilerler; her nokta
 Sensör, ajan ve onayın kendi saatleri veritabanında, bu dosyalarda yok; bu yüzden bölüm yalnızca "en geç 98
 saniye" der. Hareket azaltma tercihinde ve kısa ekranlarda animasyon yok, adımlar düz liste olarak görünür.
 Testler: `core/tests_landing_attack.py`.
+
+**Kapağı açılan dizüstü.** Tanıtım sayfasının en üstünde dizüstünün kapağı yarı kapalı ve ekranı karanlık;
+sayfa kaydıkça kapak dikleşir, ekran yanar ve panel turu ancak o zaman saymaya başlar. Hareket azaltma
+tercihinde ve JS yokken dizüstü baştan açıktır.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
@@ -865,7 +869,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 978 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 979 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

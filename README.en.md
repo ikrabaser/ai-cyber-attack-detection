@@ -252,7 +252,11 @@ proposal → human approval), none of the 34 connection attempts after 98 s gets
 rollback from the panel at 237 s the target replies again. Time advances as you scroll; each dot is one
 connection in conn.log. The sensor, agent and approval timestamps live in the database, not in these files,
 so the section only says "at most 98 seconds". With reduced motion or on short screens there is no
-animation; the steps show as a plain list. Tests: `core/tests_landing_attack.py`. Tests: `core/tests_panel_nav.py`.
+animation; the steps show as a plain list. Tests: `core/tests_landing_attack.py`.
+
+**A laptop whose lid opens.** At the top of the landing page the laptop's lid is half closed and the
+screen is dark; as you scroll the lid straightens, the screen lights up and only then does the panel tour
+start counting. With reduced motion or without JS the laptop is open from the start. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
@@ -907,7 +911,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 978 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 979 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

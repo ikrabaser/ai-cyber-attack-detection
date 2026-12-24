@@ -432,6 +432,26 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
         });
         // Ekrana bakarken (fare dizüstünün üstündeyken) tur bekler; sekmelerin üstündeyken beklemez,
         // yoksa oynat'a basan kişi bir şey olmadığını sanırdı. Klavye için açık duraklat düğmesi var.
+        // Kapağı açılan dizüstü: sayfanın en üstünde kapak neredeyse kapalı, ekran karanlık; kaydırdıkça
+        // açılır, ekran yanar ve tur ancak o zaman saymaya başlar. Geri kaydırınca kapak yine kapanır.
+        const product = tour.closest(".product");
+        const lid = product.querySelector(".laptop-lid");
+        if (!still.matches) {
+            product.classList.add("lid-anim");
+            tour.classList.add("is-waiting");
+            let pending = false;
+            const paintLid = () => {
+                pending = false;
+                const p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.4)));
+                lid.style.setProperty("--lid", p.toFixed(3));
+                if (p >= 0.98) tour.classList.remove("is-waiting");
+            };
+            window.addEventListener("scroll", () => { if (!pending) { pending = true; requestAnimationFrame(paintLid); } }, { passive: true });
+            still.addEventListener("change", () => {
+                if (still.matches) { product.classList.remove("lid-anim"); tour.classList.remove("is-waiting"); }
+            });
+            paintLid();
+        }
         const laptop = tour.closest(".product").querySelector(".laptop");
         laptop.addEventListener("mouseenter", () => tour.classList.add("is-paused"));
         laptop.addEventListener("mouseleave", () => tour.classList.remove("is-paused"));

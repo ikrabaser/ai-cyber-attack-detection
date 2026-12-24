@@ -36,3 +36,13 @@ class RealAttackSectionTests(TestCase):
         body = self.client.get("/").content.decode()
         self.assertIn("A real attack", body)
         self.assertIn("No reply", body)
+
+
+@override_settings(SITE_LANDING_ENABLED=True)
+class LaptopLidTests(TestCase):
+    def test_lid_opens_on_scroll_and_respects_reduced_motion(self):
+        body = self.client.get("/").content.decode()
+        # Kapak efekti yalnızca JS ile ve hareket azaltma kapalıyken eklenir; JS yoksa dizüstü açık durur.
+        self.assertIn('product.classList.add("lid-anim")', body)
+        self.assertIn("if (!still.matches) {", body)
+        self.assertNotIn('class="product product-wide lid-anim"', body)

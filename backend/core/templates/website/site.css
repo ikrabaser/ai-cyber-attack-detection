@@ -528,6 +528,7 @@ button, input { font: inherit; letter-spacing: inherit; }
 .tour-bar i { display: block; height: 100%; background: var(--link); transform: scaleX(0); transform-origin: left; }
 .tour.is-auto .tour-tab.is-active .tour-bar i { animation: tour-fill 6s linear both; }
 .tour.is-auto.is-paused .tour-tab.is-active .tour-bar i { animation-play-state: paused; }
+.tour.is-auto.is-waiting .tour-tab.is-active .tour-bar i { animation-play-state: paused; }
 @keyframes tour-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .tour-play {
     align-self: center;
@@ -918,3 +919,10 @@ button, input { font: inherit; letter-spacing: inherit; }
     .ra.is-animated .ra-steps b { font-size: 22px; }
     .ra.is-animated .ra-steps li > span:last-child { font-size: 17px; }
 }
+
+/* Kapağı açılan dizüstü: --lid 0 (kapalı) → 1 (açık), sayfa kaydıkça JS ayarlar. Kapak alt kenarından
+   döner; ekran kapak neredeyse açılınca yanar. Hareket azaltma tercihinde sınıf hiç eklenmez. */
+.lid-anim .laptop { perspective: 2400px; perspective-origin: 50% 0%; }
+.lid-anim .laptop-lid { transform-origin: 50% 100%; transform: rotateX(calc((1 - var(--lid, 1)) * -38deg)); will-change: transform; }
+/* Kapalıyken ekran karanlık; üstünde çok hafif bir yansıma. Kapak dikleşirken ekran yanar. */
+.lid-anim .laptop-screen::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 42%), #050506; opacity: calc(1 - clamp(0, (var(--lid, 1) - .45) / .5, 1)); }
