@@ -373,3 +373,16 @@ class LogAnalyzerSampleTests(TestCase):
         html = self.client.get("/panel/").content.decode()
         self.assertIn('"logSamples": [{"id": "lab-2026-11-17"', html)
         self.assertIn('id="loganalyzer-samples"', html)
+
+
+class IncidentListQuietTests(TestCase):
+    def test_open_filter_label_is_not_the_theme_word_and_quiet_state_shows_recent(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        self.client.cookies["django_language"] = "en"
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('id="inc-open" aria-pressed="true">Open</button>', html)
+        self.assertIn('data-theme-choice="light">Light</button>', html)
+        self.assertIn('id="inc-note"', html)
+        self.assertIn("rows = all.slice(0, INC_RECENT_WHEN_QUIET)", html)

@@ -1644,3 +1644,12 @@ msgid "Tespit edildi · %(n)s pencere"
 msgid_plural "Tespit edildi · %(n)s pencere"
 msgstr[0] "Detected · %(n)s window"
 msgstr[1] "Detected · %(n)s windows"
+
+msgid "Tümünü göster (%(n)s)"
+msgstr "Show all (%(n)s)"
+
+msgid "Şu an açık incident yok."
+msgstr "No open incidents right now."
+
+msgid "Son kapanan %(n)s incident aşağıda; ayrıntılarından kanıtları ve verilen kararları inceleyebilirsin."
+msgstr "The %(n)s most recently closed incidents are below; open one to review its evidence and the decisions made."

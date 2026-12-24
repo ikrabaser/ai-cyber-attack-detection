@@ -607,6 +607,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 .sl-result-stats .l { font-size: 14px; }
 .sl-inventory > summary, .sl-inventory-body { padding-left: 0; padding-right: 0; }
 .tg-legend { padding: 0 0 12px; font-size: 13px; }
+.inc-note { margin: 4px 0 16px; font-size: 14px; color: var(--muted); max-width: 80ch; }
+.inc-note b { color: var(--text); font-weight: 600; }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--info); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
 .la-sub { font-size: 13px; font-weight: 600; color: var(--muted); margin: 28px 0 10px; }
 .la-samples { max-width: 720px; }
 .la-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; }
@@ -730,11 +734,12 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     <h2>
       <span id="inc-title">{% trans "Incident'ler" %} <small id="inc-sub">{% trans "aynı kaynağın olayları tek saldırı olarak" %}</small></span>
       <span class="seg" role="group" aria-label="{% trans 'Incident listesi' %}">
-        <button type="button" class="btn small active" id="inc-open" aria-pressed="true">{% trans "Açık" %}</button>
+        <button type="button" class="btn small active" id="inc-open" aria-pressed="true">{% trans "Açık" context "incident durumu" %}</button>
         <button type="button" class="btn small" id="inc-pending" aria-pressed="false">{% trans "Karar bekleyen" %}</button>
         <button type="button" class="btn small" id="inc-all" aria-pressed="false">{% trans "Tümü" %}</button>
       </span>
     </h2>
+    <p class="inc-note" id="inc-note" hidden></p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>#</th><th>{% trans "Kaynak" %}</th><th>{% trans "Saldırı türü" %}</th><th>{% trans "Düzey" %}</th><th>{% trans "Olay" %}</th><th>{% trans "Son görülme" %}</th><th>{% trans "Durum" %}</th><th></th></tr></thead>
@@ -2889,11 +2894,29 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     requestAnimationFrame(() => { incQueued = false; renderIncidents(); });
   }
 
+  const INC_RECENT_WHEN_QUIET = 8;
   function renderIncidents() {
     const all = [...incidentsMap.values()].sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen) || b.id - a.id);
-    const rows = incViewMode === 'all' ? all
+    let rows = incViewMode === 'all' ? all
       : incViewMode === 'pending' ? all.filter((i) => INC_PENDING.has(i.status))
       : all.filter((i) => INC_OPEN.has(i.status));
+    // Açık incident yoksa boş bir tablo yerine son kapananlar gösterilir: sistem sakin, ama geçmiş
+    // saldırılar ve kararlar ayrıntıdan incelenebilir. Yeni bir saldırı gelince liste kendiliğinden
+    // açık incident'lere döner.
+    const note = $('inc-note');
+    note.hidden = true;
+    if (incViewMode === 'open' && !rows.length && all.length) {
+      rows = all.slice(0, INC_RECENT_WHEN_QUIET);
+      const more = el('button', { cls: 'link-btn', attrs: { type: 'button' },
+        text: interpolate(gettext('Tümünü göster (%(n)s)'), { n: all.length }, true) });
+      more.addEventListener('click', () => $('inc-all').click());
+      note.replaceChildren(...[
+        el('b', { text: gettext('Şu an açık incident yok.') }),
+        document.createTextNode(' ' + interpolate(gettext('Son kapanan %(n)s incident aşağıda; ayrıntılarından kanıtları ve verilen kararları inceleyebilirsin.'), { n: rows.length }, true) + ' '),
+        all.length > rows.length ? more : null,
+      ].filter(Boolean));
+      note.hidden = false;
+    }
     $('inc-empty').hidden = rows.length > 0;
     $('inc-empty').textContent = !all.length ? gettext('Henüz incident yok.')
       : incViewMode === 'pending' ? gettext('Karar bekleyen incident yok.')
