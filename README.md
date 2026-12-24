@@ -229,8 +229,12 @@ Analizler, Model değerlendirmesi, Varlıklar, Araçlar. Önceden 13 sekme vard�
   - **"Tüm kayıtlar"** kaldırıldı.
 
 Görsel dil apple.com'un teknik özellikler sayfasından ölçülerek alındı (tek ince çizgi, metin
-renginde seçili sekme çizgisi, kutu ve hap yok). Şimdilik yalnızca üst çubuk ve sekmeler bu dilde;
-sekmelerin içi sırayla taşınacak. Testler: `core/tests_panel_nav.py`.
+renginde seçili sekme çizgisi, kutu ve hap yok). Sekmelerin içi de aynı dilde: her bölümün adı solda
+(21 px), içeriği sağda; bölümler arasında tek ince çizgi; sayılar kutusuz bir satırda; tablolar ince
+çizgili; düğmeler hap biçimli, tek dolu düğme asıl eylem; renkler apple.com'daki gri tonlar (koyu
+temada siyah, açık temada beyaz zemin). Bunların hepsi `panel.html` içindeki CSS'te; HTML yapısı ve
+JavaScript neredeyse hiç değişmedi, yalnızca üstteki genel sayılar artık sadece Canlı görünümde.
+Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,

@@ -235,8 +235,12 @@ Analytics, Model evaluation, Assets, Tools. There used to be 13; they were folde
   - **"All records"** was removed.
 
 The visual language was measured from apple.com's tech specs page (a single hairline, a selected-tab
-underline in the text colour, no boxes or pills). For now only the top bar and the tabs use it; the
-contents of each tab will move over one by one. Tests: `core/tests_panel_nav.py`.
+underline in the text colour, no boxes or pills). The contents of every tab use it too: each section's
+name on the left (21 px) and its content on the right, a single hairline between sections, numbers in
+an unboxed row, hairline tables, pill buttons with one filled button for the main action, and
+apple.com's greys (a black background in the dark theme, white in the light one). All of it lives in the
+CSS in `panel.html`; the HTML and JavaScript barely changed, except that the overall numbers at the top
+now only appear on the Live view. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
