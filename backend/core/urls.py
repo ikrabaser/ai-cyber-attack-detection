@@ -6,6 +6,7 @@ urlpatterns = [
     path("healthz/", views.healthz),
     path("panel/", views_panel.panel),
     path("panel/api/snapshot/", views_panel.snapshot),
+    path("panel/api/remediation-mode/", views_panel.remediation_mode_view),
     path("panel/api/stats/", views_panel.stats_view),
     path("panel/api/ml/", views_panel.ml_report_view),
     path("panel/api/assets/", views_panel.assets_view),

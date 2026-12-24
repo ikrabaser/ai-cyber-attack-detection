@@ -45,6 +45,27 @@ header.top a:hover { text-decoration: underline; }
   font-size: 12px; white-space: nowrap;
 }
 .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pill-btn { font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
+.pill-btn:hover { border-color: var(--muted); }
+.pill-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.pill-btn svg { color: var(--muted); }
+.pill-btn.mode-enforce { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
+.pill-btn.mode-enforce b { color: var(--warn); }
+.soc-mode-options { border: 0; margin: 18px 0; padding: 0; display: grid; gap: 8px; }
+.soc-mode-options legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.soc-mode-option { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.soc-mode-option:hover { border-color: var(--muted); }
+.soc-mode-option:has(input:checked) { border-color: var(--info); background: var(--panel-2); }
+.soc-mode-option:has(input:disabled) { cursor: not-allowed; opacity: .6; }
+.soc-mode-option input { margin-top: 3px; accent-color: var(--info); }
+.soc-mode-option b { display: block; font-size: 13px; }
+.soc-mode-option code { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+.soc-mode-option small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.soc-mode-option .soc-mode-current { color: var(--info); font-size: 11px; font-weight: 500; margin-left: 6px; }
+.soc-mode-fields { display: grid; gap: 12px; margin: 4px 0 16px; }
+.soc-mode-fields input { width: 100%; padding: 8px 10px; }
+.soc-mode-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.soc-mode-error { color: var(--bad); font-size: 12px; min-height: 18px; margin: 10px 0 0; }
 .pill.ok .dot { background: var(--ok); }
 .pill.warn .dot { background: var(--warn); }
 .pill.bad .dot { background: var(--bad); }
@@ -369,7 +390,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     <h1>{% trans "Saldırı Tespit Paneli" %}</h1>
     <label class="soc-theme">{% trans "Tema" %} <select id="soc-theme-select" aria-label="{% trans 'Görünüm teması' %}"><option value="system">{% trans "Sistem" %}</option><option value="dark">{% trans "Koyu" %}</option><option value="light">{% trans "Açık" %}</option></select></label>
     <span id="conn" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="conn-text">{% trans "Bağlanıyor…" %}</span></span>
-    <span class="pill" title="{{ mode_label }}">{% trans "Kademe" %}: <b>{{ mode }}</b></span>
+    <button type="button" class="pill pill-btn mode-{{ mode }}" id="soc-mode-open" aria-haspopup="dialog" aria-controls="soc-mode-dialog" title="{{ mode_label }}">{% trans "Kademe" %}: <b id="soc-mode-value">{{ mode }}</b><svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <form action="{% url 'set_language' %}" method="post" class="soc-lang">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
       <button type="submit" name="language" value="tr" class="btn small"{% if LANGUAGE_CODE == "tr" %} aria-current="true"{% endif %}>TR</button>
       <button type="submit" name="language" value="en" class="btn small"{% if LANGUAGE_CODE == "en" %} aria-current="true"{% endif %}>EN</button>
@@ -996,6 +1017,27 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <header class="soc-dialog-head"><div><span class="soc-eyebrow">{% trans "GÖRÜNÜM AYARLARI" %}</span><h2 id="soc-assets-title">{% trans "Varlık isimleri" %}</h2></div><button type="button" class="btn" id="soc-assets-close">{% trans "Kapat" %}</button></header>
 <div class="soc-dialog-body"><p class="soc-note">{% trans "IP veya hedef adına bir etiket ekleyin. Örneğin: 10.77.0.10 → Web sunucusu. Etiketler bu tarayıcıda, bu kullanıcı için saklanır; sunucudaki olay kayıtları değişmez." %}</p>
 <form id="soc-asset-form" class="soc-asset-form"><label class="soc-field">{% trans "IP / hedef adı" %}<input id="soc-asset-address" maxlength="160" required list="soc-asset-options" autocomplete="off" placeholder="10.77.0.10"></label><label class="soc-field">{% trans "Görünen isim" %}<input id="soc-asset-name" maxlength="48" required autocomplete="off" placeholder="{% trans 'Web sunucusu' %}"></label><button class="btn" type="submit">{% trans "Kaydet" %}</button></form><datalist id="soc-asset-options"></datalist><p id="soc-asset-status" class="soc-save-status" role="status"></p><div id="soc-alias-list"></div></div>
+</dialog>
+
+<dialog id="soc-mode-dialog" class="soc-dialog" aria-labelledby="soc-mode-title">
+<header class="soc-dialog-head"><div><span class="soc-eyebrow">{% trans "OTOMATİK MÜDAHALE" %}</span><h2 id="soc-mode-title">{% trans "Müdahale kademesi" %}</h2></div><button type="button" class="btn" id="soc-mode-close">{% trans "Kapat" %}</button></header>
+<div class="soc-dialog-body">
+<p class="soc-note">{% trans "Kademe, ajanın önerdiği eylemlerin insan onayı olmadan uygulanıp uygulanmayacağını belirler. CyberGuard sohbetinden gelen öneriler ve korumalı hedefler her kademede aynı kalır: öneriler onay bekler, korumalı hedefler engellenmez." %}</p>
+<form id="soc-mode-form" novalidate>
+<fieldset class="soc-mode-options"><legend>{% trans "Kademe seçin" %}</legend>
+<label class="soc-mode-option"><input type="radio" name="soc-mode" value="advise"><span><b>{% trans "Öneri" %}<code>advise</code><span class="soc-mode-current" data-current-for="advise" hidden>{% trans "şu an" %}</span></b><small>{% trans "Hiçbir eylem kendiliğinden uygulanmaz; her öneri insan onayı bekler." %}</small></span></label>
+<label class="soc-mode-option"><input type="radio" name="soc-mode" value="dry_run"><span><b>{% trans "Kuru çalıştırma" %}<code>dry_run</code><span class="soc-mode-current" data-current-for="dry_run" hidden>{% trans "şu an" %}</span></b><small>{% trans "Kısa IP engelleri onaysız işlenir ama firewall'a dokunulmaz, yalnızca kaydedilir. Onaylanan eylemler de yalnızca kaydedilir. Uygulamaya geçmeden önce denemek için." %}</small></span></label>
+<label class="soc-mode-option"><input type="radio" name="soc-mode" value="enforce"><span><b>{% trans "Uygulama" %}<code>enforce</code><span class="soc-mode-current" data-current-for="enforce" hidden>{% trans "şu an" %}</span></b><small>{% blocktrans with minutes=max_auto_block_minutes %}En fazla {{ minutes }} dakikalık IP engelleri onay beklemeden firewall'a uygulanır; diğer eylemler onay bekler. Açmak için şifreniz istenir.{% endblocktrans %}</small></span></label>
+</fieldset>
+<div class="soc-mode-fields" id="soc-mode-fields">
+<label class="soc-field" id="soc-mode-password-row" hidden>{% trans "Şifreniz (Uygulama kademesine geçmek için)" %}<input type="password" id="soc-mode-password" autocomplete="current-password"></label>
+<label class="soc-field">{% trans "Neden (isteğe bağlı, denetim kaydına yazılır)" %}<input id="soc-mode-reason" maxlength="300" autocomplete="off"></label>
+</div>
+<div class="soc-mode-foot"><button class="btn approve" type="submit" id="soc-mode-save">{% trans "Kademeyi değiştir" %}</button><span id="soc-mode-readonly" class="soc-note" hidden>{% trans "Bu ayarı yalnızca Yönetici rolü değiştirebilir." %}</span></div>
+<p id="soc-mode-error" class="soc-mode-error" role="alert"></p>
+</form>
+<p id="soc-mode-meta" class="soc-note"></p>
+</div>
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>
@@ -4192,6 +4234,87 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     try{const saved=JSON.parse(localStorage.getItem(socAssetStorageKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved)){socAssetNames=new Map(Object.entries(saved).filter(([a,n])=>a.length>0&&a.length<=160&&typeof n==='string'&&n.length<=48).slice(0,200));}}catch{}
     $('soc-event-close').addEventListener('click',()=>$('soc-event-dialog').close());
     $('soc-event-dialog').addEventListener('close',()=>{if(socDrawerFocus?.isConnected&&['overview','all'].includes(soc.tab))socDrawerFocus.focus({preventScroll:true});});
+    // Otomatik müdahale kademesi: herkes açıklamayı görür, yalnızca Yönetici değiştirir (asıl denetim
+    // sunucuda: core/remediation_mode.py). Uygulama (enforce) kademesine geçmek şifre ister.
+    (() => {
+      const dlg = $('soc-mode-dialog');
+      const form = $('soc-mode-form');
+      const radios = [...form.querySelectorAll('input[name="soc-mode"]')];
+      let info = null;
+      const selected = () => (radios.find((r) => r.checked) || {}).value;
+      const syncPassword = () => {
+        const needs = info && info.canChange && selected() === 'enforce' && info.mode !== 'enforce';
+        $('soc-mode-password-row').hidden = !needs;
+        if (!needs) $('soc-mode-password').value = '';
+        $('soc-mode-save').disabled = !info || !info.canChange || selected() === info.mode;
+      };
+      const paint = (data) => {
+        info = data;
+        cfg.mode = data.mode;
+        $('soc-mode-value').textContent = data.mode;
+        const pill = $('soc-mode-open');
+        pill.classList.remove('mode-advise', 'mode-dry_run', 'mode-enforce');
+        pill.classList.add('mode-' + data.mode);
+        for (const r of radios) {
+          r.checked = r.value === data.mode;
+          const blocked = !data.allowed.includes(r.value) || (r.value === 'enforce' && !data.protectedIpsSet);
+          r.disabled = !data.canChange || (blocked && r.value !== data.mode);
+        }
+        for (const tag of form.querySelectorAll('[data-current-for]')) tag.hidden = tag.dataset.currentFor !== data.mode;
+        $('soc-mode-fields').hidden = !data.canChange;
+        $('soc-mode-save').hidden = !data.canChange;
+        $('soc-mode-readonly').hidden = data.canChange;
+        let meta = data.source === 'panel'
+          ? interpolate(gettext('Panelden seçildi: %(user)s, %(when)s. Sunucu ayarındaki (.env) başlangıç kademesi: %(env)s.'),
+              { user: data.updatedBy || '—', when: data.updatedAt ? new Date(data.updatedAt).toLocaleString() : '—', env: data.envMode }, true)
+          : gettext('Sunucu ayarından (.env, AUTO_REMEDIATION_MODE) geliyor; panelden henüz değiştirilmedi.');
+        if (data.canChange && data.panelMax !== 'enforce') {
+          meta += ' ' + interpolate(gettext('Bu kurulumda panelden en fazla %(max)s seçilebilir.'), { max: data.panelMax }, true);
+        }
+        if (data.canChange && !data.protectedIpsSet) meta += ' ' + gettext('PROTECTED_IPS boş olduğu için Uygulama kademesi kapalı.');
+        $('soc-mode-meta').textContent = meta;
+        syncPassword();
+      };
+      const load = async () => {
+        const res = await fetch(cfg.remediationModeUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(String(res.status));
+        paint(await res.json());
+      };
+      $('soc-mode-open').addEventListener('click', async () => {
+        $('soc-mode-error').textContent = '';
+        $('soc-mode-reason').value = '';
+        dlg.showModal();
+        try { await load(); } catch { $('soc-mode-error').textContent = gettext('Kademe bilgisi alınamadı.'); }
+      });
+      $('soc-mode-close').addEventListener('click', () => dlg.close());
+      for (const r of radios) r.addEventListener('change', () => { $('soc-mode-error').textContent = ''; syncPassword(); });
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (!info || !info.canChange) return;
+        const mode = selected();
+        if (!mode || mode === info.mode) return;
+        if (!$('soc-mode-password-row').hidden && !$('soc-mode-password').value) { $('soc-mode-password').focus(); return; }
+        const save = $('soc-mode-save');
+        save.disabled = true;
+        try {
+          const res = await fetch(cfg.remediationModeUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+            body: JSON.stringify({ mode, password: $('soc-mode-password').value, reason: $('soc-mode-reason').value }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) { $('soc-mode-error').textContent = data.error || gettext('Kademe değiştirilemedi.'); syncPassword(); return; }
+          $('soc-mode-password').value = '';
+          paint(data);
+          renderCgContext();
+          toast(interpolate(gettext('Müdahale kademesi: %(mode)s'), { mode: data.mode }, true), data.mode === 'enforce' ? 'warn' : '');
+          dlg.close();
+        } catch {
+          $('soc-mode-error').textContent = gettext('Kademe değiştirilemedi.');
+          syncPassword();
+        }
+      });
+    })();
     $('soc-assets-close').addEventListener('click',()=>$('soc-assets-dialog').close());
     $('soc-assets-open').addEventListener('click',()=>{socRenderAssets();$('soc-asset-status').textContent='';$('soc-assets-dialog').showModal();});
     $('soc-asset-form').addEventListener('submit',ev=>{ev.preventDefault();const address=$('soc-asset-address').value.trim(),name=$('soc-asset-name').value.trim();if(!address||!name){$('soc-asset-status').textContent=gettext('Adres ve isim alanlarını doldurun.');return;}if(!socAssetNames.has(address)&&socAssetNames.size>=200){$('soc-asset-status').textContent=gettext('En fazla 200 etiket saklanabilir.');return;}const next=new Map(socAssetNames);next.set(address,name);if(socSaveAssets(next)){socRenderAssets();socRefresh();$('soc-asset-status').textContent=gettext('İsim bu tarayıcıya kaydedildi.');$('soc-asset-form').reset();}});
@@ -4200,7 +4323,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     const mq=matchMedia('(prefers-color-scheme: light)');if(mq.addEventListener)mq.addEventListener('change',()=>{if($('soc-theme-select').value==='system')socThemeApply('system',false);});
     let saved='system';try{saved=localStorage.getItem('soc-theme')||'system';}catch{}socThemeApply(saved,false);
     // Escape closes the active dialog without closing the underlying source/incident.
-    document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&($('soc-event-dialog').open||$('soc-assets-dialog').open))ev.stopImmediatePropagation();},true);
+    document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&($('soc-event-dialog').open||$('soc-assets-dialog').open||$('soc-mode-dialog').open))ev.stopImmediatePropagation();},true);
   }
 
   initSocV2();

@@ -174,7 +174,8 @@ class PanelPageRoleTests(TestCase):
 
     def test_capabilities_follow_the_role(self):
         cfg, body = self.config(make_operator("viewer", roles=[rbac.VIEWER]))
-        self.assertEqual(set(cfg["can"]), {"triageIncident", "decideAction", "manageInventory", "saveScenarios", "cyberguardResponse"})
+        self.assertEqual(set(cfg["can"]), {"triageIncident", "decideAction", "manageInventory", "saveScenarios", "cyberguardResponse",
+                                           "changeRemediationMode"})
         self.assertFalse(any(cfg["can"].values()))
         self.assertNotIn('href="/admin/"', body)  # is_staff değil: Yönetim bağlantısı yok
 
@@ -182,6 +183,7 @@ class PanelPageRoleTests(TestCase):
         self.assertTrue(cfg["can"]["decideAction"])
         self.assertTrue(cfg["can"]["triageIncident"])
         self.assertFalse(cfg["can"]["manageInventory"])
+        self.assertFalse(cfg["can"]["changeRemediationMode"])
 
     def test_admin_link_only_for_staff(self):
         admin = make_operator("admin", roles=[rbac.ADMINISTRATOR], is_staff=True)

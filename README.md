@@ -50,7 +50,13 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   Başka bir adres (log metnine gömülmüş bir IP, NAT arkasındaki komşu) eylem kaydı oluşturmadan reddedilir
   ve denetim kaydına yazılır.
 - **Kademe** (`AUTO_REMEDIATION_MODE`): `advise` (hepsi onay bekler) → `dry_run` → `enforce`.
-  Host izolasyonu ve yapılandırma düzeltmesi her kademede insan onayı ister.
+  Host izolasyonu ve yapılandırma düzeltmesi her kademede insan onayı ister. Kademe `.env`'den başlar;
+  Yönetici rolü paneldeki "Kademe" düğmesinden değiştirebilir (`core/remediation_mode.py`): seçim
+  veritabanına yazılır ve `.env`'nin üstüne geçer, kim/neyden neye/neden denetim kaydına düşer.
+  `enforce`'a geçmek şifreyi yeniden ister (yanlış şifre giriş deneme sınırına sayılır) ve
+  `PROTECTED_IPS` boşken mümkün değildir. `AUTO_REMEDIATION_PANEL_MAX` panelden seçilebilecek en yüksek
+  kademeyi sınırlar (ör. `dry_run` yapılırsa `enforce` yalnızca sunucu ayarıyla açılır). Diğer roller
+  düğmeye tıklayınca yalnızca açıklamayı görür. Testler: `core/tests_remediation_mode.py`.
 - **Geri alınabilirlik:** her IP engeli TTL'li; süre dolunca `expire_actions` (dakikada bir) kaldırır.
   Onay bekleyen eylemler `APPROVAL_TTL_SECONDS` sonra düşer. Elle geri alma RPC'si var.
 - **Onay kararı agent'tan gelmez:** Centrifugo RPC → doğrulanmış ve rolü bu karara yetkili kullanıcı

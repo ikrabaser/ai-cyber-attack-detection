@@ -1302,3 +1302,42 @@ msgstr "If the sample size is small, the results are a signal, not statistical p
 
 msgid "Bu karar için Müdahale sorumlusu rolü gerekir."
 msgstr "This decision requires the Responder role."
+
+#: core/templates/core/panel.html
+#, javascript-format
+msgid ""
+"Panelden seçildi: %(user)s, %(when)s. Sunucu ayarındaki (.env) başlangıç "
+"kademesi: %(env)s."
+msgstr ""
+"Chosen in the panel: %(user)s, %(when)s. Starting mode in the server "
+"settings (.env): %(env)s."
+
+#: core/templates/core/panel.html
+msgid ""
+"Sunucu ayarından (.env, AUTO_REMEDIATION_MODE) geliyor; panelden henüz "
+"değiştirilmedi."
+msgstr ""
+"Comes from the server settings (.env, AUTO_REMEDIATION_MODE); not changed in "
+"the panel yet."
+
+#: core/templates/core/panel.html
+#, javascript-format
+msgid "Bu kurulumda panelden en fazla %(max)s seçilebilir."
+msgstr "On this install the panel can select at most %(max)s."
+
+#: core/templates/core/panel.html
+msgid "PROTECTED_IPS boş olduğu için Uygulama kademesi kapalı."
+msgstr "Enforce is unavailable because PROTECTED_IPS is empty."
+
+#: core/templates/core/panel.html
+msgid "Kademe bilgisi alınamadı."
+msgstr "Couldn't load the mode."
+
+#: core/templates/core/panel.html
+msgid "Kademe değiştirilemedi."
+msgstr "The mode couldn't be changed."
+
+#: core/templates/core/panel.html
+#, javascript-format
+msgid "Müdahale kademesi: %(mode)s"
+msgstr "Response mode: %(mode)s"

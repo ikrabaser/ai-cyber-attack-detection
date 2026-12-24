@@ -26,7 +26,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
-from . import rbac
+from . import login_throttle, rbac, remediation_mode
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -88,6 +88,7 @@ def _perm_json(perm, write_perm=None):
 _view_json = _perm_json(rbac.VIEW_WORKSPACE)
 _inventory_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.MANAGE_INVENTORY)
 _scenario_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.SAVE_SCENARIOS)
+_mode_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.CHANGE_REMEDIATION_MODE)
 
 
 def _ws_url(request):
@@ -163,7 +164,7 @@ def panel(request):
                             status=403, content_type="text/plain; charset=utf-8")
     nonce = secrets.token_urlsafe(16)
     ws_url = _ws_url(request)
-    mode = settings.AUTO_REMEDIATION_MODE
+    mode = remediation_mode.current()
     context = {
         "csp_nonce": nonce,
         "centrifuge_src": CENTRIFUGE_URL,
@@ -172,12 +173,14 @@ def panel(request):
         "chart_sri": CHART_SRI,
         "mode": mode,
         "mode_label": MODE_LABELS.get(mode, mode),
+        "max_auto_block_minutes": settings.MAX_AUTO_BLOCK_TTL_SECONDS // 60,
         "username": request.user.get_username(),
         "role_label": rbac.role_label(request.user),
         "show_admin_link": request.user.is_staff,
         "config": {
             "wsUrl": ws_url,
             "snapshotUrl": "/panel/api/snapshot/",
+            "remediationModeUrl": "/panel/api/remediation-mode/",
             "statsUrl": "/panel/api/stats/",
             "eventsUrl": "/panel/api/events/",
             "sourceUrl": "/panel/api/source/",
@@ -796,3 +799,28 @@ def copilot_conversation_detail_view(request, conversation_id):
         conv.title = str(payload["title"]).strip()[:200]
         conv.save(update_fields=["title", "updated_at"])
     return JsonResponse(copilot_conversations.serialize_full(conv))
+
+
+@require_http_methods(["GET", "POST"])
+@_mode_json
+def remediation_mode_view(request):
+    """Otomatik müdahale kademesi: GET herkese (panel rolü), POST yalnızca Yönetici'ye.
+    Gövde: {"mode": "advise|dry_run|enforce", "password": "...", "reason": "..."}. enforce şifre ister."""
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body or b"{}")
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+        if not isinstance(payload, dict):
+            return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+        try:
+            remediation_mode.set_mode(
+                str(payload.get("mode") or ""),
+                request.user,
+                password=str(payload.get("password") or ""),
+                reason=str(payload.get("reason") or ""),
+                ip=login_throttle.client_ip(request),
+            )
+        except remediation_mode.ModeChangeError as exc:
+            return JsonResponse({"error": str(exc)}, status=exc.status)
+    return JsonResponse(remediation_mode.info(request.user))

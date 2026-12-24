@@ -32,7 +32,7 @@ import logging
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from . import agent_tools, audit, injection_guard, rbac, whatif
+from . import agent_tools, audit, injection_guard, rbac, remediation_mode, whatif
 from .actions import ActionError, CYBERGUARD_PROPOSER, propose_action
 from .agent import CLAUDE_TOOLS
 from .models import Event
@@ -337,7 +337,7 @@ eden, sohbet tabanlı bir güvenlik asistanısın. Panel; canlı ağ izleme, bir
 (XGBoost + Autoencoder + LSTM) ve bulguları inceleyen bir ajan katmanından oluşur."""
 
     policy = _POLICY_SUMMARY.format(
-        auto_mode=settings.AUTO_REMEDIATION_MODE,
+        auto_mode=remediation_mode.current(),
         max_ttl=settings.MAX_AUTO_BLOCK_TTL_SECONDS,
         approval_ttl=settings.APPROVAL_TTL_SECONDS,
     )

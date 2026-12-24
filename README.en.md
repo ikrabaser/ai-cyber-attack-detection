@@ -50,7 +50,14 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   `source_ip`. Any other address (an IP embedded in log text, a neighbor behind NAT) is rejected without
   creating an action record, and this is written to the audit record.
 - **Staging** (`AUTO_REMEDIATION_MODE`): `advise` (everything waits for approval) → `dry_run` → `enforce`.
-  Host isolation and configuration fixes require human approval at every stage.
+  Host isolation and configuration fixes require human approval at every stage. The stage starts from
+  `.env`; the Administrator role can change it from the "Mode" button in the panel
+  (`core/remediation_mode.py`): the choice is stored in the database and overrides `.env`, and who changed
+  it, from what to what and why goes to the audit log. Switching to `enforce` asks for the password again
+  (wrong passwords count towards the sign-in limit) and is impossible while `PROTECTED_IPS` is empty.
+  `AUTO_REMEDIATION_PANEL_MAX` caps the highest stage the panel can pick (e.g. with `dry_run`, `enforce` can
+  only be turned on in the server settings). Other roles only see the explanation when they click the
+  button. Tests: `core/tests_remediation_mode.py`.
 - **Reversibility:** every IP block carries a TTL; once it expires, `expire_actions` (once a minute) removes
   it. Actions awaiting approval lapse after `APPROVAL_TTL_SECONDS`. There is a manual rollback RPC.
 - **The approval decision never comes from the agent:** Centrifugo RPC → an authenticated user whose role

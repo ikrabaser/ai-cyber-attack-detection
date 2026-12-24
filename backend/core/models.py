@@ -510,6 +510,7 @@ class Workspace(models.Model):
             ("decide_action", "Eylem kararı verebilir (onayla / reddet / geri al)"),
             ("manage_inventory", "Envanter, bağımlılık ve firewall kurallarını yönetebilir"),
             ("save_scenarios", "Senaryo analizi sonuçlarını kaydedip silebilir"),
+            ("change_remediation_mode", "Otomatik müdahale kademesini panelden değiştirebilir"),
         ]
 
 
@@ -602,3 +603,18 @@ class PasswordResetRequest(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.ip or '-'}"
+
+
+class RuntimeSetting(models.Model):
+    """Panelden değiştirilebilen, .env'deki varsayılanın ÜSTÜNE yazan ayarlar (bkz.
+    core/remediation_mode.py). Kayıt yoksa .env/settings değeri geçerlidir."""
+
+    key = models.CharField(max_length=64, unique=True)
+    value = models.CharField(max_length=200)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    def __str__(self):
+        return f"{self.key}={self.value}"

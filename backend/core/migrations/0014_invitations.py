@@ -15,7 +15,8 @@ def sync_role_permissions(apps, schema_editor):
         app_config.models_module = True
         create_permissions(app_config, apps=apps, verbosity=0)
         app_config.models_module = None
-    rbac.sync_roles(apps.get_model("auth", "Group"), apps.get_model("auth", "Permission"))
+    # missing_ok: sonraki migration'larda eklenen izinler bu adımda henüz yok (bkz. 0012).
+    rbac.sync_roles(apps.get_model("auth", "Group"), apps.get_model("auth", "Permission"), missing_ok=True)
 
 
 class Migration(migrations.Migration):

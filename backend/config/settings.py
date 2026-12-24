@@ -193,9 +193,15 @@ PROTECTED_HOSTS = env_list("PROTECTED_HOSTS", "")
 # Statik, çevrimdışı "bilinen kötü IP" listesi; yalnızca onay kartında ipucu gösterir (bkz. core/threat_intel.py).
 THREAT_INTEL_BAD_IPS = env_list("THREAT_INTEL_BAD_IPS", "")
 
+# Başlangıç kademesi. Yönetici panelden değiştirebilir (veritabanına yazılır ve bunun üstüne geçer;
+# bkz. core/remediation_mode.py). AUTO_REMEDIATION_PANEL_MAX panelden seçilebilecek EN YÜKSEK kademedir:
+# bir şirket "enforce"un yalnızca sunucu ayarıyla açılmasını istiyorsa bunu dry_run ya da advise yapar.
 AUTO_REMEDIATION_MODE = env("AUTO_REMEDIATION_MODE", "advise")
-if AUTO_REMEDIATION_MODE not in {"advise", "dry_run", "enforce"}:
-    raise ImproperlyConfigured("AUTO_REMEDIATION_MODE: advise | dry_run | enforce olmalı.")
+AUTO_REMEDIATION_PANEL_MAX = env("AUTO_REMEDIATION_PANEL_MAX", "enforce")
+for _name, _value in (("AUTO_REMEDIATION_MODE", AUTO_REMEDIATION_MODE),
+                      ("AUTO_REMEDIATION_PANEL_MAX", AUTO_REMEDIATION_PANEL_MAX)):
+    if _value not in {"advise", "dry_run", "enforce"}:
+        raise ImproperlyConfigured(f"{_name}: advise | dry_run | enforce olmalı.")
 
 AUTO_BLOCK_TTL_SECONDS = int(env("AUTO_BLOCK_TTL_SECONDS", "600"))
 MAX_AUTO_BLOCK_TTL_SECONDS = int(env("MAX_AUTO_BLOCK_TTL_SECONDS", "3600"))

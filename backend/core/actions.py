@@ -25,7 +25,7 @@ from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import audit, notify, rbac, realtime, whatif
+from . import audit, notify, rbac, realtime, remediation_mode, whatif
 from .firewall import get_backend
 from .models import Action
 from .protection import is_protected_target, same_ip
@@ -208,7 +208,7 @@ def _propose(event, kind, target, params, proposed_by):
         and ttl <= settings.MAX_AUTO_BLOCK_TTL_SECONDS
         and proposed_by != CYBERGUARD_PROPOSER
     )
-    mode = settings.AUTO_REMEDIATION_MODE
+    mode = remediation_mode.current()
     requires_approval = not (auto_eligible and mode in {"dry_run", "enforce"})
 
     now = timezone.now()
@@ -273,7 +273,8 @@ def _execute_locked(action_id, actor, decided_by=None):
         action.decided_by = decided_by
         action.decided_at = now
 
-    if settings.AUTO_REMEDIATION_MODE == "dry_run":
+    mode = remediation_mode.current()
+    if mode == "dry_run":
         action.status = Action.Status.DRY_RUN
         action.result = {"dry_run": True, "would": f"{action.kind} {action.target}"}
     else:
@@ -288,7 +289,7 @@ def _execute_locked(action_id, actor, decided_by=None):
             action.result = {"error": str(exc)}
     action.save()
     audit.record(actor, f"execute_{action.kind}", action.target, action.status,
-                 action_id=action.pk, mode=settings.AUTO_REMEDIATION_MODE)
+                 action_id=action.pk, mode=mode)
     _publish_after_commit(action)
     if decided_by is None:
         # İnsan onaylamadı, sistem kendi kendine uyguladı (dry_run/enforce) -> haber ver.
