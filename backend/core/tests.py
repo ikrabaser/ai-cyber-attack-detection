@@ -514,7 +514,7 @@ class PanelTests(TestCase):
         self.assertIn("default-src 'none'", csp)
         self.assertNotIn("unsafe-inline", csp)
         self.assertNotIn("unsafe-eval", csp)
-        self.assertIn("img-src data:", csp)
+        self.assertIn("img-src 'self' data:", csp)
         self.assertIn("connect-src 'self' ws://127.0.0.1:8001", csp)
         self.assertIn("/panel/vendor/centrifuge-5.7.4.js", body)
         self.assertIn('integrity="sha384-', body)

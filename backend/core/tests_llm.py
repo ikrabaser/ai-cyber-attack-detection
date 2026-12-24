@@ -386,3 +386,24 @@ class IncidentListQuietTests(TestCase):
         self.assertIn('data-theme-choice="light">Light</button>', html)
         self.assertIn('id="inc-note"', html)
         self.assertIn("rows = all.slice(0, INC_RECENT_WHEN_QUIET)", html)
+
+
+class BrandLogoTests(TestCase):
+    def test_logo_and_favicon_on_site_and_panel(self):
+        from .testing import make_operator
+
+        for name, ctype in (("favicon.svg", "image/svg+xml"), ("favicon-32.png", "image/png"),
+                            ("apple-touch-icon.png", "image/png")):
+            resp = self.client.get(f"/site/{name}")
+            self.assertEqual(resp.status_code, 200, name)
+            self.assertEqual(resp["Content-Type"], ctype)
+        login = self.client.get("/login/").content.decode()
+        self.assertIn('class="cg-logo"', login)
+        self.assertIn('href="/site/favicon.svg?v=', login)
+        self.assertIn('sessionStorage.getItem("cg-logo-played")', login)
+        self.client.force_login(make_operator("ops"))
+        panel = self.client.get("/panel/").content.decode()
+        self.assertIn('href="/site/favicon.svg?v=', panel)
+        self.assertIn('<span class="cg-sr">CyberGuard</span>', panel)
+        self.assertIn("@keyframes cg-mark-in", panel)
+        self.assertIn("prefers-reduced-motion: reduce", panel)

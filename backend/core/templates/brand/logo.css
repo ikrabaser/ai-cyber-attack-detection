@@ -1,0 +1,27 @@
+/* Logo işaretlemesi: brand/logo.html (harfler ayrı span, ekran okuyucu yalnızca adı okur). */
+/* CyberGuard logosu (site ve panel ortak). İşaret: 7 kanatlı diyafram; yazı: Inter 500, büyük harf,
+   geniş aralık. İlk açılışta işaret dönerek gelir, harfler soldan sağa netleşir (.play); sonra durur.
+   Fareyle üzerine gelince işaret bir kanat adımı (360/7 derece) döner. */
+.cg-logo { display: inline-flex; align-items: center; gap: .6em; color: var(--text); line-height: 1; }
+.cg-logo .cg-mark { width: 1.45em; height: 1.45em; flex: none; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.cg-logo:hover .cg-mark { transform: rotate(51.43deg); }
+.cg-word { display: inline-flex; font-weight: 500; font-size: .84em; letter-spacing: .22em; margin-right: -.22em; }
+.cg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cg-logo.play .cg-mark { animation: cg-mark-in 1s cubic-bezier(.2, .8, .2, 1) both; }
+.cg-logo.play .cg-word > span { animation: cg-letter-in .55s ease-out both; }
+.cg-logo.play .cg-word > span:nth-child(1) { animation-delay: .50s; }
+.cg-logo.play .cg-word > span:nth-child(2) { animation-delay: .56s; }
+.cg-logo.play .cg-word > span:nth-child(3) { animation-delay: .62s; }
+.cg-logo.play .cg-word > span:nth-child(4) { animation-delay: .68s; }
+.cg-logo.play .cg-word > span:nth-child(5) { animation-delay: .74s; }
+.cg-logo.play .cg-word > span:nth-child(6) { animation-delay: .86s; }
+.cg-logo.play .cg-word > span:nth-child(7) { animation-delay: .92s; }
+.cg-logo.play .cg-word > span:nth-child(8) { animation-delay: .98s; }
+.cg-logo.play .cg-word > span:nth-child(9) { animation-delay: 1.04s; }
+.cg-logo.play .cg-word > span:nth-child(10) { animation-delay: 1.10s; }
+@keyframes cg-mark-in { from { opacity: 0; transform: rotate(-160deg) scale(.3); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes cg-letter-in { from { opacity: 0; filter: blur(6px); transform: translateX(-.25em); } to { opacity: 1; filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cg-logo.play .cg-mark, .cg-logo.play .cg-word > span { animation: none; }
+  .cg-logo .cg-mark { transition: none; }
+}

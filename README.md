@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cyberguard-logo-dark.svg">
+  <img src="docs/brand/cyberguard-logo-light.svg" alt="CyberGuard" width="280">
+</picture>
+
 # Yapay Zeka Destekli Siber Saldırı Tespit ve Müdahale Sistemi
 
 *([English](README.en.md))*
@@ -487,6 +492,11 @@ olarak servis edilse de kaynakta ayrılar:
   (`sensor/detect.py --send --delay`/`--follow`). Panel GÜVENLİK GEREĞİ bu komutu ÇALIŞTIRMAZ —
   bu, Django panelinin lab makinesinde uzaktan kod çalıştırma yetkisi kazanması demek olurdu. Komut
   Zeek loglarının bulunduğu lab makinesinde elle çalıştırılır; ayrıntılar `sensor/README.md`'de.
+- **Logo**: yedi kanatlı bir diyafram işareti ve aralıklı büyük harflerle "CYBERGUARD"
+  (`core/templates/brand/`, site ve panelde ortak). Sitede oturumdaki ilk açılışta işaret dönerek
+  gelir, harfler soldan sağa netleşir; fareyle üzerine gelince işaret bir kanat adımı döner.
+  Hareket azaltma tercihi açıksa animasyon oynamaz. Sekme ikonu `/site/favicon.svg` (eski
+  tarayıcılar için PNG, iOS için `apple-touch-icon.png`); README görselleri `docs/brand/`.
 - **Zeek Log Analizi** sekmesi: yüklenen bir `conn.log` (+ isteğe bağlı `ssh.log`) dosyasını,
   sensörün CANLI kullandığı AYNI kural mantığıyla (`sensor/zeek_reader.py` + `features.py` +
   `rules.py`, bkz. `core/log_analysis.py`) analiz eder — "bu trafik canlıda ne tetiklerdi?".
@@ -980,7 +990,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1029 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1030 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

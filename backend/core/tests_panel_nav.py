@@ -45,7 +45,8 @@ class PanelNavigationTests(TestCase):
         self.assertRegex(self.body, r'id="source-close">Geri</button>')
 
     def test_top_bar_shows_brand_and_keeps_controls(self):
-        self.assertIn('<h1 class="soc-brand">CyberGuard</h1>', self.body)
+        self.assertIn('<h1 class="soc-brand"><span class="cg-logo">', self.body)
+        self.assertIn('<span class="cg-sr">CyberGuard</span>', self.body)
         for needed in ('id="conn"', 'id="soc-mode-open"', 'id="soc-theme-select"', 'href="/account/security/"', "soc-logout"):
             self.assertIn(needed, self.body)
 

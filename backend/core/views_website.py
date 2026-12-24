@@ -50,6 +50,10 @@ SITE_ASSETS_DIR = Path(__file__).resolve().parent / "website_assets"
 SITE_ASSETS = {
     "inter-latin.woff2": "font/woff2",
     "inter-latin-ext.woff2": "font/woff2",
+    # Logo: sekme ikonu (SVG ve eski tarayıcılar için PNG) ve iOS ana ekran ikonu.
+    "favicon.svg": "image/svg+xml",
+    "favicon-32.png": "image/png",
+    "apple-touch-icon.png": "image/png",
 }
 # Giriş sayfasındaki dizüstü turunun görselleri: üç panel görünümü × iki dil × iki tema.
 PANEL_TOUR_VIEWS = ("live", "actions", "models")

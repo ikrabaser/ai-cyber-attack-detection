@@ -28,7 +28,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
-from . import llm, login_throttle, rbac, remediation_mode
+from . import llm, login_throttle, rbac, remediation_mode, site_pages
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -119,7 +119,7 @@ def _csp(nonce, ws_url):
             f"script-src 'nonce-{nonce}'",
             f"style-src 'nonce-{nonce}'",
             f"connect-src 'self' {ws_origin}",
-            "img-src data:",  # boş favicon (data:,) için
+            "img-src 'self' data:",  # favicon /site/ altından (bkz. views_website.SITE_ASSETS)
             "base-uri 'none'",
             # 'none' değil 'self': panelin kendi TR/EN dil formu (core/templates/core/panel.html,
             # action="{% url 'set_language' %}") aynı origin'e POST atar — 'none' bunu da engeller.
@@ -217,6 +217,8 @@ def panel(request):
                 realtime.CHANNEL_INCIDENTS,
             ],
         },
+        # Favicon adreslerindeki ?v= (bkz. site_pages.asset_version): logo değişince eskisi önbellekte kalmasın.
+        "asset_v": site_pages.asset_version(),
     }
     response = render(request, "core/panel.html", context)
     response["Content-Security-Policy"] = _csp(nonce, ws_url)

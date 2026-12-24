@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cyberguard-logo-dark.svg">
+  <img src="docs/brand/cyberguard-logo-light.svg" alt="CyberGuard" width="280">
+</picture>
+
 # AI-Supported Cyber Attack Detection and Response System
 
 *([Türkçe](README.md))*
@@ -495,6 +500,11 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   (`sensor/detect.py --send --delay`/`--follow`). FOR SECURITY REASONS the panel does NOT run this command
   — that would mean the Django panel gaining remote code execution on the lab machine. The command is run
   by hand on the lab machine where the Zeek logs live; details are in `sensor/README.md`.
+- **Logo**: a seven-blade aperture mark next to "CYBERGUARD" in widely spaced capitals
+  (`core/templates/brand/`, shared by the site and the panel). On the site's first load in a session the
+  mark spins in and the letters sharpen from left to right; on hover the mark turns by one blade. No
+  animation when reduced motion is preferred. The tab icon is `/site/favicon.svg` (PNG for older browsers,
+  `apple-touch-icon.png` for iOS); README images live in `docs/brand/`.
 - **Zeek Log Analyzer** tab: analyzes an uploaded `conn.log` (+ optional `ssh.log`) file with the EXACT
   SAME rule logic the sensor uses LIVE (`sensor/zeek_reader.py` + `features.py` + `rules.py`, see
   `core/log_analysis.py`) — "what would this traffic have triggered in production?". READ-ONLY: it never
@@ -1025,7 +1035,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1029 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1030 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -147,8 +147,7 @@ button, input { font: inherit; letter-spacing: inherit; }
 
 .brand { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; font-weight: 600; }
 .brand:hover { text-decoration: none; }
-.brand svg .mark { fill: var(--text); }
-.brand svg .tick { stroke: var(--bg); }
+{% include "brand/logo.css" %}
 
 .topnav { display: flex; align-items: center; gap: 22px; }
 .topnav > a { color: var(--text); opacity: .8; }
