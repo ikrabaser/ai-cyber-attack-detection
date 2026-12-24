@@ -2126,3 +2126,18 @@ msgid "%(n)s adımda inceledi"
 msgid_plural "%(n)s adımda inceledi"
 msgstr[0] "Looked into it in %(n)s step"
 msgstr[1] "Looked into it in %(n)s steps"
+
+msgid "Sohbetin yeni adı"
+msgstr "New name for the conversation"
+
+msgid "Sohbetin adı değiştirilemedi: "
+msgstr "Could not rename the conversation: "
+
+msgid "%(title)s için seçenekler"
+msgstr "Options for %(title)s"
+
+msgid "Yeniden adlandır"
+msgstr "Rename"
+
+msgid "Adını değiştirmek için tıkla"
+msgstr "Click to rename"

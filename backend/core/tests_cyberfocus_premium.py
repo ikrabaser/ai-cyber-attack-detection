@@ -98,7 +98,8 @@ class PanelMarkupTests(TestCase):
         self.client.force_login(make_operator("ops"))
         html = self.client.get("/panel/").content.decode()
         for marker in ("function cgRich(", "function cgSteps(", "function cgActionCard(", "function cgFollowUps(",
-                       "function cgAskAbout(", "function cgRegenerate(", "renderCgActionCards();"):
+                       "function cgAskAbout(", "function cgRegenerate(", "renderCgActionCards();",
+                       "function cgRenameInPlace(", "function cgConvDelete(", "cls: 'cg-conv-more'"):
             self.assertIn(marker, html)
         # Zengin yanıt HTML ayrıştırmaz: innerHTML kullanılmaz (bkz. tests.PanelTests).
         self.assertNotIn("innerHTML", html)

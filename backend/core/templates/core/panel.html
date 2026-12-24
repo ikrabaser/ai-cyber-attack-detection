@@ -378,11 +378,21 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .ai-conv-host{flex:1;overflow-y:auto;margin-top:14px;min-height:0}
 .ai-conv-group{font-size:11px;color:var(--muted);padding:14px 10px 6px}
 .ai-conv-group:first-child{padding-top:2px}
-.ai-conv-host .cg-conv-row{grid-template-columns:1fr auto;padding:7px 10px;border-radius:7px;font-size:13px}
+.ai-conv-host .cg-conv-row{grid-template-columns:1fr auto;padding:5px 4px 5px 10px;border-radius:7px;font-size:13px;min-height:34px}
 .ai-conv-host .cg-conv-row.active{outline:0;background:var(--panel-2);font-weight:600}
 .ai-conv-host .cg-conv-row .t{display:none}
-.ai-conv-host .cg-conv-row .btn{border:0;background:none;padding:0 2px;color:var(--muted);opacity:0}
-.ai-conv-host .cg-conv-row:hover .btn,.ai-conv-host .cg-conv-row .btn:focus{opacity:1}
+.cg-conv-row{position:relative}
+.cg-conv-more{border:0;background:none;color:var(--muted);font:inherit;font-size:15px;line-height:1;width:24px;height:24px;border-radius:6px;cursor:pointer;opacity:0}
+.cg-conv-row:hover .cg-conv-more,.cg-conv-row.active .cg-conv-more,.cg-conv-row.menu-open .cg-conv-more,.cg-conv-more:focus-visible{opacity:1}
+.cg-conv-more:hover,.cg-conv-row.menu-open .cg-conv-more{color:var(--text);background:var(--line)}
+.cg-conv-menu{font-weight:400;position:absolute;right:4px;top:calc(100% - 2px);z-index:20;min-width:170px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.cg-menu-item{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);font:inherit;font-size:13px;padding:7px 10px;border-radius:6px;cursor:pointer}
+.cg-menu-item:hover,.cg-menu-item:focus-visible{background:var(--panel-2);outline:0}
+.cg-menu-item.danger{color:var(--bad)}
+.cg-rename{width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--muted);border-radius:6px;padding:3px 6px;outline:0}
+#ai-chat-title.renamable{cursor:text;border-radius:6px;padding:2px 6px;margin-left:-6px}
+#ai-chat-title.renamable:hover{background:var(--panel-2)}
+#ai-chat-title .cg-rename{font-size:15px;font-weight:600;min-width:320px}
 .ai-conv-host .empty{font-size:12.5px;padding:2px 10px}
 .ai-side-foot{flex:none;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .ai-side-link{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:6px 10px;cursor:pointer}
@@ -3083,6 +3093,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       });
     }
     $('ai-new').addEventListener('click', () => { cgNewConversation(); $('copilot-input').focus(); });
+    $('ai-chat-title').addEventListener('click', () => {
+      const conv = cgConvCache.find((c) => c.id === cgConversationId);
+      if (conv) cgRenameInPlace($('ai-chat-title'), conv.id, conv.title);
+    });
     $('ai-show-overview').addEventListener('click', () => { aiView = 'overview'; socShow('ai'); });
     $('ai-back-chat').addEventListener('click', () => { aiView = 'chat'; socShow('ai'); });
     new MutationObserver(aiSyncFresh).observe($('copilot-log'), { childList: true });
@@ -3171,7 +3185,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   function aiSyncTitle() {
     const conv = cgConvCache.find((c) => c.id === cgConversationId);
+    if ($('ai-chat-title').dataset.editing) return;
     $('ai-chat-title').textContent = (conv && conv.title) || gettext('Yeni sohbet');
+    $('ai-chat-title').classList.toggle('renamable', !!conv);
+    $('ai-chat-title').title = conv ? gettext('Adını değiştirmek için tıkla') : '';
     for (const [i, row] of [...$('cg-conv-items').querySelectorAll('.cg-conv-row')].entries()) {
       row.classList.toggle('active', !!cgConvCache[i] && cgConvCache[i].id === cgConversationId);
     }
@@ -4487,24 +4504,97 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
   }
 
-  function cgConvRow(conv) {
-    const row = el('div', { cls: 'cg-conv-row' + (conv.id === cgConversationId ? ' active' : '') },
-      el('span', { cls: 'g', title: conv.title, text: conv.title }),
-      el('span', { cls: 't', text: fmtTime(conv.updated_at) }),
-    );
-    row.addEventListener('click', () => cgLoadConversation(conv.id));
-    const del = el('button', { cls: 'btn small', attrs: { type: 'button' }, text: '✕' });
-    del.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      if (!confirm(interpolate(gettext('"%(title)s" sohbetini silmek istiyor musunuz?'), { title: conv.title }, true))) return;
-      const r = await fetch(`${cfg.copilotConversationsUrl}${conv.id}/`, {
-        method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': copilotCsrfToken() },
-      });
-      if (!r.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
-      if (conv.id === cgConversationId) cgNewConversation();
-      cgLoadConversationsList();
+  // Sohbet satırı: tıklayınca açılır; "⋯" menüsünde Yeniden adlandır ve Sil (bkz. copilot_conversation_detail_view).
+  function cgConvUrl(id) { return `${cfg.copilotConversationsUrl}${id}/`; }
+  async function cgConvRequest(id, method, body) {
+    const r = await fetch(cgConvUrl(id), {
+      method, credentials: 'same-origin',
+      headers: Object.assign({ 'X-CSRFToken': copilotCsrfToken() }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined,
     });
-    row.append(del);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('HTTP ' + r.status));
+    return r.json();
+  }
+
+  // Bir başlığı yerinde düzenlenebilir yapar: Enter ya da odağın çıkması kaydeder, Esc vazgeçer.
+  function cgRenameInPlace(span, id, current) {
+    if (span.dataset.editing) return;
+    span.dataset.editing = '1';
+    const input = el('input', { cls: 'cg-rename', attrs: { type: 'text', maxlength: '200', 'aria-label': gettext('Sohbetin yeni adı') } });
+    input.value = current || '';
+    const original = [...span.childNodes];
+    span.replaceChildren(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const title = input.value.trim();
+      delete span.dataset.editing;
+      span.replaceChildren(...original);
+      if (!save || !title || title === current) return;
+      span.textContent = title;
+      try {
+        await cgConvRequest(id, 'PATCH', { title });
+      } catch (err) {
+        toast(gettext('Sohbetin adı değiştirilemedi: ') + err.message, 'bad');
+      }
+      cgLoadConversationsList();
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('click', (e) => e.stopPropagation());
+  }
+
+  async function cgConvDelete(conv) {
+    if (!confirm(interpolate(gettext('"%(title)s" sohbetini silmek istiyor musunuz?'), { title: conv.title }, true))) return;
+    try {
+      await cgConvRequest(conv.id, 'DELETE');
+    } catch (err) {
+      toast(gettext('Silinemedi'), 'bad');
+      return;
+    }
+    if (conv.id === cgConversationId) cgNewConversation();
+    cgLoadConversationsList();
+  }
+
+  let cgOpenMenu = null;
+  function cgCloseConvMenu() {
+    if (!cgOpenMenu) return;
+    cgOpenMenu.menu.remove();
+    cgOpenMenu.button.setAttribute('aria-expanded', 'false');
+    cgOpenMenu.row.classList.remove('menu-open');
+    cgOpenMenu = null;
+  }
+  document.addEventListener('click', (e) => { if (cgOpenMenu && !cgOpenMenu.row.contains(e.target)) cgCloseConvMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cgOpenMenu) { const b = cgOpenMenu.button; cgCloseConvMenu(); b.focus(); } });
+
+  function cgConvRow(conv) {
+    const title = el('span', { cls: 'g', title: conv.title, text: conv.title });
+    const more = el('button', { cls: 'cg-conv-more', text: '⋯',
+      attrs: { type: 'button', 'aria-label': interpolate(gettext('%(title)s için seçenekler'), { title: conv.title }, true), 'aria-haspopup': 'menu', 'aria-expanded': 'false' } });
+    const row = el('div', { cls: 'cg-conv-row' + (conv.id === cgConversationId ? ' active' : '') },
+      title, el('span', { cls: 't', text: fmtTime(conv.updated_at) }), more);
+    row.addEventListener('click', () => { if (!title.dataset.editing) cgLoadConversation(conv.id); });
+    more.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cgOpenMenu && cgOpenMenu.row === row) { cgCloseConvMenu(); return; }
+      cgCloseConvMenu();
+      const rename = el('button', { cls: 'cg-menu-item', text: gettext('Yeniden adlandır'), attrs: { type: 'button', role: 'menuitem' } });
+      const del = el('button', { cls: 'cg-menu-item danger', text: gettext('Sil'), attrs: { type: 'button', role: 'menuitem' } });
+      rename.addEventListener('click', (ev) => { ev.stopPropagation(); cgCloseConvMenu(); cgRenameInPlace(title, conv.id, conv.title); });
+      del.addEventListener('click', (ev) => { ev.stopPropagation(); cgCloseConvMenu(); cgConvDelete(conv); });
+      const menu = el('div', { cls: 'cg-conv-menu', attrs: { role: 'menu' } }, rename, del);
+      row.append(menu);
+      row.classList.add('menu-open');
+      more.setAttribute('aria-expanded', 'true');
+      cgOpenMenu = { row, menu, button: more };
+      rename.focus();
+    });
     return row;
   }
 
