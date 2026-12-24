@@ -309,7 +309,7 @@ class ModelChoiceTests(TestCase):
         self.assertEqual(post({"message": "a", "provider": "auto", "model": "gpt-6-luna"}).status_code, 400)
         html = self.client.get("/panel/").content.decode()
         self.assertIn('"llmModels": {"anthropic": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5"]', html)
-        self.assertIn('id="cg-model-select"', html)
+        self.assertIn('id="cg-model-list"', html)
 
 
 class CyberGuardLanguageTests(TestCase):

@@ -231,7 +231,7 @@ FIREWALL_EXECUTOR_TOKEN = env("FIREWALL_EXECUTOR_TOKEN", "")
 # --- Claude ajanı (olay inceleme) ------------------------------------------
 # AGENT_BACKEND=core.agent.ClaudeAgent iken kullanılır; RuleAgent (varsayılan) bunlara ihtiyaç duymaz.
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
-AGENT_MODEL = env("AGENT_MODEL", "claude-sonnet-5")
+AGENT_MODEL = env("AGENT_MODEL", "claude-sonnet-5-6")
 
 # --- Yapay zekâ: iki sağlayıcı, küçük/büyük iş yönlendirmesi (bkz. core/llm.py) -------------
 # Küçük işler (kısa sohbet soruları, düşük/orta riskli olayların incelenmesi) ve büyük işler

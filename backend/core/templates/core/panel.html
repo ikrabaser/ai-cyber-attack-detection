@@ -297,15 +297,16 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-bubble .soc-links{padding-top:8px}
 .copilot-status{font-size:12px;margin:0;padding:0 16px;flex:none}
 .copilot-form{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
-.cg-model-row{flex:none;display:flex;align-items:baseline;gap:14px;padding:0 16px 12px;font-size:12px}
+.cg-model-pick{flex:none;display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:6px;padding:0 16px 12px;font-size:12px}
+.cg-model-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.cg-model-row[hidden]{display:none}
 .cg-model-label{color:var(--muted)}
+.cg-model-label[hidden]{display:none}
 .cg-model-btn{border:0;background:none;padding:0;font:inherit;color:var(--muted);cursor:pointer}
 .cg-model-btn:hover{color:var(--text)}
 .cg-model-btn[aria-checked="true"]{color:var(--text);font-weight:600}
 .cg-model-btn:disabled{opacity:.4;cursor:not-allowed}
-.cg-model-select{margin-left:auto;appearance:none;-webkit-appearance:none;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);font:inherit;padding:0 2px 1px;cursor:pointer;max-width:45%}
-.cg-model-select:hover{border-bottom-color:var(--muted)}
-.cg-model-select option{background:var(--panel);color:var(--text)}
+
 .copilot-input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit}
 /* Tam ekran modu: solda sabit "hazır sorular" rayı, sağda geniş sohbet */
 #cg-panel[data-mode="full"] .cg-panel-body{flex-direction:row}
@@ -1348,12 +1349,15 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         <input type="text" id="copilot-input" class="copilot-input" placeholder="{% trans "Örn: Şu anda sistemime saldırı var mı?" %}" autocomplete="off" maxlength="2000">
         <button type="submit" class="btn" id="copilot-send">{% trans "Gönder" %}</button>
       </form>
-      <div class="cg-model-row" id="cg-model-row" role="radiogroup" aria-label="{% trans 'Model' %}">
-        <span class="cg-model-label">{% trans "Model" %}</span>
-        <button type="button" class="cg-model-btn" data-cg-provider="auto" role="radio" aria-checked="true" title="{% trans 'Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider' %}">{% trans "Otomatik" %}</button>
-        <button type="button" class="cg-model-btn" data-cg-provider="openai" role="radio" aria-checked="false">OpenAI</button>
-        <button type="button" class="cg-model-btn" data-cg-provider="anthropic" role="radio" aria-checked="false">Claude</button>
-        <select id="cg-model-select" class="cg-model-select" aria-label="{% trans 'Sağlayıcının modeli' %}" hidden></select>
+      <div class="cg-model-pick">
+        <span class="cg-model-label" id="cg-provider-label">{% trans "Sağlayıcı" %}</span>
+        <div class="cg-model-row" id="cg-model-row" role="radiogroup" aria-labelledby="cg-provider-label">
+          <button type="button" class="cg-model-btn" data-cg-provider="auto" role="radio" aria-checked="true" title="{% trans 'Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider' %}">{% trans "Otomatik" %}</button>
+          <button type="button" class="cg-model-btn" data-cg-provider="openai" role="radio" aria-checked="false">OpenAI</button>
+          <button type="button" class="cg-model-btn" data-cg-provider="anthropic" role="radio" aria-checked="false">Claude</button>
+        </div>
+        <span class="cg-model-label" id="cg-model-label" hidden>{% trans "Model" %}</span>
+        <div class="cg-model-row" id="cg-model-list" role="radiogroup" aria-labelledby="cg-model-label" hidden></div>
       </div>
     </div>
   </div>
@@ -3010,20 +3014,39 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   let cgProvider = 'auto';
   let cgModel = '';  // boş: sağlayıcının küçük/büyük modeli kurala göre
   const cgModelKey = (p) => 'cg-model-' + p;
-  function cgFillModelSelect(p) {
-    const select = $('cg-model-select');
+  // Model kimliğini okunur ada çevirir: claude-sonnet-5-6 → Sonnet 5.6, gpt-6-luna → GPT-6 Luna,
+  // gpt-4o-mini → GPT-4o Mini. Bilinmeyen biçim olduğu gibi kalır; tam kimlik title'da görünür.
+  function cgModelName(id) {
+    const c = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/i.exec(id);
+    if (c) return c[1][0].toUpperCase() + c[1].slice(1) + ' ' + c[2] + (c[3] ? '.' + c[3] : '');
+    if (/^gpt-/i.test(id)) {
+      const [, ver, ...rest] = id.split('-');
+      return ['GPT-' + ver, ...rest.map((w) => w[0].toUpperCase() + w.slice(1))].join(' ');
+    }
+    return id;
+  }
+  function cgFillModelList(p) {
+    const box = $('cg-model-list');
     const models = (cfg.llmModels || {})[p] || [];
-    if (p === 'auto' || !models.length) { select.hidden = true; cgModel = ''; return; }
-    select.replaceChildren(
-      el('option', { attrs: { value: '' }, text: gettext('Kurala göre') }),
-      ...models.map((m) => el('option', { attrs: { value: m }, text: m })),
-    );
+    const show = p !== 'auto' && models.length > 0;
+    box.hidden = !show; $('cg-model-label').hidden = !show;
+    if (!show) { cgModel = ''; box.replaceChildren(); return; }
     let saved = '';
     try { saved = localStorage.getItem(cgModelKey(p)) || ''; } catch {}
     cgModel = models.includes(saved) ? saved : '';
-    select.value = cgModel;
-    select.title = gettext('Kurala göre: kısa sorular küçük, ayrıntılı istekler büyük modele gider');
-    select.hidden = false;
+    const options = [['', gettext('Otomatik'), gettext('Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider')],
+      ...models.map((m) => [m, cgModelName(m), m])];
+    const buttons = options.map(([value, label, title]) => {
+      const b = el('button', { cls: 'cg-model-btn', text: label, title,
+        attrs: { type: 'button', role: 'radio', 'aria-checked': String(value === cgModel) } });
+      b.addEventListener('click', () => {
+        cgModel = value;
+        try { localStorage.setItem(cgModelKey(p), value); } catch {}
+        for (const o of buttons) o.setAttribute('aria-checked', String(o === b));
+      });
+      return b;
+    });
+    box.replaceChildren(...buttons);
   }
   function cgApplyProvider(p) {
     const avail = cfg.llmProviders || {};
@@ -3034,7 +3057,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       b.setAttribute('aria-checked', String(on));
     }
     try { localStorage.setItem(CG_PROVIDER_KEY, p); } catch {}
-    cgFillModelSelect(p);
+    cgFillModelList(p);
   }
   function initCgProvider() {
     const avail = cfg.llmProviders || {};
@@ -3050,10 +3073,6 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       }
       b.addEventListener('click', () => { if (!b.disabled) cgApplyProvider(p); });
     }
-    $('cg-model-select').addEventListener('change', (e) => {
-      cgModel = e.target.value;
-      try { localStorage.setItem(cgModelKey(cgProvider), cgModel); } catch {}
-    });
     let saved = null;
     try { saved = localStorage.getItem(CG_PROVIDER_KEY); } catch {}
     cgApplyProvider(saved || 'auto');

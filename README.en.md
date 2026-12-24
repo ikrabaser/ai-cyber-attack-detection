@@ -555,8 +555,9 @@ remembered in the browser and shown as "your choice" under the answer. A provide
 button disabled. With a manual choice an error is shown instead of silently switching to the other
 provider. Event investigations are always routed automatically.
 
-Once a provider is picked, a small list of that provider's models appears next to it. With "By the rules"
-the small/large split applies; with a model picked, every message in that chat goes to that model. The
+Once a provider is picked, a row with that provider's models under readable names (Haiku 5.5, Sonnet 5.6,
+GPT-6 Luna…) appears below it. With "Automatic" the small/large split applies; with a model picked, every
+message in that chat goes to that model. The
 list holds only `AI_ANTHROPIC_MODELS` and `AI_OPENAI_MODELS` from `.env` (comma-separated) plus the
 small/large models; the server refuses any other model name, so no arbitrary, expensive model can be
 called from the panel. To keep costs down each provider can also be pinned to a single model:

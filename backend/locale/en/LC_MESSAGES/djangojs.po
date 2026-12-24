@@ -1604,3 +1604,9 @@ msgstr "Is there an attack right now?"
 
 msgid "Şu anda sistemime saldırı var mı?"
 msgstr "Is my system under attack right now?"
+
+msgid "Otomatik"
+msgstr "Automatic"
+
+msgid "Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider"
+msgstr "Short questions go to the small model, detailed requests to the large one"
