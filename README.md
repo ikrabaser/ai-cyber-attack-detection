@@ -25,7 +25,7 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 └───────────────┬───────────────────────────────────────────────▲───────────────┘
                 │ yayın (HTTP API, X-API-Key)                   │ proxy: connect/refresh/
                 ▼                                               │ subscribe/rpc (ortak sır)
-          [Centrifugo] ◀──────── WebSocket ────────▶ [Panel (staff oturumu, cookie)]
+          [Centrifugo] ◀──────── WebSocket ────────▶ [Panel (rollü oturum, cookie)]
 ```
 
 ## Teknoloji
@@ -53,7 +53,30 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   Host izolasyonu ve yapılandırma düzeltmesi her kademede insan onayı ister.
 - **Geri alınabilirlik:** her IP engeli TTL'li; süre dolunca `expire_actions` (dakikada bir) kaldırır.
   Onay bekleyen eylemler `APPROVAL_TTL_SECONDS` sonra düşer. Elle geri alma RPC'si var.
-- **Onay kararı agent'tan gelmez:** Centrifugo RPC → doğrulanmış `is_staff` kullanıcı.
+- **Onay kararı agent'tan gelmez:** Centrifugo RPC → doğrulanmış ve rolü bu karara yetkili kullanıcı
+  (eylem için `core.decide_action`, incident için `core.triage_incident`; aşağıdaki rol tablosuna bkz.).
+- **Rol tabanlı erişim (RBAC, `core/rbac.py`):** paneli artık `is_staff` değil roller açar; `is_staff`
+  yalnızca Django'nun kendi anlamında kalır (/admin/'e girebilmek). Beş rol, SOC personalarından
+  (Tier-1 analist, Tier-2 müdahale, güvenlik mühendisi) uyarlandı:
+
+  | Rol | Görüntüleme | Incident kararı | Eylem kararı + CyberGuard Müdahale | Envanter/firewall kuralı | Senaryo kaydı | Kullanıcı yönetimi |
+  |---|---|---|---|---|---|---|
+  | Viewer (Görüntüleyici) | ✓ | | | | | |
+  | Analyst (Analist) | ✓ | ✓ | | | ✓ | |
+  | Responder (Müdahale sorumlusu) | ✓ | ✓ | ✓ | | ✓ | |
+  | Security Engineer (Güvenlik mühendisi) | ✓ | | | ✓ | ✓ | |
+  | Administrator (Yönetici) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+  Güvenlik mühendisi eylem onaylamaz (görev ayrılığı: kuralı yazan, müdahaleyi onaylayan değil).
+  Denetim her zaman sunucuda yapılır — panel uç noktaları, Centrifugo RPC ve ayrıca `core.actions`/
+  `core.incidents` içinde ikinci kez; paneldeki yetkisiz düğmelerin gizlenmesi yalnızca kolaylıktır.
+  Yetkisiz yazma ve karar denemeleri denetim kaydına `permission_denied` olarak düşer. Rolü olmayan
+  hesap giriş yapamaz ve hata mesajı yanlış parolayla AYNIDIR (hesabın var olduğu sızdırılmaz).
+  Güncelleme öncesi var olan staff kullanıcılar, panel yetkilerini kaybetmesinler diye migration'da
+  Analyst + Responder + Security Engineer rollerine eklenir (süper kullanıcılar zaten tüm izinlere sahip).
+  Rol atamak için admin panelindeki Gruplar ya da
+  `docker compose exec backend python manage.py set_role <kullanıcı> <viewer|analyst|responder|engineer|admin>`
+  (`--list` mevcut rolleri gösterir; `admin` rolü `is_staff`'ı da açar, diğerleri kapatır).
 - **Prompt injection:** `Event.features` ve `summary` saldırgan kontrolünde olabilir; agent'a veri
   olarak verilmeli. Serbest komut yok, `config_fix` yalnızca izin listesindeki düzeltmeleri kabul eder.
 - Proxy uç noktaları ortak sır ister; sır tanımlı değilse hepsi kapalıdır. Sensör girişi Bearer token ister.
@@ -93,10 +116,11 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 ```bash
 cp .env.example .env          # tüm "degistir-beni" değerlerini değiştir
 docker compose up --build
-docker compose exec backend python manage.py createsuperuser   # is_staff = panel kullanıcısı
+docker compose exec backend python manage.py createsuperuser   # süper kullanıcı = tüm roller
+docker compose exec backend python manage.py set_role ayse analyst   # diğer kullanıcılara rol ver
 ```
 
-- **Canlı panel:** http://localhost:8000/panel/ (yalnızca `is_staff` kullanıcı; giriş admin sayfasından)
+- **Canlı panel:** http://localhost:8000/panel/ (panel rolü olan kullanıcılar; giriş http://localhost:8000/login/)
 - Django admin: http://localhost:8000/admin/ (olaylar, eylemler, **denetim kaydı**)
 - Centrifugo: ws://localhost:8001/connection/websocket (panel `localhost:8000` üzerinden bağlanmalı,
   çerez aynı host'ta paylaşılır; `allowed_origins` `centrifugo/config.json` içinde)
@@ -284,12 +308,13 @@ olarak servis edilse de kaynakta ayrılar:
   yapılandırılmış alanlardan gelir, olayın serbest metni (özet, log) kartta gösterilmez. Host izolasyonu ve yapılandırma düzeltmesi
   için onay iki tıklamalı ("Emin misin?"). Uygulanmış engel ve izolasyonlarda **Geri al**.
 - Butonlar `ids:approve_action`, `ids:reject_action`, `ids:rollback_action` RPC'lerini çağırır; karar
-  yine doğrulanmış `is_staff` oturumundan ve `core.actions` politika katmanından geçer.
+  yine doğrulanmış, rolü yetkili oturumdan ve `core.actions` politika katmanından geçer. Rolün yetkisi
+  yoksa düğmeler panelde hiç gösterilmez (sunucu yine de 403 döner).
 - Olay alanları saldırgan kontrolünde olabileceği için yalnızca `textContent` ile basılır; sayfa
   nonce'lu sıkı bir CSP ile gelir (dış bağlantı yalnızca Centrifugo).
 - **Genel görünüm** bölümünde 1 saat / 24 saat / 7 gün için grafikler: zamana göre olaylar (düzeye göre),
   saldırı türleri, en çok olay üreten kaynaklar ve eylem durumları. Veri `GET /panel/api/stats/?range=1h|24h|7d`
-  uç noktasından gelir (yalnızca `is_staff`; sadece sayı ve kısa etiket döner, olay özeti/özellikleri dönmez).
+  uç noktasından gelir (panel rolü gerekir; sadece sayı ve kısa etiket döner, olay özeti/özellikleri dönmez).
   Canlı olay geldikçe en fazla birkaç saniyede bir, ayrıca dakikada bir yenilenir.
 - **Model değerlendirmesi** sekmesi: canlı veri değil, `ml/export_report.py`'nin yazdığı çevrimdışı
   değerlendirme dosyasını (`backend/core/ml_report.json`) olduğu gibi gösterir (`GET /panel/api/ml/`) —
@@ -335,7 +360,7 @@ olarak servis edilse de kaynakta ayrılar:
 - **Canlı akış:** sensörden eyleme her adım (olay alındı, kuyruğa alındı, agent incelemesi, politika önerisi,
   uygulama/ret, bildirim, süre dolumu) denetim kaydıyla aynı anda `events:pipeline` kanalından panele akar; en yeni
   üstte, yeni satır kısa süre vurgulanır, "Duraklat" ile okunabilir. Kanal diğerleriyle aynı Centrifugo proxy
-  yetkisini kullanır (JWT yok, yalnızca doğrulanmış `is_staff` oturumu). Sadece beyaz listedeki alanlar yayınlanır
+  yetkisini kullanır (JWT yok, yalnızca doğrulanmış ve panel rolü olan oturum). Sadece beyaz listedeki alanlar yayınlanır
   (adım, hedef, sonuç, olay/eylem numarası; agent notu yalnızca inceleme adımında) - hata metinleri ve `detail` içeriği
   panele gitmez. Sayfa açılınca son 40 adım snapshot'tan gelir.
 - İstemci kütüphaneleri (`centrifuge-js 5.7.4`, `chart.js 4.6.1`) depodaki `backend/core/vendor/` altından, kendi
@@ -377,7 +402,7 @@ sohbetleri (başlık ilk mesajdan otomatik üretilir, en son güncellenen üstte
 sohbete tıklamak onu geri yükler, "+ Yeni sohbet" yeni bir kayıt başlatır, ✕ siler. Aktif sohbetin
 kimliği tarayıcıda (`localStorage`) tutulur, bu yüzden sayfa yenilense/panel kapatılsa bile aynı
 sohbete otomatik devam edilir. Uçlar: `GET/POST /panel/api/copilot/conversations/`,
-`GET/PATCH/DELETE /panel/api/copilot/conversations/<id>/` (hepsi staff-only). Kayıt başarısız
+`GET/PATCH/DELETE /panel/api/copilot/conversations/<id>/` (hepsi panel rolü gerektirir). Kayıt başarısız
 olursa (ör. DB sorunu) sohbet akışının kendisi KESİLMEZ, yalnızca o tur loglanır ve saklanmamış
 olur — "sohbetler kaybolmasın" ile "sohbet akışı kesilmesin" bilinçli olarak ayrı tutulur.
 
@@ -461,7 +486,7 @@ veriden türetilir:
   `FirewallRule` verisine HİÇ dokunmaz, sunucuya istek atmaz, hiçbir şey kaydedilmez; istatistikler ve
   "son simülasyonlar" de sabit örnek değerlerdir (gerçek ortam sayılarıyla karışmasın diye).
 
-**Yeni API uçları** (tümü `is_staff` gerektirir, bkz. `core/views_panel.py`):
+**Yeni API uçları** (tümü panel rolü gerektirir; envanter yazma Security Engineer, senaryo kaydı/silme Analyst ve üstü — bkz. `core/views_panel.py`, `core/rbac.py`):
 `GET /panel/api/whatif/stats/`, `POST /panel/api/whatif/save/`, `GET /panel/api/whatif/history/`,
 `GET|DELETE /panel/api/whatif/history/<id>/`, `GET|POST /panel/api/topology/devices/`,
 `GET|PATCH|DELETE /panel/api/topology/devices/<id>/`, `POST /panel/api/topology/devices/<id>/services/`,
@@ -527,7 +552,7 @@ açık incident vardır (veritabanında kısmi unique kısıt; eşzamanlı olayl
 saldırı türü en yüksek riskli olaya göre tutulur.
 
 - Yaşam döngüsü: Yeni → İnceleniyor → Onaylandı / Yanlış alarm → Çözüldü. "Yeni → İnceleniyor" (ajan çalışınca) ve
-  hareketsizlikten "Çözüldü" otomatiktir; Onaylandı / Yanlış alarm / Çözüldü kararını yalnızca doğrulanmış `is_staff` oturumu
+  hareketsizlikten "Çözüldü" otomatiktir; Onaylandı / Yanlış alarm / Çözüldü kararını yalnızca doğrulanmış ve `core.triage_incident` yetkili oturum
   panelden verir (Centrifugo RPC `ids:confirm_incident`, `ids:false_positive_incident`, `ids:resolve_incident`).
   Onay incident'i kapatmaz (açık kalır, sonra Çöz ile kapatılır); Yanlış alarm ve Çöz iki tıklamayla onaylanır. Kapalı
   incident'e karar verilemez (409); karar denetim kaydına (`confirm_incident` / `close_incident`) yazılır ve hareketsizlik
@@ -689,7 +714,7 @@ log okuyucusu, prensipte mümkün ama yeni özellik çıkarımı/kural/alım hat
 
 İnsan kararı bekleyen her **yeni** eylem için (aynı IP'ye tekrarlanan olaylar tek eylem, tek e-posta üretir) ve
 korumalı bir hedef yüzünden reddedilen öneriler için e-posta gider. E-posta yalnızca haber verir: içinde onay
-bağlantısı yoktur, karar paneldeki staff oturumundan gelir. Saldırgan kontrollü alanlar (olay özeti, log alıntıları)
+bağlantısı yoktur, karar paneldeki yetkili oturumdan gelir. Saldırgan kontrollü alanlar (olay özeti, log alıntıları)
 e-postaya konmaz; saldırı türü ve hedef temizlenir.
 
 - `NOTIFY_EMAIL_TO` boşsa bildirim kapalıdır. `EMAIL_HOST` boşsa e-posta gitmez, worker loguna yazılır.

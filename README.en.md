@@ -25,7 +25,7 @@ Attack tests are only ever run **on an isolated lab network of our own**.
 └───────────────┬───────────────────────────────────────────────▲───────────────┘
                 │ publish (HTTP API, X-API-Key)                 │ proxy: connect/refresh/
                 ▼                                               │ subscribe/rpc (shared secret)
-          [Centrifugo] ◀──────── WebSocket ────────▶ [Panel (staff session, cookie)]
+          [Centrifugo] ◀──────── WebSocket ────────▶ [Panel (role-based session, cookie)]
 ```
 
 ## Technology
@@ -53,7 +53,31 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   Host isolation and configuration fixes require human approval at every stage.
 - **Reversibility:** every IP block carries a TTL; once it expires, `expire_actions` (once a minute) removes
   it. Actions awaiting approval lapse after `APPROVAL_TTL_SECONDS`. There is a manual rollback RPC.
-- **The approval decision never comes from the agent:** Centrifugo RPC → an authenticated `is_staff` user.
+- **The approval decision never comes from the agent:** Centrifugo RPC → an authenticated user whose role
+  allows that decision (`core.decide_action` for actions, `core.triage_incident` for incidents; see the role
+  table below).
+- **Role-based access control (RBAC, `core/rbac.py`):** the panel is no longer opened by `is_staff` but by
+  roles; `is_staff` keeps only its Django meaning (being able to enter /admin/). The five roles are adapted
+  from SOC personas (Tier-1 analyst, Tier-2 responder, security engineer):
+
+  | Role | View | Incident decision | Action decision + CyberGuard Response | Inventory/firewall rules | Save scenarios | User management |
+  |---|---|---|---|---|---|---|
+  | Viewer | ✓ | | | | | |
+  | Analyst | ✓ | ✓ | | | ✓ | |
+  | Responder | ✓ | ✓ | ✓ | | ✓ | |
+  | Security Engineer | ✓ | | | ✓ | ✓ | |
+  | Administrator | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+  The security engineer does not approve actions (separation of duties: whoever writes the rule is not the
+  one approving the response). Checks always happen on the server — in the panel endpoints, in Centrifugo RPC,
+  and a second time inside `core.actions`/`core.incidents`; hiding unauthorized buttons in the panel is only
+  a convenience. Unauthorized write and decision attempts land in the audit log as `permission_denied`. An
+  account without a role cannot sign in, and its error message is IDENTICAL to a wrong password's (so the
+  account's existence isn't leaked). Staff users that existed before the update are added to the Analyst +
+  Responder + Security Engineer roles by the migration so they don't lose their panel access (superusers
+  already have every permission). To assign a role, use Groups in the admin panel or
+  `docker compose exec backend python manage.py set_role <user> <viewer|analyst|responder|engineer|admin>`
+  (`--list` shows current roles; the `admin` role also turns on `is_staff`, the others turn it off).
 - **Prompt injection:** `Event.features` and `summary` may be under attacker control and must be handed to
   the agent as data. There is no free-form command execution; `config_fix` only accepts allow-listed fixes.
 - Proxy endpoints require a shared secret; if the secret isn't set, all of them are closed. Sensor ingestion
@@ -95,10 +119,11 @@ Attack tests are only ever run **on an isolated lab network of our own**.
 ```bash
 cp .env.example .env          # change every "change-me" value
 docker compose up --build
-docker compose exec backend python manage.py createsuperuser   # is_staff = panel user
+docker compose exec backend python manage.py createsuperuser   # superuser = every role
+docker compose exec backend python manage.py set_role ayse analyst   # give other users a role
 ```
 
-- **Live panel:** http://localhost:8000/panel/ (`is_staff` users only; sign in from the admin page)
+- **Live panel:** http://localhost:8000/panel/ (users with a panel role; sign in at http://localhost:8000/login/)
 - Django admin: http://localhost:8000/admin/ (events, actions, **audit record**)
 - Centrifugo: ws://localhost:8001/connection/websocket (the panel must connect via `localhost:8000`,
   the cookie is shared on the same host; `allowed_origins` is in `centrifugo/config.json`)
@@ -285,12 +310,13 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   log) is never shown on the card. Approving host isolation or a configuration fix needs two clicks ("Are
   you sure?"). Applied blocks and isolations get a **Rollback** button.
 - The buttons call the `ids:approve_action`, `ids:reject_action`, `ids:rollback_action` RPCs; the decision
-  still goes through an authenticated `is_staff` session and the `core.actions` policy layer.
+  still goes through an authenticated session whose role allows it and the `core.actions` policy layer. If
+  the role isn't allowed, the buttons aren't shown in the panel at all (the server still returns 403).
 - Because event fields may be under attacker control, they are only ever rendered via `textContent`; the
   page ships with a strict nonce-based CSP (the only external connection is Centrifugo).
 - The **Overview** section has charts for 1 hour / 24 hours / 7 days: events over time (by level), attack
   types, the top event-generating sources, and action statuses. The data comes from the
-  `GET /panel/api/stats/?range=1h|24h|7d` endpoint (`is_staff` only; it only returns counts and short labels,
+  `GET /panel/api/stats/?range=1h|24h|7d` endpoint (needs a panel role; it only returns counts and short labels,
   never event summaries/features). It refreshes within a few seconds of a live event arriving, and also
   once a minute regardless.
 - **Model evaluation** tab: not live data — it shows, as-is, the offline evaluation file written by
@@ -339,7 +365,7 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   proposal, apply/reject, notification, expiry) streams to the panel from the `events:pipeline` channel at
   the same time it is written to the audit record; newest on top, a new row is briefly highlighted, can be
   made readable with "Pause". The channel uses the same Centrifugo proxy authorization as the others (no
-  JWT, only an authenticated `is_staff` session). Only allow-listed fields are published (step, target,
+  JWT, only an authenticated session with a panel role). Only allow-listed fields are published (step, target,
   outcome, event/action number; the agent's note only at the review step) — error text and `detail` content
   never reach the panel. On page load the last 40 steps come from a snapshot.
 - Client libraries (`centrifuge-js 5.7.4`, `chart.js 4.6.1`) are served from the repo's own
@@ -383,7 +409,7 @@ auto-generated from the first message, most recently updated on top); clicking a
 "+ New conversation" starts a new record, ✕ deletes it. The active conversation's ID is kept in the browser
 (`localStorage`), so even if the page is refreshed or the panel closed, you automatically continue the same
 conversation. Endpoints: `GET/POST /panel/api/copilot/conversations/`,
-`GET/PATCH/DELETE /panel/api/copilot/conversations/<id>/` (all staff-only). If saving fails (e.g. a DB
+`GET/PATCH/DELETE /panel/api/copilot/conversations/<id>/` (all require a panel role). If saving fails (e.g. a DB
 issue) the chat stream itself is NOT interrupted, only that turn goes unlogged and unsaved — "conversations
 should never be lost" and "the chat stream should never be interrupted" are deliberately kept separate.
 
@@ -470,7 +496,7 @@ queried structured data:
   and "recent simulations" are also fixed sample values (so they're never confused with real-environment
   numbers).
 
-**New API endpoints** (all require `is_staff`, see `core/views_panel.py`):
+**New API endpoints** (all require a panel role; inventory writes need Security Engineer, saving/deleting scenarios Analyst or above — see `core/views_panel.py`, `core/rbac.py`):
 `GET /panel/api/whatif/stats/`, `POST /panel/api/whatif/save/`, `GET /panel/api/whatif/history/`,
 `GET|DELETE /panel/api/whatif/history/<id>/`, `GET|POST /panel/api/topology/devices/`,
 `GET|PATCH|DELETE /panel/api/topology/devices/<id>/`, `POST /panel/api/topology/devices/<id>/services/`,
@@ -538,7 +564,7 @@ and attack type follow its highest-risk event.
 
 - Lifecycle: New → Investigating → Confirmed / False positive → Resolved. "New → Investigating" (when the
   agent runs) and closing as "Resolved" from inactivity are automatic; the Confirmed / False positive /
-  Resolved decision is only ever made from the panel by an authenticated `is_staff` session (Centrifugo RPC
+  Resolved decision is only ever made from the panel by an authenticated session with `core.triage_incident` (Centrifugo RPC
   `ids:confirm_incident`, `ids:false_positive_incident`, `ids:resolve_incident`). Confirming doesn't close
   the incident (it stays open, later closed with Resolve); False positive and Resolve are confirmed with two
   clicks. A closed incident cannot be decided on again (409); the decision is written to the audit record
@@ -724,7 +750,7 @@ reader, in principle possible but it would need new feature extraction/rules/an 
 
 An email is sent for every **new** action awaiting a human decision (repeated events for the same IP produce
 a single action, a single email) and for proposals rejected because of a protected target. The email is
-only a notice: it contains no approval link, the decision comes from the staff session in the panel.
+only a notice: it contains no approval link, the decision comes from an authorized session in the panel.
 Attacker-controlled fields (the event summary, log excerpts) are never put in the email; the attack type and
 target are sanitized.
 

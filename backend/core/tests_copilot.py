@@ -12,6 +12,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from . import rbac
+from .testing import make_operator
 from . import copilot
 from .copilot import COPILOT_TOOLS, CopilotAgent
 from .models import Action, AuditLog, Dependency, Device, Event, FirewallRule, Incident
@@ -168,11 +170,11 @@ class CopilotModeTests(TestCase):
         )
 
     def test_user_without_permission_cannot_use_response_mode(self):
-        user = User.objects.create_user("plain-staff", password="x", is_staff=True)
+        user = make_operator("plain-staff", roles=[rbac.ANALYST])
         self.assertFalse(copilot.user_can_use_response_mode(user))
 
     def test_user_with_permission_can_use_response_mode(self):
-        user = User.objects.create_user("responder", password="x", is_staff=True)
+        user = make_operator("responder")
         user.user_permissions.add(Permission.objects.get(codename="use_cyberguard_response"))
         user = User.objects.get(pk=user.pk)  # izin önbelleğini temizle
         self.assertTrue(copilot.user_can_use_response_mode(user))
@@ -186,7 +188,7 @@ class CopilotResponseModeTests(TestCase):
     katmanından geçer, dispatch katmanında mod tekrar doğrulanır (defense in depth)."""
 
     def setUp(self):
-        self.user = User.objects.create_user("responder", password="x", is_staff=True)
+        self.user = make_operator("responder")
         self.user.user_permissions.add(Permission.objects.get(codename="use_cyberguard_response"))
         self.user = User.objects.get(pk=self.user.pk)
 
@@ -239,7 +241,7 @@ class CopilotResponseModeTests(TestCase):
     def test_agent_level_fails_closed_when_user_lacks_permission(self):
         """view katmanı atlanıp doğrudan CopilotAgent.reply çağrılsa bile (ör. ileride başka bir
         çağıran), izinsiz kullanıcı Müdahale moduna YÜKSELTİLEMEZ — Analist'e düşülür."""
-        plain = User.objects.create_user("plain-staff", password="x", is_staff=True)
+        plain = make_operator("plain-staff", roles=[rbac.ANALYST])
         first = response([text_block("Açık olay yok.")], "end_turn")
         client = fake_client(first)
         agent = CopilotAgent(client=client)
@@ -434,7 +436,8 @@ def parse_sse(resp):
 
 class CopilotViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        # Analist: paneli kullanır ama Müdahale izni yok (izinli senaryo testi izni kendisi ekler).
+        self.staff = make_operator("ops", roles=[rbac.ANALYST])
         self.plain = User.objects.create_user("guest", password="x")
 
     def post(self, body):

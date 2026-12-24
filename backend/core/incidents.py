@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from . import audit, realtime, triage
+from . import audit, rbac, realtime, triage
 from .models import Event, Incident
 
 OPEN = [s.value for s in Incident.OPEN_STATUSES]
@@ -164,6 +164,8 @@ def decide(incident_id, user, decision):
     """
     if decision not in DECISIONS:
         raise ValueError(f"bilinmeyen karar: {decision}")
+    if not rbac.can(user, rbac.TRIAGE_INCIDENT):
+        raise DecisionError(403, "yetkisiz")
     actor = f"user:{user.pk}"
     now = timezone.now()
     with transaction.atomic():

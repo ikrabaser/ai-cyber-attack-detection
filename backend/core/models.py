@@ -491,3 +491,23 @@ class CopilotConversation(models.Model):
 
     def __str__(self):
         return self.title or f"Sohbet #{self.pk}"
+
+
+class Workspace(models.Model):
+    """Tablosu olmayan, yalnızca panel izinlerini taşıyan model (bkz. core/rbac.py).
+
+    Django izinleri bir modele bağlı olmak zorunda; "paneli görüntüleme" ya da "eylem kararı verme"
+    hiçbir tek modele ait olmadığı için izinler burada tanımlanır. `managed = False`: veritabanında
+    tablo oluşturulmaz, yalnızca izin kayıtları oluşur.
+    """
+
+    class Meta:
+        managed = False
+        default_permissions = ()
+        permissions = [
+            ("view_workspace", "Güvenlik panelini görüntüleyebilir"),
+            ("triage_incident", "Incident kararı verebilir (onayla / yanlış alarm / çöz)"),
+            ("decide_action", "Eylem kararı verebilir (onayla / reddet / geri al)"),
+            ("manage_inventory", "Envanter, bağımlılık ve firewall kurallarını yönetebilir"),
+            ("save_scenarios", "Senaryo analizi sonuçlarını kaydedip silebilir"),
+        ]

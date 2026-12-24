@@ -25,7 +25,7 @@ from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import audit, notify, realtime, whatif
+from . import audit, notify, rbac, realtime, whatif
 from .firewall import get_backend
 from .models import Action
 from .protection import is_protected_target, same_ip
@@ -299,14 +299,20 @@ def _execute_locked(action_id, actor, decided_by=None):
 # --- İnsan kararı ---------------------------------------------------------
 
 
-def _require_staff(user):
-    if user is None or not getattr(user, "is_staff", False) or not user.is_active:
+def _require_decider(user):
+    """Eylem kararı (onay/red/geri alma) yalnızca core.decide_action iznine sahip role açıktır
+    (bkz. core/rbac.py). Centrifugo RPC de denetler; burada tekrar edilir ki başka bir çağıran
+    (ör. ileride bir REST uç noktası) bu kapıyı atlayamasın."""
+    if not rbac.can(user, rbac.DECIDE_ACTION):
+        if user is not None and getattr(user, "pk", None) is not None:
+            audit.record(f"user:{user.pk}", "permission_denied", "", "denied",
+                         permission=rbac.DECIDE_ACTION)
         raise ActionError(403, "yetkisiz")
 
 
 @transaction.atomic
 def approve_action(action_id, user):
-    _require_staff(user)
+    _require_decider(user)
     try:
         return _execute_locked(action_id, actor=f"user:{user.pk}", decided_by=user)
     except Action.DoesNotExist:
@@ -315,7 +321,7 @@ def approve_action(action_id, user):
 
 @transaction.atomic
 def reject_action(action_id, user):
-    _require_staff(user)
+    _require_decider(user)
     try:
         action = Action.objects.select_for_update().get(pk=action_id)
     except Action.DoesNotExist:
@@ -364,7 +370,7 @@ def rollback_action(action_id, actor):
 
 
 def rollback_by_user(action_id, user):
-    _require_staff(user)
+    _require_decider(user)
     return rollback_action(action_id, actor=f"user:{user.pk}")
 
 

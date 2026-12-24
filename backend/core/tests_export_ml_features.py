@@ -15,6 +15,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
+from .testing import make_operator
 from . import incidents
 from .models import Event, Incident
 from .tests_checks_export import make_incident
@@ -29,7 +30,7 @@ FULL_FEATURES = {
 
 class ExportMlFeaturesTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
 
     def export(self, *args):
         out = io.StringIO()

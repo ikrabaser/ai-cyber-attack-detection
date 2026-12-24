@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from .models import Device, DeviceService, Finding, KnownExploitedVulnerability
 
 User = get_user_model()
@@ -13,7 +14,7 @@ def make_device(name="web-01", ip="10.0.0.10", criticality=Device.Criticality.ME
 
 class AssetsViewAuthTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("user", password="x")
 
     def test_anonymous_and_non_staff_get_403_json(self):
@@ -35,7 +36,7 @@ class AssetsViewAuthTests(TestCase):
 
 class AssetsViewContentTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_empty_inventory(self):

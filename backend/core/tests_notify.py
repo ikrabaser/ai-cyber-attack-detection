@@ -5,6 +5,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
+from .testing import make_operator
 from . import actions, notify
 from .models import Action, AuditLog, Event
 
@@ -131,7 +132,7 @@ class NotificationTests(TestCase):
         action = self.propose()  # advise modunda -> PENDING_APPROVAL, bir "onay bekliyor" e-postası gider
         self.assertEqual(action.status, Action.Status.PENDING_APPROVAL)
         mail.outbox.clear()
-        staff = User.objects.create_user("ikra", password="x", is_staff=True)
+        staff = make_operator("ikra")
         with self.captureOnCommitCallbacks(execute=True):
             actions.approve_action(action.pk, staff)
         action.refresh_from_db()

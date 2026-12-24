@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import audit, realtime
 from .models import AuditLog, Event
 from .tasks import investigate_event
@@ -81,7 +82,7 @@ class PipelinePublishTests(TestCase):
 
 class PipelineAccessTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def post(self, body):
@@ -104,7 +105,7 @@ class PipelineAccessTests(TestCase):
 
 class PipelineSnapshotTests(TestCase):
     def test_snapshot_returns_recent_steps_newest_first_and_capped(self):
-        staff = User.objects.create_user("ops", password="x", is_staff=True)
+        staff = make_operator("ops")
         self.client.force_login(staff)
         with mock.patch("core.realtime.publish"):
             for i in range(50):
@@ -124,7 +125,7 @@ class PipelineSnapshotTests(TestCase):
 
 class PipelinePanelUiTests(TestCase):
     def test_panel_subscribes_to_pipeline_and_has_flow_card(self):
-        staff = User.objects.create_user("ops", password="x", is_staff=True)
+        staff = make_operator("ops")
         self.client.force_login(staff)
         resp = self.client.get("/panel/", HTTP_HOST="127.0.0.1:8000")
         body = resp.content.decode()

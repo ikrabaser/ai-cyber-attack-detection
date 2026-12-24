@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from .testing import make_operator
 from . import actions
 from .actions import ActionError
 from .agent import RuleAgent
@@ -48,7 +49,7 @@ class ActionDedupTests(TestCase):
     IP = "203.0.113.7"
 
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
 
     def propose(self, kind="block_ip", target=None, **kw):
         # IP engeli yalnızca olayın kaynak IP'sine önerilebilir; olay hedefle aynı kaynaktan gelir.
@@ -189,7 +190,7 @@ class ActionTargetMatchTests(TestCase):
 
 class ActionPolicyTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
         self.event = make_event()
 
@@ -401,7 +402,7 @@ class IngestTests(TestCase):
 
 class CentrifugoProxyTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def post(self, path, body=None, secret=True):
@@ -489,16 +490,18 @@ class CentrifugoProxyTests(TestCase):
 
 class PanelTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
-    def test_panel_requires_staff(self):
-        for user in (None, self.plain):
-            if user:
-                self.client.force_login(user)
-            resp = self.client.get("/panel/")
-            self.assertEqual(resp.status_code, 302, user)
-            self.assertIn("/login/", resp["Location"])
+    def test_panel_requires_a_role(self):
+        resp = self.client.get("/panel/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp["Location"])
+        # Giriş yapmış ama panel rolü olmayan hesap: login'e döngü değil, açık bir 403.
+        self.client.force_login(self.plain)
+        resp = self.client.get("/panel/")
+        self.assertEqual(resp.status_code, 403)
+        self.assertNotIn(b"panel-config", resp.content)
 
     def test_panel_renders_for_staff_with_strict_csp(self):
         self.client.force_login(self.staff)

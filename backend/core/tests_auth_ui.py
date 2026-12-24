@@ -1,17 +1,15 @@
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
+from .testing import make_operator
+
 
 class WorkspaceLoginTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()
 
-        cls.staff = User.objects.create_user(
-            username="test_operator",
-            password="TestPassword123!",
-            is_staff=True,
-        )
+        cls.staff = make_operator("test_operator", password="TestPassword123!")
 
         cls.viewer = User.objects.create_user(
             username="test_viewer",

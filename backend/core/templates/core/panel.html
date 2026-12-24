@@ -374,7 +374,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <button type="submit" name="language" value="tr" class="btn small"{% if LANGUAGE_CODE == "tr" %} aria-current="true"{% endif %}>TR</button>
       <button type="submit" name="language" value="en" class="btn small"{% if LANGUAGE_CODE == "en" %} aria-current="true"{% endif %}>EN</button>
     </form>
-    <span class="who">{{ username }} · <a href="/admin/">{% trans "Yönetim" %}</a></span>
+    <span class="who">{{ username }} · <span class="who-role">{{ role_label }}</span>{% if show_admin_link %} · <a href="/admin/">{% trans "Yönetim" %}</a>{% endif %}</span>
   </header>
 <nav class="soc-nav" role="tablist" aria-label="{% trans 'Operasyon bölümleri' %}">
 <button type="button" role="tab" data-soc-tab="overview" aria-selected="true">{% trans "Canlı görünüm" %}</button>
@@ -1064,6 +1064,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 (() => {
   'use strict';
   const cfg = JSON.parse(document.getElementById('panel-config').textContent);
+  // Rolün yetenekleri (core/rbac.py:capabilities). Yalnızca yetkisiz düğmeleri gizler; asıl denetim sunucuda.
+  const CAN = cfg.can || {};
   const $ = (id) => document.getElementById(id);
 
   // Metin etiketleri yalnızca bu sabit tablolardan gelir; olay verisi HTML olarak ayrıştırılmaz, yalnızca textContent ile basılır.
@@ -1324,6 +1326,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function actionButton(label, cls, id, method, needConfirm) {
+    if (!CAN.decideAction) return null;
     const key = method + ':' + id;
     const isArmed = (armed.get(key) || 0) > Date.now();
     const b = el('button', { cls: 'btn ' + cls + (isArmed ? ' confirm' : ''), text: isArmed ? gettext('Emin misin?') + ' ' + label : label, attrs: { type: 'button' } });
@@ -1422,9 +1425,11 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
           el('div', { cls: 't' }, document.createTextNode(`${KIND[a.kind] || a.kind}: `), a.kind === 'block_ip' ? ipLink(a.target) : el('span', { cls: 'mono', text: a.target })),
           meta,
           ...reasons,
-          el('div', { cls: 'btns' },
-            actionButton(gettext('Onayla'), 'approve', a.id, METHODS.approve, risky),
-            actionButton(gettext('Reddet'), 'reject', a.id, METHODS.reject, false))));
+          CAN.decideAction
+            ? el('div', { cls: 'btns' },
+              actionButton(gettext('Onayla'), 'approve', a.id, METHODS.approve, risky),
+              actionButton(gettext('Reddet'), 'reject', a.id, METHODS.reject, false))
+            : el('div', { cls: 'm', text: gettext('Bu karar için Müdahale sorumlusu rolü gerekir.') })));
       }
       pbox.replaceChildren(list);
     }
@@ -2555,6 +2560,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 
   function renderIncidentButtons() {
     const box = $('incd-btns');
+    if (!CAN.triageIncident) { box.replaceChildren(); return; }
     const inc = incidentData && incidentData.incident;
     if (!inc || inc.id !== incidentId || !INC_OPEN.has(inc.status)) { box.replaceChildren(); return; }
     const kids = [];
@@ -3354,7 +3360,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
         if (!r.ok) { toast(gettext('Silinemedi'), 'bad'); return; }
         slLoadHistory(); slLoadStats();
       });
-      btns.append(openBtn, cmpBtn, delBtn);
+      btns.append(openBtn, cmpBtn);
+      if (CAN.saveScenarios) btns.append(delBtn);
     }
     return row;
   }
@@ -3526,11 +3533,14 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     wfLoadTopology();
     slLoadStats();
     slLoadHistory();
-    if (!slDemo) slLoadInventory();
+    if (!slDemo && CAN.manageInventory) slLoadInventory();
     tgLoadGraph();
   }
 
   function initWhatIf() {
+    // Rolün yetkisi yoksa envanter yönetimi ve senaryo kaydı hiç gösterilmez (sunucu zaten 403 döner).
+    if (!CAN.manageInventory) $('sl-inventory').hidden = true;
+    if (!CAN.saveScenarios) $('sl-save-btn').hidden = true;
     $('wf-scenario').addEventListener('change', wfApplyScenarioFields);
     $('wf-form').addEventListener('submit', wfRunScenario);
     $('loganalyzer-form').addEventListener('submit', loganalyzerRunAnalysis);

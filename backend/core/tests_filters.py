@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from . import event_filters
 from .models import Event
 
@@ -44,7 +45,7 @@ class ParseTests(TestCase):
 
 class EventsViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
         self.client.force_login(self.staff)
         self.a = make("198.51.100.1", "port_scan", "low", 0.55, timedelta(minutes=10))
@@ -129,7 +130,7 @@ class EventsViewTests(TestCase):
 
 class PanelFilterUiTests(TestCase):
     def test_panel_has_filter_form_and_events_url_under_strict_csp(self):
-        staff = User.objects.create_user("ops", password="x", is_staff=True)
+        staff = make_operator("ops")
         self.client.force_login(staff)
         resp = self.client.get("/panel/", HTTP_HOST="127.0.0.1:8000")
         body = resp.content.decode()

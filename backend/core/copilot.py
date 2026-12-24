@@ -32,7 +32,7 @@ import logging
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from . import agent_tools, audit, injection_guard, whatif
+from . import agent_tools, audit, injection_guard, rbac, whatif
 from .actions import ActionError, CYBERGUARD_PROPOSER, propose_action
 from .agent import CLAUDE_TOOLS
 from .models import Event
@@ -58,7 +58,7 @@ RESPONSE_MODE_PERMISSION = "core.use_cyberguard_response"
 
 
 def user_can_use_response_mode(user):
-    return bool(user) and user.has_perm(RESPONSE_MODE_PERMISSION)
+    return rbac.can(user, RESPONSE_MODE_PERMISSION)
 
 # ClaudeAgent ile aynı araç şemaları, yalnızca propose_action (tek yazma aracı) çıkarılmış hali.
 # Yalnızca CyberGuard'a özgü araçlar: panel genelinde zaman aralığı sorgulayan, tek bir olay/

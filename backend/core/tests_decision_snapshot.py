@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import incidents, realtime, triage
 from .models import AuditLog, Event, Incident
 
@@ -28,7 +29,7 @@ def make_incident(ip="203.0.113.7", status=Incident.Status.NEW, ago=0, count=2):
 
 class SnapshotTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
 
     def test_snapshot_shape_and_no_free_text(self):
         inc = make_incident()

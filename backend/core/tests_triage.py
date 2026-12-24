@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import incident_detail, triage
 from .models import Action, AuditLog, Event, Incident
 
@@ -198,7 +199,7 @@ class ImpactTests(TestCase):
 
 class DetailApiTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_build_incident_includes_triage(self):

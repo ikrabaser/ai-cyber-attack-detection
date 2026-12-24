@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import incident_detail, incidents, realtime
 from .ingest import ingest_event
 from .models import Action, AnalysisRun, Event, Incident
@@ -189,7 +190,7 @@ class IncidentDetailTests(TestCase):
 
 class IncidentViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def get(self, params="", user=None):
@@ -224,7 +225,7 @@ class IncidentViewTests(TestCase):
 
 class IncidentSnapshotAndChannelTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
 
     def test_snapshot_lists_incidents_newest_activity_first_and_capped(self):
         for i in range(55):

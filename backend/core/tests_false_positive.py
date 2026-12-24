@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import incident_detail, incidents
 from .models import Action, AuditLog, Event, Incident
 from .tasks import investigate_event
@@ -29,7 +30,7 @@ def make_event(incident, status=Event.Status.NEW):
 
 class FalsePositiveEventsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
 
     def test_false_positive_dismisses_all_events_of_that_incident_only(self):
         inc = make_incident()
@@ -101,7 +102,7 @@ class FalsePositiveEventsTests(TestCase):
 
 class DeciderLabelTests(TestCase):
     def test_labels(self):
-        user = User.objects.create_user("ops", password="x", is_staff=True)
+        user = make_operator("ops")
         self.assertEqual(incident_detail.decider_label(""), "")
         self.assertEqual(incident_detail.decider_label(f"user:{user.pk}"), "ops")
         self.assertEqual(incident_detail.decider_label("user:99999"), "silinmiş kullanıcı #99999")
@@ -110,7 +111,7 @@ class DeciderLabelTests(TestCase):
         self.assertEqual(incident_detail.decider_label("başka"), "sistem")
 
     def test_detail_exposes_decider_and_time(self):
-        user = User.objects.create_user("ops", password="x", is_staff=True)
+        user = make_operator("ops")
         inc = make_incident()
         self.assertEqual(incident_detail.build_incident(str(inc.pk))["decided_by_label"], "")
         incidents.decide(inc.pk, user, "resolve")
@@ -133,7 +134,7 @@ class DeciderLabelTests(TestCase):
 
 class ResolveEventsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
 
     def test_resolve_marks_events_resolved_and_counts_them(self):
         inc = make_incident()

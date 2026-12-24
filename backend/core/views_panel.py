@@ -1,9 +1,10 @@
 """Canlı panel: tek sayfa + başlangıç verisi (snapshot) uç noktası.
 
-Panel yalnızca `is_staff` kullanıcılara açıktır. Sayfa yüklenince snapshot ile
-son olaylar/eylemler alınır; sonrası Centrifugo üzerinden canlı akar. Onay, red
-ve geri alma butonları Centrifugo RPC'sini (`ids:*`) kullanır, yani karar yine
-doğrulanmış staff oturumundan ve politika katmanından (core.actions) geçer.
+Panel, `core.view_workspace` iznine sahip kullanıcılara açıktır (rol tabanlı: bkz. core/rbac.py).
+Okuma uç noktaları bu izni, yazma uç noktaları (envanter, senaryo kaydı) ayrıca kendi iznini ister.
+Sayfa yüklenince snapshot ile son olaylar/eylemler alınır; sonrası Centrifugo üzerinden canlı akar.
+Onay, red ve geri alma butonları Centrifugo RPC'sini (`ids:*`) kullanır, yani karar yine doğrulanmış
+oturumdan, rol iznine ve politika katmanına (core.actions) göre verilir.
 
 Güvenlik: olay alanları (özet, saldırı türü, hedef...) saldırgan kontrolünde
 olabilir. Şablon bunları yalnızca `textContent` ile basar; ayrıca sıkı bir CSP
@@ -18,13 +19,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
+from . import rbac
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -58,17 +60,34 @@ MODE_LABELS = {
 }
 
 
-def _staff_json(view):
-    """Oturum yoksa yönlendirme yerine JSON 403 döner (fetch için)."""
+def _perm_json(perm, write_perm=None):
+    """İzin yoksa yönlendirme yerine JSON 403 döner (fetch için).
 
-    @wraps(view)
-    def wrapper(request, *args, **kwargs):
-        user = request.user
-        if not (user.is_authenticated and user.is_active and user.is_staff):
-            return JsonResponse({"error": "yetkisiz"}, status=403)
-        return view(request, *args, **kwargs)
+    `write_perm` verilirse GET/HEAD dışındaki yöntemler (POST/PATCH/DELETE) bu izni de ister; böylece
+    aynı uç noktada listeleme herkese, değiştirme yalnızca yetkili role açık kalır. Yetkisiz yazma
+    denemeleri denetim kaydına düşer.
+    """
 
-    return wrapper
+    def decorator(view):
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            user = request.user
+            if not rbac.can(user, perm):
+                return JsonResponse({"error": "yetkisiz"}, status=403)
+            if write_perm and request.method not in ("GET", "HEAD") and not rbac.can(user, write_perm):
+                audit.record(f"user:{user.pk}", "permission_denied", request.path, "denied",
+                             method=request.method, permission=write_perm)
+                return JsonResponse({"error": "bu işlem için rolünüzün yetkisi yok"}, status=403)
+            return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+_view_json = _perm_json(rbac.VIEW_WORKSPACE)
+_inventory_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.MANAGE_INVENTORY)
+_scenario_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.SAVE_SCENARIOS)
 
 
 def _ws_url(request):
@@ -134,8 +153,14 @@ def chart_js(request):
 
 
 @require_GET
-@staff_member_required(login_url="workspace-login")
 def panel(request):
+    user = request.user
+    if not user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "workspace-login")
+    if not rbac.can(user, rbac.VIEW_WORKSPACE):
+        # Giriş yapmış ama panel rolü yok (ör. yalnızca /admin/ hesabı): bilgi sızdırmayan kısa yanıt.
+        return HttpResponse("Bu hesaba bir panel rolü atanmamış. Yöneticinize başvurun.",
+                            status=403, content_type="text/plain; charset=utf-8")
     nonce = secrets.token_urlsafe(16)
     ws_url = _ws_url(request)
     mode = settings.AUTO_REMEDIATION_MODE
@@ -148,6 +173,8 @@ def panel(request):
         "mode": mode,
         "mode_label": MODE_LABELS.get(mode, mode),
         "username": request.user.get_username(),
+        "role_label": rbac.role_label(request.user),
+        "show_admin_link": request.user.is_staff,
         "config": {
             "wsUrl": ws_url,
             "snapshotUrl": "/panel/api/snapshot/",
@@ -173,6 +200,8 @@ def panel(request):
             "firewallRulesUrl": "/panel/api/topology/firewall-rules/",
             "mode": mode,
             "cyberguardResponseAllowed": copilot.user_can_use_response_mode(request.user),
+            # Yalnızca yetkisiz düğmeleri gizlemek için; asıl denetim sunucuda (bkz. core/rbac.py).
+            "can": rbac.capabilities(request.user),
             "channels": [
                 realtime.CHANNEL_FEED,
                 realtime.CHANNEL_ACTIONS,
@@ -188,7 +217,7 @@ def panel(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def snapshot(request):
     events = Event.objects.order_by("-id")[:SNAPSHOT_EVENTS]
     actions = Action.objects.select_related("event").order_by("-id")[:SNAPSHOT_ACTIONS]
@@ -207,7 +236,7 @@ def snapshot(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def stats_view(request):
     """Grafikler için özet sayılar. Yalnızca sayı ve kısa etiket döner; özet/özellik alanları yok."""
     range_key = request.GET.get("range", stats.DEFAULT_RANGE)
@@ -231,7 +260,7 @@ def _ml_report():
 
 
 @require_GET
-@_staff_json
+@_view_json
 def assets_view(request):
     """Varlık Yönetimi sekmesi: özet KPI'ları (core/assets.py:asset_inventory_summary) ve
     kritiklik/işletim sistemi/açık bulgu etiketli cihaz listesi (device_rows). Salt okunur —
@@ -242,7 +271,7 @@ def assets_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def attck_matrix_view(request):
     """MITRE ATT&CK Matrisi sekmesi: core/attck.py:coverage_matrix. Sensörün TANIDIĞI tekniklerin
     (şu an yalnızca 2) tüm zamanlardaki gerçek tetiklenme durumu — MITRE'nin tüm enterprise
@@ -254,7 +283,7 @@ def attck_matrix_view(request):
 
 
 @require_POST
-@_staff_json
+@_view_json
 def log_analyzer_view(request):
     """Zeek Log Analizi sekmesi: yüklenen bir conn.log'u (+ isteğe bağlı ssh.log) sensörün
     CANLI kullandığı aynı kural mantığıyla analiz eder (bkz. core/log_analysis.py). SALT-OKUNUR:
@@ -273,7 +302,7 @@ def log_analyzer_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def ml_report_view(request):
     """Model değerlendirmesi sekmesi için hazır sayılar (canlı veri değil, veri kümesi sonucu)."""
     report = _ml_report()
@@ -285,7 +314,7 @@ def ml_report_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def events_view(request):
     """Filtrelenmiş olay listesi (en yeni önce). Alanlar canlı akıştakiyle aynı biçimdedir."""
     try:
@@ -306,7 +335,7 @@ def events_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def source_view(request):
     """Bir kaynak IP'nin zaman çizelgesi: özet, olaylar (eskiden yeniye), eşikler, ilgili eylemler."""
     try:
@@ -319,7 +348,7 @@ def source_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def incident_view(request):
     """Tek incident: olaylar, ajan çalışmaları ve eylemler. Ham `features` dönmez."""
     try:
@@ -334,7 +363,7 @@ def incident_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def explain_view(request):
     """Açıklanabilir Yapay Zekâ: bir olayın model sınıflandırmalarının NEDEN böyle çıktığını özellik
     bazında açıklar (bkz. core/explain.py, core/agent_tools.py::explain_event_classification) —
@@ -353,7 +382,7 @@ def explain_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def topology_view(request):
     """Senaryo Analizi panelinin dropdown'ları için: bilinen cihazlar ve firewall kuralları (bkz.
     core/models.py: Device, FirewallRule — elle girilir, admin'den düzenlenir). Salt okunur envanter
@@ -383,7 +412,7 @@ WHAT_IF_SCENARIOS = scenario_runs.SCENARIO_RUNNERS
 
 
 @require_POST
-@_staff_json
+@_view_json
 def whatif_view(request):
     """Senaryo Analizi: yapılandırılmış girdiyle (host/port/kural seç) bir What-If senaryosunu
     SİSTEMDE HİÇBİR ŞEY DEĞİŞTİRMEDEN, anında ve LLM'siz hesaplar (bkz. core/whatif.py). Sonucu
@@ -411,7 +440,7 @@ def whatif_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def whatif_stats_view(request):
     """Senaryo Analizi panelinin üst istatistik şeridi için: ağ varlığı/bağımlılık/kayıtlı
     senaryo/yüksek riskli senaryo sayıları. Demo (Sandbox) modunda kaydedilmiş koşular
@@ -428,7 +457,7 @@ def whatif_stats_view(request):
 
 
 @require_POST
-@_staff_json
+@_scenario_json
 def whatif_save_view(request):
     """"Senaryoyu kaydet": İSTEMCİDEN gelen bir sonucu OLDUĞU GİBİ güvenip kaydetmez — aynı
     senaryo+girdiyi core.whatif üzerinden burada YENİDEN çalıştırır (run_and_save), öyle saklar.
@@ -450,7 +479,7 @@ def whatif_save_view(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def whatif_history_view(request):
     """Son simülasyonlar listesi. Demo koşuları varsayılan olarak listelenmez (?is_demo=true ile
     görülebilir) — gerçek ortam geçmişiyle KARIŞTIRILMAMASI için."""
@@ -466,7 +495,7 @@ def whatif_history_view(request):
 
 
 @require_http_methods(["GET", "DELETE"])
-@_staff_json
+@_scenario_json
 def whatif_history_detail_view(request, run_id):
     """Tek bir kaydın tam ayrıntısı (Karşılaştır/tekrar açma için) ya da silinmesi."""
     run = ScenarioRun.objects.filter(pk=run_id).first()
@@ -488,7 +517,7 @@ def _json_body(request):
 
 
 @require_GET
-@_staff_json
+@_view_json
 def topology_graph_view(request):
     """Scenario Lab'daki "Ağ haritası": senaryodan bağımsız, ağdaki TÜM cihaz ve bağımlılıkları
     (core/topology.py:full_graph) döner — whatif_view'ın aksine girdi almaz, her zaman mevcut
@@ -497,7 +526,7 @@ def topology_graph_view(request):
 
 
 @require_http_methods(["GET", "POST"])
-@_staff_json
+@_inventory_json
 def devices_view(request):
     if request.method == "GET":
         return JsonResponse({"results": [topology.serialize_device(d) for d in Device.objects.order_by("name")]})
@@ -512,7 +541,7 @@ def devices_view(request):
 
 
 @require_http_methods(["GET", "PATCH", "DELETE"])
-@_staff_json
+@_inventory_json
 def device_detail_view(request, device_id):
     device = Device.objects.filter(pk=device_id).first()
     if device is None:
@@ -533,7 +562,7 @@ def device_detail_view(request, device_id):
 
 
 @require_POST
-@_staff_json
+@_inventory_json
 def device_services_view(request, device_id):
     device = Device.objects.filter(pk=device_id).first()
     if device is None:
@@ -549,7 +578,7 @@ def device_services_view(request, device_id):
 
 
 @require_http_methods(["DELETE"])
-@_staff_json
+@_inventory_json
 def device_service_detail_view(request, device_id, service_id):
     deleted, _ = DeviceService.objects.filter(pk=service_id, device_id=device_id).delete()
     if not deleted:
@@ -558,7 +587,7 @@ def device_service_detail_view(request, device_id, service_id):
 
 
 @require_http_methods(["GET", "POST"])
-@_staff_json
+@_inventory_json
 def dependencies_view(request):
     if request.method == "GET":
         qs = Dependency.objects.select_related("source_device", "target_device").order_by("source_device__name")
@@ -574,7 +603,7 @@ def dependencies_view(request):
 
 
 @require_http_methods(["DELETE"])
-@_staff_json
+@_inventory_json
 def dependency_detail_view(request, dependency_id):
     deleted, _ = Dependency.objects.filter(pk=dependency_id).delete()
     if not deleted:
@@ -583,7 +612,7 @@ def dependency_detail_view(request, dependency_id):
 
 
 @require_http_methods(["GET", "POST"])
-@_staff_json
+@_inventory_json
 def firewall_rules_view(request):
     if request.method == "GET":
         qs = FirewallRule.objects.order_by("priority", "id")
@@ -599,7 +628,7 @@ def firewall_rules_view(request):
 
 
 @require_http_methods(["GET", "PATCH", "DELETE"])
-@_staff_json
+@_inventory_json
 def firewall_rule_detail_view(request, rule_id):
     rule = FirewallRule.objects.filter(pk=rule_id).first()
     if rule is None:
@@ -644,7 +673,7 @@ def _sse_event(data):
 
 
 @require_POST
-@_staff_json
+@_view_json
 def copilot_view(request):
     """CyberGuard sohbeti: panel verisini sorgulayan çok turlu bir sohbet. Üç mod destekler (bkz.
     copilot.Mode); Müdahale modu yalnızca `core.use_cyberguard_response` iznine sahip kullanıcılar
@@ -730,7 +759,7 @@ def copilot_view(request):
 # ---- CyberGuard "Sohbetler": sohbet geçmişi kaybolmasın diye (bkz. core.copilot_conversations) --
 
 @require_http_methods(["GET", "POST"])
-@_staff_json
+@_view_json
 def copilot_conversations_view(request):
     """GET: geçmiş sohbetlerin kısa listesi (en son güncellenen önce). POST: boş, yeni bir sohbet
     açar — panelde "+ Yeni sohbet" bunu çağırır; ilk mesaj gönderildiğinde copilot_view zaten
@@ -748,7 +777,7 @@ def copilot_conversations_view(request):
 
 
 @require_http_methods(["GET", "PATCH", "DELETE"])
-@_staff_json
+@_view_json
 def copilot_conversation_detail_view(request, conversation_id):
     """GET: tam mesaj geçmişi (panel yeniden açıldığında/seçildiğinde sohbeti geri yükler).
     PATCH: yalnızca başlık yeniden adlandırılabilir. DELETE: sohbeti siler."""

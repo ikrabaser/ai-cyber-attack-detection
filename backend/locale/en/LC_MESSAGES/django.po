@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 23:35+0300\n"
+"POT-Creation-Date: 2026-12-24 12:04+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -85,6 +85,30 @@ msgstr "conn.log is empty or contains no connection records."
 #, python-format
 msgid "ssh.log okunamadı: %(err)s"
 msgstr "Could not read ssh.log: %(err)s"
+
+#: core/rbac.py:77
+msgid "Görüntüleyici"
+msgstr "Viewer"
+
+#: core/rbac.py:78
+msgid "Analist"
+msgstr "Analyst"
+
+#: core/rbac.py:79
+msgid "Müdahale sorumlusu"
+msgstr "Responder"
+
+#: core/rbac.py:80
+msgid "Güvenlik mühendisi"
+msgstr "Security engineer"
+
+#: core/rbac.py:81
+msgid "Yönetici"
+msgstr "Administrator"
+
+#: core/rbac.py:113
+msgid "Rol atanmamış"
+msgstr "No role assigned"
 
 #: core/templates/core/panel.html:8 core/templates/core/panel.html:369
 msgid "Saldırı Tespit Paneli"

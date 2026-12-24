@@ -7,6 +7,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from . import copilot_conversations
 from .models import CopilotConversation
 from .tests_copilot import parse_sse
@@ -77,7 +78,7 @@ class CopilotViewAutoSaveTests(TestCase):
     """copilot_view'ın her tur sonunda sohbeti otomatik kaydettiğini uçtan uca doğrular."""
 
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def post(self, body):
@@ -132,7 +133,7 @@ class CopilotViewAutoSaveTests(TestCase):
 
 class CopilotConversationsViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_requires_staff(self):
@@ -157,7 +158,7 @@ class CopilotConversationsViewTests(TestCase):
 
 class CopilotConversationDetailViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
         self.conv = CopilotConversation.objects.create(
             messages=[

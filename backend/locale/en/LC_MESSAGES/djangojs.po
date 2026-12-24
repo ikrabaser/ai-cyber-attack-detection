@@ -1299,3 +1299,6 @@ msgstr "There isn't usable feedback for retraining yet; only the old model's own
 
 msgid "Örnek sayısı küçükse sonuçlar bir işarettir, istatistiksel kanıt değildir."
 msgstr "If the sample size is small, the results are a signal, not statistical proof."
+
+msgid "Bu karar için Müdahale sorumlusu rolü gerekir."
+msgstr "This decision requires the Responder role."

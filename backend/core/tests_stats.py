@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import stats, views_panel
 from .models import Action, Event
 
@@ -131,7 +132,7 @@ class StatsTests(TestCase):
 
 class StatsViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_requires_staff_and_returns_json_403(self):
@@ -174,7 +175,7 @@ class ChartAssetTests(TestCase):
         self.assertIn(b"Chart.js v" + views_panel.CHART_VERSION.encode(), resp.content)
 
     def test_panel_loads_chart_from_own_origin_under_strict_csp(self):
-        staff = User.objects.create_user("ops", password="x", is_staff=True)
+        staff = make_operator("ops")
         self.client.force_login(staff)
         resp = self.client.get("/panel/", HTTP_HOST="127.0.0.1:8000")
         body = resp.content.decode()

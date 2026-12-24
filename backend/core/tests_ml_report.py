@@ -4,6 +4,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from . import views_panel
 
 User = get_user_model()
@@ -14,7 +15,7 @@ class MlReportEndpointTests(TestCase):
     def setUp(self):
         views_panel._ml_report.cache_clear()
         self.addCleanup(views_panel._ml_report.cache_clear)
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("user", password="x")
 
     def test_anonymous_and_non_staff_get_403_json(self):
@@ -110,7 +111,7 @@ class MlReportExtrasTests(TestCase):
     def setUp(self):
         views_panel._ml_report.cache_clear()
         self.addCleanup(views_panel._ml_report.cache_clear)
-        self.staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        self.staff = make_operator("ops2")
 
     def test_panel_template_has_the_extra_sections_and_stays_csp_safe(self):
         self.client.force_login(self.staff)

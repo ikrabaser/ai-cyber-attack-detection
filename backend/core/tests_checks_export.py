@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
+from .testing import make_operator
 from . import checks, incidents
 from .models import AuditLog, Event, Incident
 
@@ -159,7 +160,7 @@ def make_incident(ip, events=(("port_scan", {"n_conns": 40, "fail_ratio": 0.9}),
 
 class ExportDecisionsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
 
     def export(self, *args):
         out = io.StringIO()

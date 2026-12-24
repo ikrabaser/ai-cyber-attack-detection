@@ -6,6 +6,7 @@ ile aynı desen)."""
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from .ingest import ingest_event
 
 User = get_user_model()
@@ -20,7 +21,7 @@ ROW_PORT_SCAN = {
 
 class ExplainViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_requires_staff_and_returns_json_403(self):

@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import incidents, realtime
 from .models import AuditLog, Incident
 
@@ -24,7 +25,7 @@ def make_incident(status=Incident.Status.NEW, ip="203.0.113.7", ago=0):
 
 class DecideTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ops", password="x", is_staff=True)
+        self.user = make_operator("ops")
         self.actor = f"user:{self.user.pk}"
 
     def test_confirm_from_new_and_investigating(self):
@@ -130,7 +131,7 @@ class DecideTests(TestCase):
 
 class DecisionRpcTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def rpc(self, method, data, user=None, secret=True):

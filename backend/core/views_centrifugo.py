@@ -4,9 +4,11 @@ Güven modeli
 - Bu uç noktalara yalnızca Centrifugo erişmeli. Her istekte ortak sır
   (X-Centrifugo-Proxy-Secret) doğrulanır; sır tanımlı değilse hepsi reddedilir.
 - connect/refresh: Centrifugo, tarayıcının Cookie başlığını iletir; Django oturumu
-  kullanıcıyı belirler. Yalnızca staff kullanıcılar bağlanabilir.
+  kullanıcıyı belirler. Yalnızca panel rolü (core.view_workspace) olanlar bağlanabilir.
 - subscribe/rpc: kullanıcı kimliği connect'te döndürülen `user` alanından gelir
-  (istek gövdesindeki `user`), ardından veritabanından yeniden doğrulanır.
+  (istek gövdesindeki `user`), ardından veritabanından yeniden doğrulanır. RPC kararları
+  ayrıca role göre denetlenir: incident kararı core.triage_incident, eylem kararı
+  core.decide_action ister (ikincisi core.actions içinde de tekrar denetlenir).
 - Yanıtlarda daima açık `result`, `error` veya `disconnect` dön: Centrifugo,
   üçü de boş bir yanıtı "izin verildi" sayar.
 """
@@ -21,7 +23,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import actions, incident_detail, incidents, realtime
+from . import actions, audit, incident_detail, incidents, rbac, realtime
 from .actions import ActionError
 
 ALLOWED_CHANNELS = {
@@ -75,13 +77,13 @@ def _expire_at():
     return int(time.time()) + settings.RT_SESSION_TTL_SECONDS
 
 
-def _staff_user_by_id(user_id):
+def _workspace_user_by_id(user_id):
     User = get_user_model()
     try:
         user = User.objects.get(pk=int(user_id))
     except (User.DoesNotExist, TypeError, ValueError):
         return None
-    return user if user.is_active and user.is_staff else None
+    return user if rbac.can(user, rbac.VIEW_WORKSPACE) else None
 
 
 def _err(code, message):
@@ -95,14 +97,14 @@ def _disconnect(code=4501, reason="unauthorized"):
 @proxy_view
 def connect(request, body):
     user = request.user
-    if not (user.is_authenticated and user.is_active and user.is_staff):
+    if not rbac.can(user, rbac.VIEW_WORKSPACE):
         return _disconnect()
     return JsonResponse({"result": {"user": str(user.pk), "expire_at": _expire_at()}})
 
 
 @proxy_view
 def refresh(request, body):
-    user = _staff_user_by_id(body.get("user"))
+    user = _workspace_user_by_id(body.get("user"))
     # Cookie hâlâ geçerli mi? (iptal edilmiş oturum yenilenmemeli)
     if user is None or not request.user.is_authenticated or request.user.pk != user.pk:
         return JsonResponse({"result": {"expired": True}})
@@ -111,7 +113,7 @@ def refresh(request, body):
 
 @proxy_view
 def subscribe(request, body):
-    user = _staff_user_by_id(body.get("user"))
+    user = _workspace_user_by_id(body.get("user"))
     if user is None:
         return _err(403, "permission denied")
     if body.get("channel") not in ALLOWED_CHANNELS:
@@ -121,13 +123,17 @@ def subscribe(request, body):
 
 @proxy_view
 def rpc(request, body):
-    user = _staff_user_by_id(body.get("user"))
+    user = _workspace_user_by_id(body.get("user"))
     if user is None:
         return _err(403, "permission denied")
 
     data = body.get("data") or {}
     decision = INCIDENT_RPC.get(body.get("method"))
     if decision is not None:
+        if not rbac.can(user, rbac.TRIAGE_INCIDENT):
+            audit.record(f"user:{user.pk}", "permission_denied", body.get("method", ""), "denied",
+                         permission=rbac.TRIAGE_INCIDENT)
+            return _err(403, "permission denied")
         try:
             incident_id = incident_detail.parse_id(str(data.get("incident_id", "")))
             incident = incidents.decide(incident_id, user, decision)

@@ -8,6 +8,7 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from .models import AuditLog, Dependency, Device, DeviceService, Event, FirewallRule, ScenarioRun
 
 User = get_user_model()
@@ -15,7 +16,7 @@ User = get_user_model()
 
 class TopologyViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_requires_staff(self):
@@ -45,7 +46,7 @@ class TopologyGraphViewTests(TestCase):
     döner (bkz. core/topology.py:full_graph docstring'i)."""
 
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("guest", password="x")
 
     def test_requires_staff(self):
@@ -92,7 +93,7 @@ class TopologyGraphViewTests(TestCase):
 
 class WhatIfViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.web = Device.objects.create(name="web-sunucu", ip_address="10.0.0.10")
         self.db = Device.objects.create(name="veritabani", ip_address="10.0.0.20")
         self.client.force_login(self.staff)
@@ -194,7 +195,7 @@ class WhatIfViewTests(TestCase):
 
 class WhatIfStatsViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_requires_staff(self):
@@ -220,7 +221,7 @@ class WhatIfStatsViewTests(TestCase):
 
 class WhatIfSaveViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.web = Device.objects.create(name="web-sunucu", ip_address="10.0.0.10")
         self.db = Device.objects.create(name="veritabani", ip_address="10.0.0.20")
         Dependency.objects.create(
@@ -280,7 +281,7 @@ class WhatIfSaveViewTests(TestCase):
 
 class WhatIfHistoryViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
         self.run1 = ScenarioRun.objects.create(
             scenario="isolate_host", label="eski", impact_level="low", operational_risk_score=20,
@@ -326,7 +327,7 @@ class WhatIfHistoryViewTests(TestCase):
 
 class DeviceCrudViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_requires_staff(self):
@@ -388,7 +389,7 @@ class DeviceCrudViewTests(TestCase):
 
 class DeviceServiceCrudViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
         self.device = Device.objects.create(name="veritabani", ip_address="10.0.0.20")
 
@@ -425,7 +426,7 @@ class DeviceServiceCrudViewTests(TestCase):
 
 class DependencyCrudViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
         self.web = Device.objects.create(name="web-sunucu", ip_address="10.0.0.10")
         self.db = Device.objects.create(name="veritabani", ip_address="10.0.0.20")
@@ -464,7 +465,7 @@ class DependencyCrudViewTests(TestCase):
 
 class FirewallRuleCrudViewTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_create_list_update_delete(self):

@@ -6,6 +6,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from .testing import make_operator
 from . import realtime
 from .ingest import ingest_event
 from .models import Event
@@ -116,7 +117,7 @@ class EmitTestEventTests(TestCase):
 
 class PanelShowsModelSourceTests(TestCase):
     def test_panel_template_renders_the_source_chip_under_strict_csp(self):
-        staff = User.objects.create_user("ops", password="x", is_staff=True)
+        staff = make_operator("ops")
         self.client.force_login(staff)
         resp = self.client.get("/panel/", **HOST)
         page = resp.content.decode()
@@ -131,7 +132,7 @@ class PanelShowsModelSourceTests(TestCase):
         # Olaylar tablosu, Kaynak ayrıntısı ve Incident ayrıntısındaki olay satırları aynı
         # olay detayı penceresini (ae_score dahil alanları gösteren) açabilmeli; eskiden bu
         # satırlarda yalnızca bir tooltip vardı, tıklanabilir bir hedef yoktu.
-        staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        staff = make_operator("ops2")
         self.client.force_login(staff)
         resp = self.client.get("/panel/", **HOST)
         page = resp.content.decode()

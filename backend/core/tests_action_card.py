@@ -3,6 +3,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
+from .testing import make_operator
 from . import actions, realtime
 from .models import Action, Dependency, Device
 from .tests import make_event
@@ -69,7 +70,7 @@ class ActionCardPayloadTests(TestCase):
 
 class ActionCardSnapshotTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def make_actions(self, n):
@@ -95,7 +96,7 @@ class ActionCardSnapshotTests(TestCase):
 
 class ActionCardTemplateTests(TestCase):
     def test_panel_template_renders_reason_lines_safely(self):
-        staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        staff = make_operator("ops2")
         self.client.force_login(staff)
         html = self.client.get("/panel/").content.decode("utf-8")
         start = html.index("function reasonLines")

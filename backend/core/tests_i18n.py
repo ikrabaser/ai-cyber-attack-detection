@@ -165,13 +165,14 @@ değerlendirilecek.
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from .testing import make_operator
 
 User = get_user_model()
 
 
 class LanguageSwitchTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_default_language_is_turkish(self):
@@ -391,7 +392,7 @@ class BackendErrorMessageTests(TestCase):
     ile çevriliyor — LocaleMiddleware'in ayarladığı aktif dile göre."""
 
     def setUp(self):
-        self.staff = User.objects.create_user("ops2", password="x", is_staff=True)
+        self.staff = make_operator("ops2")
         self.client.force_login(self.staff)
 
     def test_filter_error_is_turkish_by_default(self):

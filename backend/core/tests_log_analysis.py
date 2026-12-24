@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 
+from .testing import make_operator
 from . import log_analysis
 from .models import Event, Incident
 
@@ -92,7 +93,7 @@ class AnalyzeFunctionTests(TestCase):
 
 class LogAnalyzerViewAuthTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("user", password="x")
 
     def test_anonymous_and_non_staff_get_403_json(self):
@@ -110,7 +111,7 @@ class LogAnalyzerViewAuthTests(TestCase):
 
 class LogAnalyzerViewContentTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_valid_upload_returns_the_analysis(self):

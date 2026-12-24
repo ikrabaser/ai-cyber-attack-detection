@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from .testing import make_operator
 from . import attck, realtime
 from .attck import attck_for
 from .models import Event, Incident
@@ -117,7 +118,7 @@ class CoverageMatrixTests(TestCase):
 
 class AttckMatrixViewAuthTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.plain = User.objects.create_user("user", password="x")
 
     def test_anonymous_and_non_staff_get_403_json(self):
@@ -139,7 +140,7 @@ class AttckMatrixViewAuthTests(TestCase):
 
 class AttckMatrixViewContentTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("ops", password="x", is_staff=True)
+        self.staff = make_operator("ops")
         self.client.force_login(self.staff)
 
     def test_matches_coverage_matrix(self):
