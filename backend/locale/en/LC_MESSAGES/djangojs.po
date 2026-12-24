@@ -2238,3 +2238,45 @@ msgstr "last event %(t)s"
 
 msgid "akış dinleniyor"
 msgstr "listening"
+
+msgid "Tespit"
+msgstr "Detection"
+
+msgid "Öneri"
+msgstr "Proposal"
+
+msgid "saldırı trafiğinden panele"
+msgstr "from attack traffic to the panel"
+
+msgid "tespitten ajanın önerisine"
+msgstr "from detection to the agent's proposal"
+
+msgid "öneriden analistin kararına"
+msgstr "from proposal to the analyst's decision"
+
+msgid "%(what)s · %(n)s %(unit)s, %90’ı %(p)s altında"
+msgstr "%(what)s · %(n)s %(unit)s, 90% under %(p)s"
+
+msgid "%(what)s · bu aralıkta veri yok"
+msgstr "%(what)s · no data in this range"
+
+msgctxt "tepki süresi"
+msgid "incident"
+msgid_plural "incident"
+msgstr[0] "incident"
+msgstr[1] "incidents"
+
+msgctxt "tepki süresi"
+msgid "karar"
+msgid_plural "karar"
+msgstr[0] "decision"
+msgstr[1] "decisions"
+
+msgid "öneri %(t)s"
+msgstr "proposal %(t)s"
+
+msgid "karar %(t)s"
+msgstr "decision %(t)s"
+
+msgid "Saldırı tekrarlarında (ayrı sayılır, medyan): %(parts)s"
+msgstr "In attack replays (counted separately, median): %(parts)s"

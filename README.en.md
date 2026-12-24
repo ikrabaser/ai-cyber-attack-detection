@@ -524,6 +524,15 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   notification appears while the panel is in front (the event is already in the feed), attack replays never
   notify, and one incident notifies at most once every 2 minutes. The choice is kept per user in the browser.
   Notifications only work over HTTPS or on localhost (a browser rule).
+- **Response time** (Analytics → Overview, `core/response_times.py`): three medians and the 90th percentile
+  from real incidents opened in the selected range. **Detection:** from the start of the 10 s window in which
+  the sensor produced the event (the time in the Zeek log) to the moment the event lands in the panel; the window
+  length and Zeek's logging delay are included. **Proposal:** from the first event to the agent's first proposed
+  action. **Decision:** from the proposal to a human's approval or rejection (expired actions and those applied
+  on their own in the enforce tier are left out). The median is used instead of the mean because a single
+  approval left waiting overnight would skew the mean. Attack replays are not counted; their proposal and
+  decision times are shown on a separate line (detection time is meaningless for a replay, as the window time
+  belongs to the day of the recording).
 - **Live indicator** (in the header next to the logo): the state of the Centrifugo connection. While connected
   the green dot pulses with a slowly spreading ring and reads "Live · last event 12 sec. ago"; while connecting it
   blinks orange, and when unreachable it turns red "Disconnected". Hovering explains what it means (e.g. that the
@@ -1170,7 +1179,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1082 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1086 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -11,6 +11,7 @@ from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncDate, TruncHour, TruncMinute
 from django.utils import timezone
 
+from . import response_times
 from .models import Action, Event
 
 # anahtar -> (kova türü, kova sayısı, kova uzunluğu saniye, Django Trunc işlevi)
@@ -126,4 +127,6 @@ def build_stats(range_key=DEFAULT_RANGE, now=None):
         "attack_types": attack_types,
         "top_sources": top_sources,
         "action_statuses": action_statuses,
+        "response": response_times.response_times(since),
+        "response_replay": response_times.response_times(since, replay=True),
     }

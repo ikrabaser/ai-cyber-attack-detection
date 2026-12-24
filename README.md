@@ -515,6 +515,14 @@ olarak servis edilse de kaynakta ayrılar:
   akışta zaten görünür), saldırı tekrarları bildirim üretmez, aynı incident için en fazla 2 dakikada bir
   bildirim gelir. Tercih kullanıcıya özel olarak tarayıcıda saklanır. Bildirimler yalnızca HTTPS ya da
   localhost üzerinde çalışır (tarayıcı kuralı).
+- **Tepki süresi** (Analizler → Genel görünüm, `core/response_times.py`): seçilen aralıkta açılan gerçek
+  incident'lerden üç medyan ve %90'lık dilim. **Tespit:** sensörün olayı ürettiği 10 sn'lik pencerenin
+  başlangıcından (Zeek kaydındaki zaman) olayın panele düştüğü ana; pencere uzunluğu ve Zeek'in kayda yazma
+  gecikmesi dahildir. **Öneri:** ilk olaydan ajanın ilk eylem önerisine. **Karar:** öneriden bir insanın
+  onayına ya da reddine (süresi dolan ve enforce kademesinde kendiliğinden uygulanan eylemler girmez).
+  Ortalama yerine medyan kullanılır, çünkü gece bekleyen tek bir onay ortalamayı bozar. Saldırı tekrarları
+  bu sayılara girmez; öneri ve karar süreleri onlar için ayrı bir satırda gösterilir (tekrarda tespit süresi
+  anlamsızdır, pencere zamanı kaydın alındığı güne aittir).
 - **Canlı göstergesi** (başlıkta logonun yanında): Centrifugo bağlantısının durumu. Bağlıyken yeşil nokta
   yavaşça yayılan bir halkayla "Canlı · son olay 12 sn önce" yazar; bağlanırken turuncu yanıp söner, ulaşılamıyorsa
   kırmızı "Bağlantı yok" olur. Üzerine gelince ne anlama geldiği yazar (ör. bağlantı yokken onay düğmelerinin
@@ -1122,7 +1130,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1082 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1086 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).
