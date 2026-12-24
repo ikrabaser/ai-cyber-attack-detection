@@ -240,7 +240,10 @@ name on the left (21 px) and its content on the right, a single hairline between
 an unboxed row, hairline tables, pill buttons with one filled button for the main action, and
 apple.com's greys (a black background in the dark theme, white in the light one). All of it lives in the
 CSS in `panel.html`; the HTML and JavaScript barely changed, except that the overall numbers at the top
-now only appear on the Live view. Tests: `core/tests_panel_nav.py`.
+now only appear on the Live view.
+The theme choice is a small text menu in the top bar (System / Dark / Light). On the panel and the
+site pages a "back to top" button appears in the bottom right once you scroll down a screen. The 12
+laptop-tour images on the sign-in page were re-shot from this new panel. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,

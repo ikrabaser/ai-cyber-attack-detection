@@ -234,6 +234,9 @@ renginde seçili sekme çizgisi, kutu ve hap yok). Sekmelerin içi de aynı dild
 çizgili; düğmeler hap biçimli, tek dolu düğme asıl eylem; renkler apple.com'daki gri tonlar (koyu
 temada siyah, açık temada beyaz zemin). Bunların hepsi `panel.html` içindeki CSS'te; HTML yapısı ve
 JavaScript neredeyse hiç değişmedi, yalnızca üstteki genel sayılar artık sadece Canlı görünümde.
+Tema seçimi üst çubukta düz yazılı küçük bir menü (Sistem / Koyu / Açık). Panelde ve tanıtım
+sayfalarında, bir ekran boyu aşağı inince sağ altta bir "başa dön" düğmesi belirir. Giriş sayfasındaki
+laptop turunun 12 görseli de bu yeni panelden yeniden çekildi.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,

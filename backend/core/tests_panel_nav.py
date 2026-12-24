@@ -59,3 +59,21 @@ class PanelNavigationTests(TestCase):
         # Olaylar, Incident'ler ve Eylemler tabloları solda boş bir sütun bırakmadan tam genişlikte.
         self.assertEqual(self.body.count('<section class="card wide"'), 3)
         self.assertIn('<section class="card wide" id="inc-card"', self.body)
+
+    def test_theme_is_a_text_menu_not_a_native_select(self):
+        # Görünen denetim düz yazılı bir düğme ve üç seçenekli bir menü; eski <select> yalnızca
+        # ekran dışında, durumu tutmak için kalıyor.
+        self.assertIn('id="soc-theme-btn" aria-haspopup="menu"', self.body)
+        self.assertEqual(
+            re.findall(r'data-theme-choice="([a-z]+)"', self.body), ["system", "dark", "light"]
+        )
+        self.assertIn('id="soc-theme-select" class="soc-sr" tabindex="-1" aria-hidden="true"', self.body)
+
+    def test_back_to_top_button_on_panel(self):
+        self.assertIn('id="soc-top" class="soc-top" aria-label="Başa dön"', self.body)
+
+
+class SiteBackToTopTests(TestCase):
+    def test_back_to_top_button_on_site_pages(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertIn('id="to-top" aria-label="Başa dön"', body)

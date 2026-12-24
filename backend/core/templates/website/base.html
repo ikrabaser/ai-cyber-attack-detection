@@ -64,6 +64,8 @@
     </nav>
 </footer>
 
+<button type="button" class="to-top" id="to-top" aria-label="{% if tr %}Başa dön{% else %}Back to top{% endif %}" title="{% if tr %}Başa dön{% else %}Back to top{% endif %}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
 <script nonce="{{ nonce }}">
 (() => {
     const root = document.documentElement;
@@ -86,6 +88,15 @@
     } else {
         items.forEach((el) => el.classList.add("is-visible"));
     }
+
+    // Başa dön: bir ekran boyu aşağı inince sağ altta belirir.
+    (() => {
+      const btn=document.getElementById("to-top");
+      const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+      const sync=()=>btn.classList.toggle("is-shown",window.scrollY>window.innerHeight*0.8);
+      addEventListener("scroll",sync,{passive:true});sync();
+      btn.addEventListener("click",()=>{window.scrollTo({top:0,behavior:reduce.matches?"auto":"smooth"});const first=document.querySelector("header a, header button");if(first)first.focus({preventScroll:true});});
+    })();
 })();
 </script>
 {% block page_script %}{% endblock %}

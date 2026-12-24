@@ -481,11 +481,11 @@ msgstr "WARNING: source IP is on the known-malicious list (static, offline list)
 msgid "Kritik"
 msgstr "Critical"
 
-msgid "🔎 Dijital ikiz: bu hedef ağ envanterinde bir cihaz değil — bilinen bir bağımlılığı etkilemesi beklenmiyor."
-msgstr "🔎 Digital twin: this target is not a device in the network inventory — not expected to affect any known dependency."
+msgid "Dijital ikiz: bu hedef ağ envanterinde bir cihaz değil — bilinen bir bağımlılığı etkilemesi beklenmiyor."
+msgstr "Digital twin: this target is not a device in the network inventory — not expected to affect any known dependency."
 
-msgid "🔎 Dijital ikiz: \"%(device)s\"%(crit)s"
-msgstr "🔎 Digital twin: \"%(device)s\"%(crit)s"
+msgid "Dijital ikiz: \"%(device)s\"%(crit)s"
+msgstr "Digital twin: \"%(device)s\"%(crit)s"
 
 msgid "%(n)s zorunlu bağımlı"
 msgstr "%(n)s hard dependents"
@@ -1344,3 +1344,6 @@ msgstr "Response mode: %(mode)s"
 
 msgid "Seçilen zaman aralığındaki sunucu istatistikleri ve MITRE ATT&CK kapsaması"
 msgstr "Server statistics for the selected time range, plus MITRE ATT&CK coverage"
+
+msgid "Karşılaştır"
+msgstr "Compare"
