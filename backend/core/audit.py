@@ -9,6 +9,8 @@ log = logging.getLogger(__name__)
 
 
 def _publish_step(entry):
+    if not realtime.is_pipeline_verb(entry.verb):
+        return
     try:
         realtime.publish(realtime.CHANNEL_PIPELINE, realtime.pipeline_payload(entry))
     except Exception:  # noqa: BLE001 - canlı akış hiçbir zaman asıl işi bozmamalı

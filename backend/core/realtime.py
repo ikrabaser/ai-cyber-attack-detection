@@ -131,6 +131,22 @@ def _int_or_none(value):
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+# Panelin "Canlı akış"ı yalnızca tespit-müdahale hattının adımlarını gösterir: sensör, kuyruk, ajan,
+# politika, eylem, bildirim, insan kararı, incident ve kademe değişikliği. Denetim kaydındaki hesap olayları
+# (giriş, 2FA, parola, davet), sohbet ve araç kullanımı yayınlanmaz: hem akışa ait değiller hem de kimin ne
+# zaman giriş yaptığı paneli açık olan herkese gitmemeli. Kayıtları denetim kaydında (Yönetim) kalır.
+PIPELINE_VERB_PREFIXES = (
+    "ingest_", "enqueue_", "investigate_", "propose_", "execute_", "send_", "reject_", "rollback_",
+    "expire_", "open_", "close_", "confirm_",
+)
+PIPELINE_VERBS = ("remediation_mode_changed",)
+PIPELINE_VERB_REGEX = r"^(%s)" % "|".join([p for p in PIPELINE_VERB_PREFIXES] + [v + "$" for v in PIPELINE_VERBS])
+
+
+def is_pipeline_verb(verb):
+    return verb.startswith(PIPELINE_VERB_PREFIXES) or verb in PIPELINE_VERBS
+
+
 def pipeline_payload(entry):
     """Denetim kaydından panele giden adım. Yalnızca izin verilen alanlar: `detail` olduğu gibi
     gönderilmez (hata metinleri, alıcı sayısı vb. dışarı çıkmaz)."""

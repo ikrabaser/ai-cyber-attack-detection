@@ -407,3 +407,34 @@ class BrandLogoTests(TestCase):
         self.assertIn('<span class="cg-sr">CyberGuard</span>', panel)
         self.assertIn("@keyframes cg-mark-in", panel)
         self.assertIn("prefers-reduced-motion: reduce", panel)
+
+
+class AuditGapFixTests(TestCase):
+    def test_live_feed_only_shows_pipeline_steps(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn("[...steps.values()].filter(isPipelineStep)", html)
+        self.assertIn("remediation_mode_changed: [gettext('Kademe'), 'warn']", html)
+        self.assertIn("ML_NOISE_LABEL[r.method] || r.method", html)
+
+    @override_settings(AGENT_BACKEND="core.agent.ClaudeAgent", ANTHROPIC_API_KEY="", OPENAI_API_KEY="")
+    def test_ai_agent_without_keys_falls_back_to_rules(self):
+        from .agent import RuleAgent, get_agent
+
+        with self.assertLogs("core.agent", "WARNING"):
+            self.assertIsInstance(get_agent(), RuleAgent)
+
+    def test_ports_bind_locally_and_env_example_enables_ai_agent(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[2]
+        if not (root / "docker-compose.yml").exists():  # konteyner içinde yalnızca backend/ bağlı
+            self.skipTest("depo kökü bu ortamda yok")
+        compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+        self.assertIn('"${BIND_ADDRESS:-127.0.0.1}:8000:8000"', compose)
+        self.assertIn('"${BIND_ADDRESS:-127.0.0.1}:8001:8000"', compose)
+        example = (root / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("\nAGENT_BACKEND=core.agent.ClaudeAgent", example)
+        self.assertIn("\nBIND_ADDRESS=127.0.0.1", example)

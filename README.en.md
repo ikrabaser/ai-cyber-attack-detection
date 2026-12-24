@@ -224,6 +224,13 @@ docker compose exec backend python manage.py set_role ayse analyst   # change an
 - Django admin: http://localhost:8000/admin/ (events, actions, **audit record**)
 - Centrifugo: ws://localhost:8001/connection/websocket (the panel must connect via `localhost:8000`,
   the cookie is shared on the same host; `allowed_origins` is in `centrifugo/config.json`)
+- The ports are open to this computer only by default (`BIND_ADDRESS=127.0.0.1`); to open the panel from another
+  device on the same network set `BIND_ADDRESS=0.0.0.0` in `.env` (then anyone on that network reaches the login page).
+- `.env.example` turns on event investigation by the AI agent (`AGENT_BACKEND=core.agent.ClaudeAgent`); without any
+  API key the agent can't be built and investigation continues with the rule-based RuleAgent (a warning is logged).
+- The panel's "Live feed" shows only the detection-response pipeline's steps (sensor, queue, agent, policy, action,
+  decision, incident, tier change); account events such as logins, 2FA, passwords and chats are not published and
+  stay in the audit record (Admin) only.
 
 ### Panel
 
@@ -1035,7 +1042,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1030 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1034 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -59,8 +59,15 @@ class PipelinePublishTests(TestCase):
 
     def test_target_is_truncated(self, pub):
         with self.captureOnCommitCallbacks(execute=True):
-            audit.record("system", "x", "a" * 250, "ok")
+            audit.record("system", "ingest_event", "a" * 250, "ok")
         self.assertEqual(len(pipeline_calls(pub)[0]["target"]), 100)
+
+    def test_account_activity_is_not_published(self, pub):
+        # Giriş gibi hesap olayları canlı akışa gitmez (kim ne zaman giriş yaptı, paneli açan herkese gitmesin).
+        with self.captureOnCommitCallbacks(execute=True):
+            audit.record("user:1", "login_succeeded", "ikra", "ok")
+            audit.record("user:1", "cyberguard_chat", "", "ok")
+        self.assertEqual(pipeline_calls(pub), [])
 
     def test_note_only_for_investigation(self, pub):
         with self.captureOnCommitCallbacks(execute=True):

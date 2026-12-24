@@ -218,6 +218,13 @@ docker compose exec backend python manage.py set_role ayse analyst   # var olan 
 - Django admin: http://localhost:8000/admin/ (olaylar, eylemler, **denetim kaydı**)
 - Centrifugo: ws://localhost:8001/connection/websocket (panel `localhost:8000` üzerinden bağlanmalı,
   çerez aynı host'ta paylaşılır; `allowed_origins` `centrifugo/config.json` içinde)
+- Portlar varsayılan olarak yalnızca bu bilgisayara açılır (`BIND_ADDRESS=127.0.0.1`); aynı ağdaki başka
+  bir cihazdan açmak için `.env`'de `BIND_ADDRESS=0.0.0.0` yap (o zaman ağdaki herkes giriş sayfasına ulaşır).
+- `.env.example` olay incelemesini yapay zekâ ajanıyla açar (`AGENT_BACKEND=core.agent.ClaudeAgent`); hiçbir
+  API anahtarı yoksa ajan kurulamaz ve inceleme kural tabanlı RuleAgent ile sürer (logda uyarı yazar).
+- Paneldeki "Canlı akış" yalnızca tespit-müdahale hattının adımlarını (sensör, kuyruk, ajan, politika, eylem,
+  karar, incident, kademe değişikliği) gösterir; giriş, 2FA, parola ve sohbet gibi hesap olayları yayınlanmaz,
+  yalnızca denetim kaydında (Yönetim) kalır.
 
 ### Panel
 
@@ -990,7 +997,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1030 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1034 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

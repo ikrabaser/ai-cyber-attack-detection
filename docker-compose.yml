@@ -22,7 +22,7 @@ services:
       POSTGRES_HOST: db
     command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
     ports:
-      - "8000:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:8000:8000"
     volumes:
       - ./backend:/app
       # Zeek Log Analizi (panel): sensör kodunun TEK kaynağı kalsın diye salt-okunur bağlanır
@@ -74,7 +74,7 @@ services:
     image: centrifugo/centrifugo:v6
     command: centrifugo --config=/centrifugo/config.json
     ports:
-      - "8001:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:8001:8000"
     volumes:
       - ./centrifugo/config.json:/centrifugo/config.json:ro
     environment:

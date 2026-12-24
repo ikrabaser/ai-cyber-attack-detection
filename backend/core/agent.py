@@ -439,4 +439,10 @@ class ClaudeAgent:
 
 
 def get_agent():
-    return import_string(settings.AGENT_BACKEND)()
+    """AGENT_BACKEND'deki ajan. Yapay zekâ ajanı kurulamıyorsa (ör. hiçbir API anahtarı yok) inceleme
+    durmaz, kural tabanlı RuleAgent ile sürer; bu durum logda uyarı olarak görünür."""
+    try:
+        return import_string(settings.AGENT_BACKEND)()
+    except ImproperlyConfigured as exc:
+        log.warning("Ajan kurulamadı (%s), RuleAgent kullanılıyor: %s", settings.AGENT_BACKEND, exc)
+        return RuleAgent()

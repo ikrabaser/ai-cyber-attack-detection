@@ -231,7 +231,7 @@ def panel(request):
 def snapshot(request):
     events = Event.objects.order_by("-id")[:SNAPSHOT_EVENTS]
     actions = Action.objects.select_related("event").order_by("-id")[:SNAPSHOT_ACTIONS]
-    steps = AuditLog.objects.order_by("-id")[:SNAPSHOT_STEPS]
+    steps = AuditLog.objects.filter(verb__regex=realtime.PIPELINE_VERB_REGEX).order_by("-id")[:SNAPSHOT_STEPS]
     incident_rows = Incident.objects.order_by("-last_seen", "-id")[:SNAPSHOT_INCIDENTS]
     response = JsonResponse(
         {

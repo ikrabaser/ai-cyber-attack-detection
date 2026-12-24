@@ -1454,7 +1454,15 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     propose: [gettext('Politika'), 'warn'], execute: [gettext('Eylem'), 'ok'], send: [gettext('Bildirim'), 'muted'],
     reject: [gettext('Karar'), 'muted'], rollback: [gettext('Karar'), 'info'], expire: [gettext('Sistem'), 'muted'],
     open: ['Incident', 'info'], close: ['Incident', 'muted'], confirm: [gettext('Karar'), 'bad'],
+    remediation_mode_changed: [gettext('Kademe'), 'warn'],
   };
+  // Canlı akış yalnızca tespit-müdahale hattının adımlarını gösterir (sensör → kuyruk → ajan → politika →
+  // eylem → karar) ve kademe değişikliğini. Denetim kaydındaki hesap olayları (giriş, 2FA, parola, davet),
+  // sohbet ve araç kullanımı oraya ait değil; onlar yalnızca denetim kaydında (Yönetim) kalır.
+  function isPipelineStep(st) {
+    const [head] = splitVerb(st.verb);
+    return Object.prototype.hasOwnProperty.call(STAGE, head);
+  }
   const STEP_TONE = {
     created: 'ok', done: 'ok', sent: 'ok', executed: 'ok', rolled_back: 'ok', proposed: 'warn',
     refused: 'bad', failed: 'bad', skipped: 'muted', deduplicated: 'muted', expired: 'muted',
@@ -1501,6 +1509,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         failed: interpolate(gettext('%(kind)s geri alınamadı'), { kind }, true),
       },
       expire: { expired: interpolate(gettext('%(kind)s süresi doldu'), { kind }, true) },
+      remediation_mode_changed: { ok: interpolate(gettext('Müdahale kademesi %(mode)s yapıldı'), { mode: st.target || '—' }, true) },
     };
     return (T[head] && T[head][o]) || `${st.verb} → ${o}`;
   }
@@ -2448,6 +2457,12 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       renderH1Table('ml-h1-table', d.equal_fpr.variants.all, c);
       renderH1Table('ml-h1-clean-table', d.equal_fpr.variants.clean, c);
     }
+    // ml_report.json bu iki sütunu Türkçe yazar (rapor dosyası dile bağlı değil); arayüz diline burada çevrilir.
+    const ML_NOISE_LABEL = {
+      'kurallar': gettext('kurallar'), 'model': gettext('model'),
+      'model (şüpheli eğitimde yok)': gettext('model (şüpheli eğitimde yok)'),
+      'tüm test': gettext('tüm test'), 'şüpheliler hariç': gettext('şüpheliler hariç'),
+    };
     if (d.label_noise) {
       const t = $('ml-noise-table');
       t.replaceChildren();
@@ -2458,7 +2473,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       const body = el('tbody');
       for (const r of d.label_noise.rows) {
         const tr = el('tr');
-        for (const v of [r.method, r.evaluation, r.normals.toLocaleString(mlLocale()), r.false_alarms.toLocaleString(mlLocale()),
+        for (const v of [ML_NOISE_LABEL[r.method] || r.method, ML_NOISE_LABEL[r.evaluation] || r.evaluation, r.normals.toLocaleString(mlLocale()), r.false_alarms.toLocaleString(mlLocale()),
           pct3(r.fpr), f2(r.ps_precision), f2(r.ps_recall), f3(r.macro_f1)]) tr.appendChild(el('td', { text: v }));
         body.appendChild(tr);
       }
@@ -4526,7 +4541,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   function renderFlow() {
     const list = $('flow-list');
-    const items = [...steps.values()].sort((a, b) => b.id - a.id).slice(0, FLOW_SHOW);
+    const items = [...steps.values()].filter(isPipelineStep).sort((a, b) => b.id - a.id).slice(0, FLOW_SHOW);
     $('flow-empty').hidden = items.length > 0;
     list.hidden = items.length === 0;
     const rows = items.map((st) => {
@@ -4535,9 +4550,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       const tone = STEP_TONE[st.outcome] || 'muted';
       const msg = el('span', { cls: 'msg' });
       msg.append(el('span', { text: stepText(st) }));
-      if (st.target && IP_LIKE.test(st.target) && /[.:]/.test(st.target)) {
+      const showTarget = st.target && head !== 'remediation_mode_changed';  // kademe zaten cümlede
+      if (showTarget && IP_LIKE.test(st.target) && /[.:]/.test(st.target)) {
         msg.append(document.createTextNode(' · '), ipLink(st.target));
-      } else if (st.target) {
+      } else if (showTarget) {
         msg.append(document.createTextNode(' · '), el('span', { cls: 'mono', text: st.target }));
       }
       if (typeof st.incident_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(incident #' + st.incident_id + ')' }));
