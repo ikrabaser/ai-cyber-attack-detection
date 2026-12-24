@@ -959,12 +959,9 @@ button, input { font: inherit; letter-spacing: inherit; }
 .ptile h3 { max-width: 520px; margin: 8px auto 0; padding: 0 32px; font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -.03em; }
 .ptile-line { max-width: 470px; margin: 12px auto 0; padding: 0 32px; font-size: 17px; line-height: 1.45; color: var(--muted); letter-spacing: -.02em; }
 .ptile-link { align-self: center; margin-top: 16px; font-size: 17px; letter-spacing: -.02em; }
-.ptile-shot { flex: none; width: 92%; margin: 32px 0 0 8%; margin-top: auto; padding-top: 32px; }
+.ptile-shot { flex: none; width: 84%; margin: auto auto 0; padding-top: 32px; }
 .ptile-shot img { display: block; width: 100%; box-sizing: border-box; padding: 18px 20px 0; border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: var(--shot-shadow); }
-.ptile-shot-approve { width: 165%; }
-.ptile-shot-model { width: 130%; }
-.ptile-shot-twin { width: 118%; margin-left: 8%; }
-.ptile.is-wide .ptile-shot { width: 86%; margin-left: 7%; }
+.ptile.is-wide .ptile-shot { width: 80%; }
 .bento-small { margin-top: 20px; }
 .bento-small .tile { grid-column: span 3; }
 @media (max-width: 1000px) {
@@ -974,6 +971,6 @@ button, input { font: inherit; letter-spacing: inherit; }
 @media (max-width: 760px) {
     .ptiles { grid-template-columns: 1fr; }
     .ptile.is-wide { grid-column: span 1; }
-    .ptile.is-wide .ptile-shot { width: 150%; margin-left: 8%; }
+    .ptile-shot, .ptile.is-wide .ptile-shot { width: 88%; }
     .bento-small .tile { grid-column: span 6; }
 }
