@@ -93,7 +93,7 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 - **Giriş sayfası:** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock uyarısı,
   çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), hareket azaltma
   tercihine uyan animasyon. Sayfa uzun bir ürün sayfası gibi kurgulandı: en üstte başlık, birleşik (iki
-  satırlı) kayan etiketli form ve ürün görseli; aşağı kaydırınca kısa sayılar, dört adımda nasıl çalıştığı,
+  satırlı) kayan etiketli form ve ürün görseli; aşağı kaydırınca dört özet kartı (tespit süresi, modeller, roller, ayardan okunan engel süresi), dört adımda nasıl çalıştığı,
   örnek bir onay kartıyla insan onayı, platform yetenekleri, güvenlik modeli, rol tablosu ve sayfanın sonunda
   forma geri dönen bir "Oturum aç" düğmesi. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da
   `soc-theme`) kullanır, yani girişte seçilen tema panelde de geçerli olur; dil de Django'nun dil çereziyle

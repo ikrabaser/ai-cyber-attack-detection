@@ -147,19 +147,62 @@
     </figure>
 </section>
 
-<!-- 2 · Sayılar ----------------------------------------------------------------- -->
-<section class="stats" aria-label="{% if tr %}Kısaca{% else %}At a glance{% endif %}">
-    {% if tr %}
-        <div class="stat"><strong>~20 sn</strong><span>Saldırıdan panele: 10 sn'lik pencere ve değerlendirme gecikmesi (lab ölçümü).</span></div>
-        <div class="stat"><strong>3 model</strong><span>XGBoost, Autoencoder ve LSTM aynı pencereye bakar.</span></div>
-        <div class="stat"><strong>5 rol</strong><span>Görüntüleyiciden yöneticiye; her karar sunucuda denetlenir.</span></div>
-        <div class="stat"><strong>Süreli engel</strong><span>Her IP engeli süreli; süresi dolunca kendiliğinden kalkar.</span></div>
-    {% else %}
-        <div class="stat"><strong>~20 s</strong><span>From attack to panel: a 10 s window plus evaluation delay (lab measurement).</span></div>
-        <div class="stat"><strong>3 models</strong><span>XGBoost, an autoencoder and an LSTM look at the same window.</span></div>
-        <div class="stat"><strong>5 roles</strong><span>From viewer to administrator; every decision is checked on the server.</span></div>
-        <div class="stat"><strong>Timed blocks</strong><span>Every IP block has a time limit and lifts itself when it expires.</span></div>
-    {% endif %}
+<!-- 2 · Kısaca: dört sayı, her biri küçük bir gösterimle -------------------- -->
+<section class="glance" aria-label="{% if tr %}Kısaca{% else %}At a glance{% endif %}">
+    <div class="glance-grid">
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Tespit süresi{% else %}Time to detect{% endif %}</p>
+            <p class="glance-value">~20 <small>{% if tr %}sn{% else %}s{% endif %}</small></p>
+            <div class="timeline" aria-hidden="true">
+                <span class="seg seg-window"></span><span class="seg seg-grace"></span><span class="seg-dot"></span>
+            </div>
+            <div class="timeline-legend mono" aria-hidden="true">
+                <span>{% if tr %}pencere 10 sn{% else %}window 10 s{% endif %}</span><span>{% if tr %}bekleme 8 sn{% else %}grace 8 s{% endif %}</span><span>{% if tr %}panel{% else %}panel{% endif %}</span>
+            </div>
+            <p class="glance-note">{% if tr %}Saldırıdan panele, lab ölçümü.{% else %}From attack to panel, measured in the lab.{% endif %}</p>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Model katmanı{% else %}Model layer{% endif %}</p>
+            <p class="glance-value">3 <small>{% if tr %}model{% else %}models{% endif %}</small></p>
+            <ul class="model-list">
+                {% if tr %}
+                    <li><b>XGBoost</b><span>bilinen saldırı</span></li>
+                    <li><b>Autoencoder</b><span>normalden sapma</span></li>
+                    <li><b>LSTM</b><span>zamana yayılan örüntü</span></li>
+                {% else %}
+                    <li><b>XGBoost</b><span>known attacks</span></li>
+                    <li><b>Autoencoder</b><span>anomalies</span></li>
+                    <li><b>LSTM</b><span>patterns over time</span></li>
+                {% endif %}
+            </ul>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Erişim{% else %}Access{% endif %}</p>
+            <p class="glance-value">5 <small>{% if tr %}rol{% else %}roles{% endif %}</small></p>
+            <div class="role-stack" aria-hidden="true">
+                {% if tr %}
+                    <span title="Görüntüleyici">G</span><span title="Analist">A</span><span title="Müdahale sorumlusu">M</span><span title="Güvenlik mühendisi">GM</span><span title="Yönetici">Y</span>
+                {% else %}
+                    <span title="Viewer">V</span><span title="Analyst">A</span><span title="Responder">R</span><span title="Security engineer">SE</span><span title="Administrator">AD</span>
+                {% endif %}
+            </div>
+            <p class="glance-note">{% if tr %}Görüntüleyiciden yöneticiye; her karar sunucuda denetlenir.{% else %}From viewer to administrator; every decision is checked on the server.{% endif %}</p>
+        </article>
+
+        <article class="glance-card reveal-on-scroll">
+            <p class="glance-label">{% if tr %}Geri alınabilirlik{% else %}Reversibility{% endif %}</p>
+            <p class="glance-value">{{ block_minutes }} <small>{% if tr %}dk{% else %}min{% endif %}</small></p>
+            <div class="ttl" aria-hidden="true">
+                <svg viewBox="0 0 44 44" width="44" height="44"><circle class="ttl-track" cx="22" cy="22" r="18"/><circle class="ttl-left" cx="22" cy="22" r="18" pathLength="100"/></svg>
+                <span class="mono">{% if tr %}süre doluyor{% else %}expiring{% endif %}</span>
+            </div>
+            <p class="glance-note">{% if tr %}Varsayılan engel süresi; en fazla {{ max_block_minutes }} dk. Süre dolunca engel kendiliğinden kalkar.{% else %}Default block time; at most {{ max_block_minutes }} min. When it expires, the block lifts itself.{% endif %}</p>
+        </article>
+
+    </div>
 </section>
 
 <!-- 3 · Nasıl çalışır ----------------------------------------------------------- -->
