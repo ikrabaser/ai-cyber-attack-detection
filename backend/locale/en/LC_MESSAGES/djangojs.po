@@ -2191,3 +2191,6 @@ msgid "+ %(n)s saldırı tekrarı olayı (sayılmadı)"
 msgid_plural "+ %(n)s saldırı tekrarı olayı (sayılmadı)"
 msgstr[0] "+ %(n)s attack replay event (not counted)"
 msgstr[1] "+ %(n)s attack replay events (not counted)"
+
+msgid "Raporu PDF olarak kaydet"
+msgstr "Save report as PDF"

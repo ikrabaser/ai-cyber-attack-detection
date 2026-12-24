@@ -510,6 +510,12 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   tactic, technique, who (this attack or a link to the related incident), first seen. Tactics come from the
   attack types of the incident's events, not its summary type; if one IP scanned and then tried passwords,
   both stages show. Unknown types are not invented.
+- **Incident report (PDF)** ("Save report as PDF" in the incident detail, `core/incident_printout.py`,
+  `/panel/incident/<id>/report/`): opens an A4-ready report in a new tab and brings up the browser's print
+  dialog; choose "Save as PDF". The report holds status and times, the AI assessment (or says plainly there
+  is none), the lifecycle, triage evidence, the latest 12 events, the actions and who decided them, and
+  related incidents. No PDF library or fonts are needed on the server. Opening a report is written to the
+  audit log; incidents from an attack replay carry a warning.
 - **Attack replay** (under Tools, `core/replay.py`): plays an attack recorded in the lab
   (`core/sample_logs/`: the 17 November and 24 December recordings) through the real pipeline with "Play".
   The recording goes through the sensor's own code (`sensor/`: zeek_reader → features → rules, optionally
@@ -1149,7 +1155,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1075 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1078 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -5,6 +5,7 @@ from . import views, views_centrifugo, views_panel
 urlpatterns = [
     path("healthz/", views.healthz),
     path("panel/", views_panel.panel),
+    path("panel/incident/<int:incident_id>/report/", views_panel.incident_printout),
     path("panel/api/snapshot/", views_panel.snapshot),
     path("panel/api/remediation-mode/", views_panel.remediation_mode_view),
     path("panel/api/stats/", views_panel.stats_view),

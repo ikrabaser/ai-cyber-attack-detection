@@ -1,0 +1,153 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% blocktrans with id=r.incident.id ip=r.incident.source_ip %}Incident #{{ id }} raporu · {{ ip }}{% endblocktrans %}</title>
+<link rel="icon" href="/site/favicon.svg?v={{ asset_v }}" type="image/svg+xml">
+<style nonce="{{ csp_nonce }}">
+{% include "brand/logo.css" %}
+:root { --text: #1b1f24; --muted: #646d78; --line: #e2e6ea; --warn: #9a6100; --bad: #b4232c; }
+* { box-sizing: border-box; }
+html { background: #f2f3f5; }
+body { margin: 0; color: var(--text); font: 13px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.sheet { width: 210mm; min-height: 297mm; margin: 24px auto; padding: 18mm 18mm 16mm; background: #fff; box-shadow: 0 2px 20px rgba(0,0,0,.08); }
+.bar { display: flex; justify-content: center; gap: 10px; margin: 18px 0 0; }
+.bar button { font: inherit; font-size: 13px; padding: 8px 18px; border-radius: 18px; border: 1px solid #c9ced4; background: #fff; color: var(--text); cursor: pointer; }
+.bar button.primary { background: var(--text); border-color: var(--text); color: #fff; }
+header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+header .cg-logo { font-size: 14px; color: var(--text); }
+header .meta { text-align: right; font-size: 11px; color: var(--muted); }
+h1 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 18px 0 2px; }
+.sub { color: var(--muted); margin: 0; font-size: 13px; }
+.flag { margin: 12px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--warn); }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 18px; margin: 18px 0 4px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts div span { display: block; font-size: 10.5px; color: var(--muted); text-transform: none; }
+.facts div b { display: block; font-size: 13px; font-weight: 600; margin-top: 2px; }
+h2 { font-size: 13px; font-weight: 600; margin: 20px 0 8px; }
+h2 small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.ai { white-space: pre-line; margin: 0; }
+.muted { color: var(--muted); }
+.note { font-size: 11px; color: var(--muted); margin: 6px 0 0; }
+ol.steps { list-style: none; margin: 0; padding: 0; }
+ol.steps li { display: grid; grid-template-columns: 22px 1.3fr 1fr 70px; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+ol.steps li:last-child { border-bottom: 0; }
+ul.evidence { margin: 4px 0 0; padding-left: 16px; }
+ul.evidence li { margin: 2px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.sum { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; }
+footer { margin-top: 22px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; }
+section { break-inside: avoid; }
+h2 { break-after: avoid; }
+tr { break-inside: avoid; }
+@page { size: A4; margin: 14mm 16mm; }
+@media print {
+  html, body { background: #fff; }
+  .sheet { margin: 0; padding: 0; box-shadow: none; width: auto; min-height: auto; }
+  .bar { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" class="primary" id="print">{% trans "PDF olarak kaydet / yazdır" %}</button><button type="button" id="close">{% trans "Kapat" %}</button></div>
+<main class="sheet">
+  <header>
+    {% include "brand/logo.html" %}
+    <div class="meta">{% trans "Incident raporu" %}<br>{{ r.generated_at|date:"j E Y, H:i" }} · {{ r.generated_by }}</div>
+  </header>
+
+  <h1>{% blocktrans with id=r.incident.id ip=r.incident.source_ip %}Incident #{{ id }} · {{ ip }}{% endblocktrans %}</h1>
+  <p class="sub">{{ r.attack }}{% if r.technique.id %} · {{ r.technique.id }} {{ r.technique.name }} ({{ r.tactic }}){% endif %}</p>
+  {% if r.is_replay %}<p class="flag">{% trans "Bu incident panelden oynatılan bir saldırı tekrarından geldi; eylemleri gerçekten uygulanmadı." %}</p>{% endif %}
+  {% if r.protected %}<p class="flag">{% trans "Kaynak adres korumalı listede; engellenmez." %}</p>{% endif %}
+
+  <div class="facts">
+    <div><span>{% trans "Durum" %}</span><b>{{ r.status }}</b></div>
+    <div><span>{% trans "En yüksek risk" %}</span><b class="num">{{ r.incident.max_risk|floatformat:2 }} · {{ r.level }}</b></div>
+    <div><span>{% trans "Olay sayısı" %}</span><b class="num">{{ r.incident.event_count }}</b></div>
+    <div><span>{% trans "Karar" %}</span><b>{% if r.decided_by %}{{ r.decided_by }}{% else %}—{% endif %}</b></div>
+    <div><span>{% trans "İlk görülme" %}</span><b class="num">{{ r.first_seen|date:"j E, H:i:s" }}</b></div>
+    <div><span>{% trans "Son görülme" %}</span><b class="num">{{ r.last_seen|date:"j E, H:i:s" }}</b></div>
+    <div><span>{% trans "Karar zamanı" %}</span><b class="num">{% if r.decided_at %}{{ r.decided_at|date:"j E, H:i" }}{% else %}—{% endif %}</b></div>
+    <div><span>{% trans "Kaynak" %}</span><b class="mono">{{ r.incident.source_ip }}</b></div>
+  </div>
+
+  <section>
+    <h2>{% trans "Değerlendirme" %}{% if r.ai %} <small>{{ r.ai.agent }}{% if r.ai.model %} · {{ r.ai.model }}{% endif %}</small>{% endif %}</h2>
+    {% if r.ai and r.ai.text %}<p class="ai">{{ r.ai.text }}</p>
+    {% else %}<p class="muted">{% trans "Bu incident için henüz yapay zekâ değerlendirmesi yok; aşağıdaki triage kural tabanlıdır." %}</p>{% endif %}
+    <p class="note">{% trans "Yapay zekâ metni bir öneridir; eylemler politika katmanından geçer ve insan onayı bekler." %}</p>
+  </section>
+
+  <section>
+    <h2>{% trans "Saldırı yaşam döngüsü" %} <small>{% trans "MITRE ATT&CK taktikleri, sırasıyla" %}</small></h2>
+    {% if r.lifecycle %}
+    <ol class="steps">
+      {% for s in r.lifecycle %}
+      <li><span class="muted num">{{ s.n }}</span><span><b>{{ s.tactic }}</b> · {{ s.technique.id }} {{ s.technique.name }}</span>
+        <span class="muted">{% if s.this %}{% blocktrans count n=s.events %}bu saldırı · {{ n }} olay{% plural %}bu saldırı · {{ n }} olay{% endblocktrans %}{% else %}{% trans "ilişkili" %} #{{ s.incident_id }} · {{ s.source_ip }}{% endif %}</span>
+        <span class="muted num">{{ s.at|date:"H:i:s" }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="note">{% blocktrans count n=r.lifecycle_empty_tactics %}{{ n }} taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı oraya ulaşmadı.{% plural %}{{ n }} taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı oraya ulaşmadı.{% endblocktrans %}</p>
+    {% else %}<p class="muted">{% trans "Bu saldırının olayları bilinen bir MITRE tekniğine eşlenmedi." %}</p>{% endif %}
+  </section>
+
+  <section>
+    <h2>{% trans "Triage" %} <small>{{ r.triage.verdict }} · {% blocktrans with s=r.triage.score c=r.triage.confidence %}skor {{ s }}, güven %{{ c }}{% endblocktrans %}</small></h2>
+    <ul class="evidence">{% for e in r.triage.evidence %}<li>{{ e.text }}</li>{% empty %}<li class="muted">{% trans "Kanıt yok." %}</li>{% endfor %}</ul>
+  </section>
+
+  <section>
+    <h2>{% trans "Kanıtlar" %} <small>{% if r.events_more %}{% blocktrans with n=r.events|length m=r.events_more %}son {{ n }} olay, {{ m }} olay daha var{% endblocktrans %}{% else %}{% trans "tüm olaylar" %}{% endif %}</small></h2>
+    <table>
+      <thead><tr><th>{% trans "Zaman" %}</th><th>{% trans "Tür" %}</th><th>{% trans "Hedef" %}</th><th>{% trans "Risk" %}</th>{% if r.events_have_summary %}<th>{% trans "Özet" %}</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for e in r.events %}<tr><td class="num">{{ e.at|date:"H:i:s" }}</td><td>{{ e.attack }}</td><td class="mono">{{ e.target|default:"—" }}</td><td class="num">{{ e.risk|floatformat:2 }} · {{ e.level }}</td>{% if r.events_have_summary %}<td class="sum">{{ e.summary|truncatechars:110 }}</td>{% endif %}</tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>{% trans "Eylemler ve kararlar" %}</h2>
+    {% if r.actions %}
+    <table>
+      <thead><tr><th>#</th><th>{% trans "Eylem" %}</th><th>{% trans "Hedef" %}</th><th>{% trans "Durum" %}</th><th>{% trans "Öneren" %}</th><th>{% trans "Karar veren" %}</th><th>{% trans "Zaman" %}</th></tr></thead>
+      <tbody>
+      {% for a in r.actions %}<tr><td class="num">{{ a.id }}</td><td>{{ a.kind }}</td><td class="mono">{{ a.target }}</td><td>{{ a.status }}</td><td>{{ a.proposed_by }}</td><td>{{ a.decided_by|default:"—" }}</td><td class="num">{{ a.at|date:"j E, H:i" }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">{% trans "Bu incident için eylem önerilmedi." %}</p>{% endif %}
+  </section>
+
+  <section>
+    <h2>{% trans "İlişkili incident'ler" %} <small>{% trans "aynı hedef, farklı kaynak IP, yakın zaman" %}</small></h2>
+    {% if r.related %}
+    <table>
+      <thead><tr><th>#</th><th>{% trans "Kaynak" %}</th><th>{% trans "Tür" %}</th><th>{% trans "Zincir" %}</th><th>{% trans "İlk görülme" %}</th></tr></thead>
+      <tbody>{% for x in r.related %}<tr><td class="num">{{ x.id }}</td><td class="mono">{{ x.source_ip }}</td><td>{{ x.attack }}</td><td>{{ x.chain|default:"—" }}</td><td class="num">{{ x.at|date:"j E, H:i" }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">{% trans "İlişkili incident bulunamadı." %}</p>{% endif %}
+  </section>
+
+  <footer>
+    <span>{% trans "CyberGuard · Yapay zekâ destekli saldırı tespit ve müdahale sistemi" %}</span>
+    <span>{% blocktrans with id=r.incident.id %}Incident #{{ id }}{% endblocktrans %}</span>
+  </footer>
+</main>
+<script nonce="{{ csp_nonce }}">
+(() => {
+  document.getElementById('print').addEventListener('click', () => window.print());
+  document.getElementById('close').addEventListener('click', () => window.close());
+  if (new URLSearchParams(location.search).get('print') === '1') {
+    // Yazı tipleri yüklendikten sonra yazdırma penceresi açılır (yoksa ilk sayfa eksik çizilebilir).
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => window.print(), 150));
+  }
+})();
+</script>
+</body>
+</html>

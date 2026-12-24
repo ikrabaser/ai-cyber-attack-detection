@@ -3881,6 +3881,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const ask = el('button', { cls: 'btn cg-ask', attrs: { type: 'button' } }, el('span', { text: gettext('CyberFocus AI’a sor') }));
     ask.addEventListener('click', () => cgAskAbout(interpolate(gettext('Incident #%(id)s (%(ip)s) hakkında: ne oldu, ne kadar ciddi ve ne yapmalıyım?'), { id: inc.id, ip: inc.source_ip }, true)));
     kids.push(ask);
+    // Yazdırılabilir rapor (bkz. core/incident_printout.py): yeni sekmede açılır, yazdırma penceresinden PDF kaydedilir.
+    const pdf = el('button', { cls: 'btn', text: gettext('Raporu PDF olarak kaydet'), attrs: { type: 'button' } });
+    pdf.addEventListener('click', () => window.open(`/panel/incident/${inc.id}/report/?print=1`, '_blank', 'noopener'));
+    kids.push(pdf);
     box.replaceChildren(...kids);
   }
 

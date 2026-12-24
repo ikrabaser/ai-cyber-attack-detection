@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
 from . import ai_overview, llm, login_throttle, rbac, remediation_mode, replay, site_pages
+from . import incident_printout as incident_printout_data
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -231,6 +232,30 @@ def panel(request):
     response = render(request, "core/panel.html", context)
     response["Content-Security-Policy"] = _csp(nonce, ws_url)
     response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+def incident_printout(request, incident_id):
+    """Incident raporunun yazdırılabilir sayfası (bkz. core/incident_printout.py). ?print=1 ile açılınca
+    tarayıcının yazdırma penceresi kendiliğinden gelir; "PDF olarak kaydet" oradan seçilir."""
+    user = request.user
+    if not user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "workspace-login")
+    if not rbac.can(user, rbac.VIEW_WORKSPACE):
+        return HttpResponse("Bu hesaba bir panel rolü atanmamış. Yöneticinize başvurun.",
+                            status=403, content_type="text/plain; charset=utf-8")
+    try:
+        report = incident_printout_data.build_report(str(incident_id), user)
+    except incident_detail.IncidentNotFound:
+        return HttpResponse(gettext("incident bulunamadı"), status=404, content_type="text/plain; charset=utf-8")
+    nonce = secrets.token_urlsafe(16)
+    response = render(request, "core/incident_printout.html",
+                      {"r": report, "csp_nonce": nonce, "asset_v": site_pages.asset_version()})
+    response["Content-Security-Policy"] = _csp(nonce, _ws_url(request))
+    response["Cache-Control"] = "no-store"
+    audit.record(f"user:{user.pk}", "incident_report_viewed", report["incident"]["source_ip"], "ok",
+                 incident_id=report["incident"]["id"])
     return response
 
 

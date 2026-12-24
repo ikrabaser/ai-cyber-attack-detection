@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 00:34+0300\n"
+"POT-Creation-Date: 2026-12-25 00:39+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -46,9 +46,176 @@ msgstr "deleted user #%(id)s"
 msgid "sistem"
 msgstr "System"
 
-#: core/incident_detail.py:82
+#: core/incident_detail.py:82 core/views_panel.py:251
 msgid "incident bulunamadı"
 msgstr "incident not found"
+
+#: core/incident_printout.py:21
+msgid "Ön keşif"
+msgstr "Reconnaissance"
+
+#: core/incident_printout.py:21
+msgid "Kaynak geliştirme"
+msgstr "Resource development"
+
+#: core/incident_printout.py:22
+msgid "İlk erişim"
+msgstr "Initial access"
+
+#: core/incident_printout.py:22
+msgid "Çalıştırma"
+msgstr "Execution"
+
+#: core/incident_printout.py:22
+msgid "Kalıcılık"
+msgstr "Persistence"
+
+#: core/incident_printout.py:23
+msgid "Yetki yükseltme"
+msgstr "Privilege escalation"
+
+#: core/incident_printout.py:23
+msgid "Savunmadan kaçınma"
+msgstr "Defense evasion"
+
+#: core/incident_printout.py:24
+msgid "Kimlik bilgisi erişimi"
+msgstr "Credential access"
+
+#: core/incident_printout.py:24
+msgid "Keşif"
+msgstr "Discovery"
+
+#: core/incident_printout.py:25
+msgid "Yanal hareket"
+msgstr "Lateral movement"
+
+#: core/incident_printout.py:25
+msgid "Toplama"
+msgstr "Collection"
+
+#: core/incident_printout.py:26
+msgid "Komuta ve kontrol"
+msgstr "Command and control"
+
+#: core/incident_printout.py:26
+msgid "Veri sızdırma"
+msgstr "Exfiltration"
+
+#: core/incident_printout.py:26 core/templates/core/panel.html:1458
+msgid "Etki"
+msgstr "Impact"
+
+#: core/incident_printout.py:32
+msgid "Port taraması"
+msgstr "Port scan"
+
+#: core/incident_printout.py:32
+msgid "SSH kaba kuvvet"
+msgstr "SSH brute force"
+
+#: core/incident_printout.py:33 core/templates/core/panel.html:1375
+#: core/templates/core/panel.html:1510
+msgid "Düşük"
+msgstr "Low"
+
+#: core/incident_printout.py:33 core/templates/core/panel.html:1376
+#: core/templates/core/panel.html:1511
+msgid "Orta"
+msgstr "Medium"
+
+#: core/incident_printout.py:33 core/templates/core/panel.html:1377
+#: core/templates/core/panel.html:1512
+msgid "Yüksek"
+msgstr "High"
+
+#: core/incident_printout.py:34
+msgid "Yeni"
+msgstr "New"
+
+#: core/incident_printout.py:34
+msgid "İnceleniyor"
+msgstr "Investigating"
+
+#: core/incident_printout.py:34
+msgid "Saldırı onaylandı"
+msgstr "Attack confirmed"
+
+#: core/incident_printout.py:35
+msgid "Yanlış alarm"
+msgstr "False positive"
+
+#: core/incident_printout.py:35
+msgid "Çözüldü"
+msgstr "Resolved"
+
+#: core/incident_printout.py:36
+msgid "Saldırı olası"
+msgstr "Likely attack"
+
+#: core/incident_printout.py:36
+msgid "Yanlış alarm olası"
+msgstr "Likely false positive"
+
+#: core/incident_printout.py:37
+msgid "Belirsiz"
+msgstr "Uncertain"
+
+#: core/incident_printout.py:38
+msgid "IP engelle"
+msgstr "Block IP"
+
+#: core/incident_printout.py:38
+msgid "Host izole et"
+msgstr "Isolate host"
+
+#: core/incident_printout.py:39
+msgid "Yapılandırma düzeltmesi"
+msgstr "Configuration fix"
+
+#: core/incident_printout.py:40
+msgid "Onay bekliyor"
+msgstr "Awaiting approval"
+
+#: core/incident_printout.py:40
+msgid "Uygulandı"
+msgstr "Executed"
+
+#: core/incident_printout.py:41
+msgid "Kuru çalıştırma (uygulanmadı)"
+msgstr "Dry run (not applied)"
+
+#: core/incident_printout.py:41
+msgid "Reddedildi"
+msgstr "Rejected"
+
+#: core/incident_printout.py:42
+msgid "Korumalı hedef, reddedildi"
+msgstr "Protected target, refused"
+
+#: core/incident_printout.py:42
+msgid "Onay süresi doldu"
+msgstr "Approval expired"
+
+#: core/incident_printout.py:43
+msgid "Geri alındı"
+msgstr "Rolled back"
+
+#: core/incident_printout.py:43
+msgid "Başarısız"
+msgstr "Failed"
+
+#: core/incident_printout.py:44
+msgid "Yapay zekâ ekibi"
+msgstr "AI team"
+
+#: core/incident_printout.py:44
+msgid "Yapay zekâ ajanı"
+msgstr "AI agent"
+
+#: core/incident_printout.py:45
+msgid "Kural ajanı"
+msgstr "Rule agent"
 
 #: core/log_analysis.py:81
 msgid ""
@@ -99,16 +266,17 @@ msgstr "%(pct)s%% of connections failed"
 #: core/log_analysis.py:151
 #, python-format
 msgid ""
-"%(service)s (%(port)s) servisine %(conns)s bağlantı (bağlantıların %%"
-"%(pct)s'i aynı porta)"
+"%(service)s (%(port)s) servisine %(conns)s bağlantı (bağlantıların "
+"%%%(pct)s'i aynı porta)"
 msgstr ""
-"%(conns)s connections to %(service)s (%(port)s) (%(pct)s%% of connections to "
-"the same port)"
+"%(conns)s connections to %(service)s (%(port)s) (%(pct)s%% of connections to"
+" the same port)"
 
 #: core/log_analysis.py:154
 #, python-format
 msgid ""
-"%(failed)s başarısız SSH parola denemesi (Zeek ssh.log), %(conns)s bağlantıda"
+"%(failed)s başarısız SSH parola denemesi (Zeek ssh.log), %(conns)s "
+"bağlantıda"
 msgstr ""
 "%(failed)s failed SSH password attempts (Zeek ssh.log) over %(conns)s "
 "connections"
@@ -176,8 +344,8 @@ msgid ""
 "Bu kurulumda panelden en fazla '%(max)s' seçilebilir "
 "(AUTO_REMEDIATION_PANEL_MAX)."
 msgstr ""
-"On this install the panel can select at most "
-"'%(max)s' (AUTO_REMEDIATION_PANEL_MAX)."
+"On this install the panel can select at most '%(max)s' "
+"(AUTO_REMEDIATION_PANEL_MAX)."
 
 #: core/remediation_mode.py:84
 msgid ""
@@ -197,8 +365,8 @@ msgstr "The password couldn't be verified."
 
 #: core/replay.py:58
 msgid ""
-"Sensör kütüphanesi bulunamadı (sensor/ bu ortamda bağlanmamış olabilir, bkz. "
-"docker-compose.yml)."
+"Sensör kütüphanesi bulunamadı (sensor/ bu ortamda bağlanmamış olabilir, bkz."
+" docker-compose.yml)."
 msgstr ""
 "Sensor library not found (sensor/ may not be mounted in this environment, "
 "see docker-compose.yml)."
@@ -226,6 +394,257 @@ msgstr "No replay is playing."
 #: core/replay.py:247
 msgid "Önce oynatılan tekrarı durdur."
 msgstr "Stop the playing replay first."
+
+#: core/templates/core/incident_printout.html:6
+#, python-format
+msgid "Incident #%(id)s raporu · %(ip)s"
+msgstr "Incident #%(id)s report · %(ip)s"
+
+#: core/templates/core/incident_printout.html:54
+msgid "PDF olarak kaydet / yazdır"
+msgstr "Save as PDF / print"
+
+#: core/templates/core/incident_printout.html:54
+#: core/templates/core/panel.html:951 core/templates/core/panel.html:1603
+#: core/templates/core/panel.html:1607 core/templates/core/panel.html:1613
+msgid "Kapat"
+msgstr "Close"
+
+#: core/templates/core/incident_printout.html:58
+msgid "Incident raporu"
+msgstr "Incident report"
+
+#: core/templates/core/incident_printout.html:61
+#, python-format
+msgid "Incident #%(id)s · %(ip)s"
+msgstr "Incident #%(id)s · %(ip)s"
+
+#: core/templates/core/incident_printout.html:63
+msgid ""
+"Bu incident panelden oynatılan bir saldırı tekrarından geldi; eylemleri "
+"gerçekten uygulanmadı."
+msgstr ""
+"This incident came from an attack replay started in the panel; its actions "
+"were not actually applied."
+
+#: core/templates/core/incident_printout.html:64
+msgid "Kaynak adres korumalı listede; engellenmez."
+msgstr "The source address is on the protected list; it is never blocked."
+
+#: core/templates/core/incident_printout.html:67
+#: core/templates/core/incident_printout.html:117
+#: core/templates/core/panel.html:941 core/templates/core/panel.html:955
+#: core/templates/core/panel.html:988 core/templates/core/panel.html:1155
+#: core/templates/core/panel.html:1219 core/templates/core/panel.html:1333
+#: core/templates/core/panel.html:1340 core/templates/core/panel.html:1558
+#: core/templates/core/panel.html:1595
+msgid "Durum"
+msgstr "Status"
+
+#: core/templates/core/incident_printout.html:68
+#: core/templates/core/panel.html:958 core/templates/core/panel.html:1322
+msgid "En yüksek risk"
+msgstr "Highest risk"
+
+#: core/templates/core/incident_printout.html:69
+msgid "Olay sayısı"
+msgstr "Events"
+
+#: core/templates/core/incident_printout.html:70
+msgid "Karar"
+msgstr "Decision"
+
+#: core/templates/core/incident_printout.html:71
+#: core/templates/core/incident_printout.html:129
+#: core/templates/core/panel.html:1320
+msgid "İlk görülme"
+msgstr "First seen"
+
+#: core/templates/core/incident_printout.html:72
+#: core/templates/core/panel.html:941 core/templates/core/panel.html:1219
+#: core/templates/core/panel.html:1321
+msgid "Son görülme"
+msgstr "Last seen"
+
+#: core/templates/core/incident_printout.html:73
+msgid "Karar zamanı"
+msgstr "Decided at"
+
+#: core/templates/core/incident_printout.html:74
+#: core/templates/core/incident_printout.html:129
+#: core/templates/core/panel.html:941 core/templates/core/panel.html:1173
+#: core/templates/core/panel.html:1314
+msgid "Kaynak"
+msgstr "Source"
+
+#: core/templates/core/incident_printout.html:78
+msgid "Değerlendirme"
+msgstr "Assessment"
+
+#: core/templates/core/incident_printout.html:80
+msgid ""
+"Bu incident için henüz yapay zekâ değerlendirmesi yok; aşağıdaki triage "
+"kural tabanlıdır."
+msgstr ""
+"There is no AI assessment for this incident yet; the triage below is rule-"
+"based."
+
+#: core/templates/core/incident_printout.html:81
+msgid ""
+"Yapay zekâ metni bir öneridir; eylemler politika katmanından geçer ve insan "
+"onayı bekler."
+msgstr ""
+"The AI text is advisory; actions pass the policy layer and wait for human "
+"approval."
+
+#: core/templates/core/incident_printout.html:85
+#: core/templates/core/panel.html:965
+msgid "Saldırı yaşam döngüsü"
+msgstr "Attack lifecycle"
+
+#: core/templates/core/incident_printout.html:85
+msgid "MITRE ATT&CK taktikleri, sırasıyla"
+msgstr "MITRE ATT&CK tactics, in order"
+
+#: core/templates/core/incident_printout.html:90
+#, python-format
+msgid "bu saldırı · %(n)s olay"
+msgid_plural "bu saldırı · %(n)s olay"
+msgstr[0] "this attack · %(n)s event"
+msgstr[1] "this attack · %(n)s events"
+
+#: core/templates/core/incident_printout.html:90
+msgid "ilişkili"
+msgstr "related"
+
+#: core/templates/core/incident_printout.html:94
+#, python-format
+msgid ""
+"%(n)s taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı "
+"oraya ulaşmadı."
+msgid_plural ""
+"%(n)s taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı "
+"oraya ulaşmadı."
+msgstr[0] ""
+"No trace in %(n)s tactic: the sensors do not recognize this stage yet, or "
+"the attack never reached it."
+msgstr[1] ""
+"No trace in %(n)s tactics: the sensors do not recognize these stages yet, or"
+" the attack never reached them."
+
+#: core/templates/core/incident_printout.html:95
+msgid "Bu saldırının olayları bilinen bir MITRE tekniğine eşlenmedi."
+msgstr "The events of this attack did not map to a known MITRE technique."
+
+#: core/templates/core/incident_printout.html:99
+#: core/templates/core/panel.html:962 core/templates/core/panel.html:1173
+msgid "Triage"
+msgstr "Triage"
+
+#: core/templates/core/incident_printout.html:99
+#, python-format
+msgid "skor %(s)s, güven %%%(c)s"
+msgstr "score %(s)s, confidence %(c)s%%"
+
+#: core/templates/core/incident_printout.html:100
+msgid "Kanıt yok."
+msgstr "No evidence."
+
+#: core/templates/core/incident_printout.html:104
+msgid "Kanıtlar"
+msgstr "Evidence"
+
+#: core/templates/core/incident_printout.html:104
+#, python-format
+msgid "son %(n)s olay, %(m)s olay daha var"
+msgstr "latest %(n)s events, %(m)s more"
+
+#: core/templates/core/incident_printout.html:104
+msgid "tüm olaylar"
+msgstr "all events"
+
+#: core/templates/core/incident_printout.html:106
+#: core/templates/core/incident_printout.html:117
+#: core/templates/core/panel.html:981 core/templates/core/panel.html:1173
+#: core/templates/core/panel.html:1333 core/templates/core/panel.html:1582
+#: core/templates/core/panel.html:1595
+msgid "Zaman"
+msgstr "Time"
+
+#: core/templates/core/incident_printout.html:106
+#: core/templates/core/incident_printout.html:129
+#: core/templates/core/panel.html:988 core/templates/core/panel.html:1340
+#: core/templates/core/panel.html:1558
+msgid "Tür"
+msgstr "Type"
+
+#: core/templates/core/incident_printout.html:106
+#: core/templates/core/incident_printout.html:117
+#: core/templates/core/panel.html:988 core/templates/core/panel.html:1304
+#: core/templates/core/panel.html:1340 core/templates/core/panel.html:1440
+#: core/templates/core/panel.html:1558 core/templates/core/panel.html:1595
+msgid "Hedef"
+msgstr "Target"
+
+#: core/templates/core/incident_printout.html:106
+#: core/templates/core/panel.html:981 core/templates/core/panel.html:1333
+#: core/templates/core/panel.html:1595
+msgid "Risk"
+msgstr "Risk"
+
+#: core/templates/core/incident_printout.html:106
+#: core/templates/core/panel.html:981 core/templates/core/panel.html:1333
+#: core/templates/core/panel.html:1595
+msgid "Özet"
+msgstr "Summary"
+
+#: core/templates/core/incident_printout.html:114
+msgid "Eylemler ve kararlar"
+msgstr "Actions and decisions"
+
+#: core/templates/core/incident_printout.html:117
+msgid "Eylem"
+msgstr "Action"
+
+#: core/templates/core/incident_printout.html:117
+msgid "Öneren"
+msgstr "Proposed by"
+
+#: core/templates/core/incident_printout.html:117
+msgid "Karar veren"
+msgstr "Decided by"
+
+#: core/templates/core/incident_printout.html:122
+msgid "Bu incident için eylem önerilmedi."
+msgstr "No actions were proposed for this incident."
+
+#: core/templates/core/incident_printout.html:126
+#: core/templates/core/panel.html:967
+msgid "İlişkili incident'ler"
+msgstr "Related incidents"
+
+#: core/templates/core/incident_printout.html:126
+msgid "aynı hedef, farklı kaynak IP, yakın zaman"
+msgstr "same target, different source IP, close in time"
+
+#: core/templates/core/incident_printout.html:129
+#: core/templates/core/panel.html:970
+msgid "Zincir"
+msgstr "Chain"
+
+#: core/templates/core/incident_printout.html:132
+#: core/templates/core/panel.html:974
+msgid "İlişkili incident bulunamadı."
+msgstr "No related incidents found."
+
+#: core/templates/core/incident_printout.html:136
+msgid "CyberGuard · Yapay zekâ destekli saldırı tespit ve müdahale sistemi"
+msgstr "CyberGuard · AI-supported attack detection and response system"
+
+#: core/templates/core/incident_printout.html:137
+#, python-format
+msgid "Incident #%(id)s"
+msgstr "Incident #%(id)s"
 
 #: core/templates/core/panel.html:8
 msgid "Saldırı Tespit Paneli"
@@ -365,7 +784,8 @@ msgstr "LOCAL NETWORK / SCHEMATIC VIEW"
 msgid ""
 "Bağlantılar, yüklenen olayların kaynak ve hedef alanlarından oluşturulur."
 msgstr ""
-"Connections are built from the source and target fields of the loaded events."
+"Connections are built from the source and target fields of the loaded "
+"events."
 
 #: core/templates/core/panel.html:901
 msgid "Yerel ağ"
@@ -385,8 +805,8 @@ msgstr "Pause animation"
 
 #: core/templates/core/panel.html:904
 msgid ""
-"Yüklenen olayların şematik kaynak hedef bağlantıları; aynı veriler aşağıdaki "
-"kaynak listesinde ve Olaylar sekmesinde erişilebilir."
+"Yüklenen olayların şematik kaynak hedef bağlantıları; aynı veriler aşağıdaki"
+" kaynak listesinde ve Olaylar sekmesinde erişilebilir."
 msgstr ""
 "The schematic source-target connections of loaded events; the same data is "
 "also available in the source list below and in the Events tab."
@@ -486,11 +906,6 @@ msgstr "Pending decision"
 msgid "Tümü"
 msgstr "All"
 
-#: core/templates/core/panel.html:941 core/templates/core/panel.html:1173
-#: core/templates/core/panel.html:1314
-msgid "Kaynak"
-msgstr "Source"
-
 #: core/templates/core/panel.html:941 core/templates/core/panel.html:970
 #: core/templates/core/panel.html:981 core/templates/core/panel.html:1304
 #: core/templates/core/panel.html:1333 core/templates/core/panel.html:1571
@@ -510,59 +925,25 @@ msgstr "Level"
 msgid "Olay"
 msgstr "Event"
 
-#: core/templates/core/panel.html:941 core/templates/core/panel.html:1219
-#: core/templates/core/panel.html:1321
-msgid "Son görülme"
-msgstr "Last seen"
-
-#: core/templates/core/panel.html:941 core/templates/core/panel.html:955
-#: core/templates/core/panel.html:988 core/templates/core/panel.html:1155
-#: core/templates/core/panel.html:1219 core/templates/core/panel.html:1333
-#: core/templates/core/panel.html:1340 core/templates/core/panel.html:1558
-#: core/templates/core/panel.html:1595
-msgid "Durum"
-msgstr "Status"
-
 #: core/templates/core/panel.html:945
 msgid "Henüz incident yok."
 msgstr "No incidents yet."
-
-#: core/templates/core/panel.html:951 core/templates/core/panel.html:1603
-#: core/templates/core/panel.html:1607 core/templates/core/panel.html:1613
-msgid "Kapat"
-msgstr "Close"
 
 #: core/templates/core/panel.html:957
 msgid "İlk / son görülme"
 msgstr "First / last seen"
 
-#: core/templates/core/panel.html:958 core/templates/core/panel.html:1322
-msgid "En yüksek risk"
-msgstr "Highest risk"
-
 #: core/templates/core/panel.html:961
 msgid "Incident kararı"
 msgstr "Incidents"
-
-#: core/templates/core/panel.html:962 core/templates/core/panel.html:1173
-msgid "Triage"
-msgstr "Triage"
 
 #: core/templates/core/panel.html:962
 msgid "kanıtlar ve öneri; karar senin"
 msgstr "evidence and a recommendation; the decision is yours"
 
 #: core/templates/core/panel.html:965
-msgid "Saldırı yaşam döngüsü"
-msgstr "Attack lifecycle"
-
-#: core/templates/core/panel.html:965
 msgid "MITRE ATT&CK taktikleri, bu saldırı ve ilişkili saldırılar sırasıyla"
 msgstr "MITRE ATT&CK tactics, this attack and related attacks in order"
-
-#: core/templates/core/panel.html:967
-msgid "İlişkili incident'ler"
-msgstr "Related incidents"
 
 #: core/templates/core/panel.html:967
 msgid "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil"
@@ -577,14 +958,6 @@ msgstr "Source IP"
 msgid "Paylaşılan hedef"
 msgstr "Shared target"
 
-#: core/templates/core/panel.html:970
-msgid "Zincir"
-msgstr "Chain"
-
-#: core/templates/core/panel.html:974
-msgid "İlişkili incident bulunamadı."
-msgstr "No related incidents found."
-
 #: core/templates/core/panel.html:975
 msgid "Ajan incelemeleri"
 msgstr "Agent reviews"
@@ -593,36 +966,9 @@ msgstr "Agent reviews"
 msgid "Henüz inceleme yok."
 msgstr "No reviews yet."
 
-#: core/templates/core/panel.html:981 core/templates/core/panel.html:1173
-#: core/templates/core/panel.html:1333 core/templates/core/panel.html:1582
-#: core/templates/core/panel.html:1595
-msgid "Zaman"
-msgstr "Time"
-
-#: core/templates/core/panel.html:981 core/templates/core/panel.html:1333
-#: core/templates/core/panel.html:1595
-msgid "Risk"
-msgstr "Risk"
-
-#: core/templates/core/panel.html:981 core/templates/core/panel.html:1333
-#: core/templates/core/panel.html:1595
-msgid "Özet"
-msgstr "Summary"
-
 #: core/templates/core/panel.html:985 core/templates/core/panel.html:1555
 msgid "Eylemler"
 msgstr "Actions"
-
-#: core/templates/core/panel.html:988 core/templates/core/panel.html:1340
-#: core/templates/core/panel.html:1558
-msgid "Tür"
-msgstr "Type"
-
-#: core/templates/core/panel.html:988 core/templates/core/panel.html:1304
-#: core/templates/core/panel.html:1340 core/templates/core/panel.html:1440
-#: core/templates/core/panel.html:1558 core/templates/core/panel.html:1595
-msgid "Hedef"
-msgstr "Target"
 
 #: core/templates/core/panel.html:988 core/templates/core/panel.html:1340
 msgid "Oluşturuldu"
@@ -705,11 +1051,11 @@ msgid ""
 "karşılaştırılır. Canlı kararlar varsayılan olarak kurallardan gelir; sensör "
 "<code>--model</code> ile çalışırsa model ikinci sinyal olarak eklenir."
 msgstr ""
-"This tab shows an <b>offline</b> evaluation, not live traffic: the model and "
-"the rules are compared on time-split test windows (source IP, 10 s) built "
+"This tab shows an <b>offline</b> evaluation, not live traffic: the model and"
+" the rules are compared on time-split test windows (source IP, 10 s) built "
 "from the labeled LycoS-IDS2017 dataset. Live decisions come from the rules "
-"by default; if the sensor runs with <code>--model</code>, the model is added "
-"as a second signal."
+"by default; if the sensor runs with <code>--model</code>, the model is added"
+" as a second signal."
 
 #: core/templates/core/panel.html:1035
 msgid "Kesinlik (precision): uyarı verdiğinde ne kadar haklı"
@@ -776,8 +1122,8 @@ msgid ""
 "DoS ailesi ve port taramada kurallar, XGBoost, bağlantı sayısı eşiği ve "
 "Autoencoder alarm oranı"
 msgstr ""
-"Rules, XGBoost, connection-count threshold and Autoencoder alarm rate on DoS "
-"family and port scan"
+"Rules, XGBoost, connection-count threshold and Autoencoder alarm rate on DoS"
+" family and port scan"
 
 #: core/templates/core/panel.html:1070
 msgid "Tüm saldırı türleri (hücre rengi alarm oranını gösterir)"
@@ -938,11 +1284,13 @@ msgstr "Report"
 
 #: core/templates/core/panel.html:1177
 msgid ""
-"Bu aralıkta yapay zekâ ekibi çalışmadı. Ekip, AGENT_BACKEND=core.ai_team."
-"TeamAgent iken sensörden gelen her olayda devreye girer."
+"Bu aralıkta yapay zekâ ekibi çalışmadı. Ekip, "
+"AGENT_BACKEND=core.ai_team.TeamAgent iken sensörden gelen her olayda devreye"
+" girer."
 msgstr ""
-"The AI team did not run in this period. With AGENT_BACKEND=core.ai_team."
-"TeamAgent it takes over every event the sensor sends."
+"The AI team did not run in this period. With "
+"AGENT_BACKEND=core.ai_team.TeamAgent it takes over every event the sensor "
+"sends."
 
 #: core/templates/core/panel.html:1180
 msgid "Kullanım"
@@ -996,13 +1344,13 @@ msgstr "Asset Management"
 
 #: core/templates/core/panel.html:1195
 msgid ""
-"Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/"
-"Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten "
-"canlı sorgulanır, burada saklanmaz."
+"Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → "
+"Device/Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA "
+"KEV/EPSS'ten canlı sorgulanır, burada saklanmaz."
 msgstr ""
-"A manually recorded device inventory and known CVEs (see Admin → Device/"
-"Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS on "
-"every page load, and is not stored here."
+"A manually recorded device inventory and known CVEs (see Admin → "
+"Device/Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS"
+" on every page load, and is not stored here."
 
 #: core/templates/core/panel.html:1200
 msgid "Varlık envanteri"
@@ -1039,9 +1387,9 @@ msgstr "MITRE ATT&CK Matrix"
 #: core/templates/core/panel.html:1213
 msgid ""
 "Sensörün tanıdığı tekniklerin gerçek trafikte bugüne kadar tetiklenip "
-"tetiklenmediği. Kapsama oranı MITRE'nin bütün matrisine göre değil, sistemin "
-"tanıdığı teknik sayısına göre hesaplanır. Boş taktikler, sensörün o aşamayı "
-"henüz göremediğini gösterir; saldırı tekrarları sayılmaz."
+"tetiklenmediği. Kapsama oranı MITRE'nin bütün matrisine göre değil, sistemin"
+" tanıdığı teknik sayısına göre hesaplanır. Boş taktikler, sensörün o aşamayı"
+" henüz göremediğini gösterir; saldırı tekrarları sayılmaz."
 msgstr ""
 "Whether the techniques the sensor recognizes have ever triggered in real "
 "traffic. The coverage ratio is against the number of techniques the system "
@@ -1080,8 +1428,9 @@ msgstr "lab traffic, through the real detection pipeline"
 msgid ""
 "Laboratuvarda kaydedilmiş bir saldırıyı sensörün aynı koduyla (kurallar ve "
 "modeller) yeniden oynatır. Tespitler canlı akışa düşer, incident açılır, "
-"ajanlar inceler; saldırı şimdi oluyormuş gibi. Tekrar kayıtları işaretlidir, "
-"gerçek olaylarla karışmaz ve eylemleri hiçbir kademede gerçekten uygulanmaz."
+"ajanlar inceler; saldırı şimdi oluyormuş gibi. Tekrar kayıtları işaretlidir,"
+" gerçek olaylarla karışmaz ve eylemleri hiçbir kademede gerçekten "
+"uygulanmaz."
 msgstr ""
 "Replays an attack recorded in the lab through the sensor's own code (rules "
 "and models). Detections land in the live feed, an incident opens and the "
@@ -1140,10 +1489,11 @@ msgid ""
 "<code class=\"mono\">--delay</code> olaylar arası bekleme süresidir (sn). "
 "Ayrıntılar için <code class=\"mono\">sensor/README.md</code>."
 msgstr ""
-"Send your own Zeek recording with the sensor: <code class=\"mono\">--send</"
-"code> needs the same <code class=\"mono\">SENSOR_API_TOKEN</code> as the "
-"backend, <code class=\"mono\">--delay</code> is the wait between events (s). "
-"See <code class=\"mono\">sensor/README.md</code> for details."
+"Send your own Zeek recording with the sensor: <code "
+"class=\"mono\">--send</code> needs the same <code "
+"class=\"mono\">SENSOR_API_TOKEN</code> as the backend, <code "
+"class=\"mono\">--delay</code> is the wait between events (s). See <code "
+"class=\"mono\">sensor/README.md</code> for details."
 
 #: core/templates/core/panel.html:1259
 msgid ""
@@ -1157,12 +1507,9 @@ msgstr "Zeek Log Analyzer"
 
 #: core/templates/core/panel.html:1268
 msgid ""
-"Kaydedilmiş bir <code class=\"mono\">conn.log</code> dosyasını (isteğe bağlı "
-"<code class=\"mono\">ssh.log</code> ile\n"
-"      birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: "
-"\"bu trafik canlıda ne tetiklerdi?\" SALT-OKUNUR bir\n"
-"      özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor "
-"gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca\n"
+"Kaydedilmiş bir <code class=\"mono\">conn.log</code> dosyasını (isteğe bağlı <code class=\"mono\">ssh.log</code> ile\n"
+"      birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: \"bu trafik canlıda ne tetiklerdi?\" SALT-OKUNUR bir\n"
+"      özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca\n"
 "      kurallar)."
 msgstr ""
 "Analyzes a saved <code class=\"mono\">conn.log</code> file (optionally "
@@ -1251,10 +1598,6 @@ msgstr "No rule was triggered."
 msgid "Geri"
 msgstr "Back"
 
-#: core/templates/core/panel.html:1320
-msgid "İlk görülme"
-msgstr "First seen"
-
 #: core/templates/core/panel.html:1326
 msgid "Zamana göre risk (kesikli çizgiler eşikler)"
 msgstr "Risk over time (dashed lines are thresholds)"
@@ -1309,11 +1652,11 @@ msgstr "High-risk scenarios"
 
 #: core/templates/core/panel.html:1363
 msgid ""
-"Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/"
-"bağımlılık verisine hiç dokunulmaz, kaydedilmez."
+"Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek "
+"cihaz/bağımlılık verisine hiç dokunulmaz, kaydedilmez."
 msgstr ""
-"Sandbox mode: everything below is sample (demo) data — real device/"
-"dependency data is never touched or saved."
+"Sandbox mode: everything below is sample (demo) data — real "
+"device/dependency data is never touched or saved."
 
 #: core/templates/core/panel.html:1367
 msgid "Ağ haritası"
@@ -1330,18 +1673,6 @@ msgstr "Refresh"
 #: core/templates/core/panel.html:1371
 msgid "Yükleniyor…"
 msgstr "Loading…"
-
-#: core/templates/core/panel.html:1375 core/templates/core/panel.html:1510
-msgid "Düşük"
-msgstr "Low"
-
-#: core/templates/core/panel.html:1376 core/templates/core/panel.html:1511
-msgid "Orta"
-msgstr "Medium"
-
-#: core/templates/core/panel.html:1377 core/templates/core/panel.html:1512
-msgid "Yüksek"
-msgstr "High"
 
 #: core/templates/core/panel.html:1378 core/templates/core/panel.html:1513
 msgid "Kritik"
@@ -1490,10 +1821,6 @@ msgstr "Security benefit"
 #: core/templates/core/panel.html:1458
 msgid "Bağımlılık"
 msgstr "Dependency"
-
-#: core/templates/core/panel.html:1458
-msgid "Etki"
-msgstr "Impact"
 
 #: core/templates/core/panel.html:1462
 msgid "Yapılandırılmış bağımlılık yok."
@@ -1838,8 +2165,8 @@ msgid ""
 "önce denemek için."
 msgstr ""
 "Short IP blocks are processed without approval but the firewall is not "
-"touched; they are only recorded. Approved actions are only recorded too. For "
-"trying things out before Enforce."
+"touched; they are only recorded. Approved actions are only recorded too. For"
+" trying things out before Enforce."
 
 #: core/templates/core/panel.html:1620
 msgid "Uygulama"
@@ -1881,7 +2208,8 @@ msgstr "Question"
 
 #: core/templates/core/panel.html:1640
 msgid "Enter gönderir · Esc kapatır · yanıt sağdaki pencerede açılır"
-msgstr "Enter sends · Esc closes · the answer opens in the window on the right"
+msgstr ""
+"Enter sends · Esc closes · the answer opens in the window on the right"
 
 #: core/templates/core/panel.html:1643
 msgid "Başa dön"
@@ -1962,9 +2290,9 @@ msgid ""
 "IP'nin geçmişi ya da bir CVE hakkında sorabilirsin."
 msgstr ""
 "Hi, I'm CyberFocus AI. I have three modes: Advisor (general knowledge), "
-"Analyst (reads panel data) and Response (may propose actions, every proposal "
-"waits for human approval). I'm in Analyst mode right now — ask me about open "
-"events, incidents, a source IP's history or a CVE."
+"Analyst (reads panel data) and Response (may propose actions, every proposal"
+" waits for human approval). I'm in Analyst mode right now — ask me about "
+"open events, incidents, a source IP's history or a CVE."
 
 #: core/templates/core/panel.html:1690
 msgid "Örn: Şu anda sistemime saldırı var mı?"
@@ -1983,25 +2311,25 @@ msgstr ""
 msgid "Otomatik"
 msgstr "Automatic"
 
-#: core/views_panel.py:767
+#: core/views_panel.py:792
 msgid "mesaj boş olamaz"
 msgstr "the message cannot be empty"
 
-#: core/views_panel.py:770
+#: core/views_panel.py:795
 #, python-format
 msgid "mesaj en fazla %(n)s karakter olabilir"
 msgstr "the message can be at most %(n)s characters"
 
-#: core/views_panel.py:784
+#: core/views_panel.py:809
 #, python-format
 msgid "%(provider)s için API anahtarı tanımlı değil"
 msgstr "no API key is set for %(provider)s"
 
-#: core/views_panel.py:792
+#: core/views_panel.py:817
 msgid "Müdahale modunu kullanma yetkin yok"
 msgstr "You are not allowed to use Response mode"
 
-#: core/views_panel.py:856
+#: core/views_panel.py:881
 msgid "asistan şu anda yanıt veremedi, az sonra tekrar dene"
 msgstr "the assistant could not answer right now, try again shortly"
 
@@ -2072,7 +2400,8 @@ msgstr ""
 msgid ""
 "Zorunlu (alternatifsiz) bağımlılıklar var — izolasyon bu servisleri keser."
 msgstr ""
-"Hard dependencies (no alternative) exist — isolation cuts these services off."
+"Hard dependencies (no alternative) exist — isolation cuts these services "
+"off."
 
 #: core/whatif.py:315
 msgid "Yalnızca esnek bağımlılıklar var; izolasyon öncesi yine de kontrol et."
@@ -2088,8 +2417,8 @@ msgid ""
 "Bu cihazda HERHANGİ bir kaynaktan erişilebilen %(count)s servis var "
 "(%(names)s) — izolasyon bunların tamamını kapatır."
 msgstr ""
-"This device has %(count)s service(s) reachable from ANY source (%(names)s) — "
-"isolation closes all of them."
+"This device has %(count)s service(s) reachable from ANY source (%(names)s) —"
+" isolation closes all of them."
 
 #: core/whatif.py:325
 #, python-format
@@ -2190,8 +2519,8 @@ msgstr ""
 
 #: core/whatif.py:464
 msgid ""
-"KEV'de kayıt yoksa bu açığı gidermenin önceliği hakkında burada bir veri yok "
-"— düşük öncelikli olduğu ANLAMINA GELMEZ."
+"KEV'de kayıt yoksa bu açığı gidermenin önceliği hakkında burada bir veri yok"
+" — düşük öncelikli olduğu ANLAMINA GELMEZ."
 msgstr ""
 "Without a KEV record there is no data here on how urgent this fix is — that "
 "does NOT mean it is low priority."
@@ -2284,7 +2613,8 @@ msgid ""
 "%(count)s cihaza ulaşılabiliyor ama hiçbiri yüksek/kritik önem derecesinde "
 "değil."
 msgstr ""
-"%(count)s device(s) can be reached, but none is of high/critical criticality."
+"%(count)s device(s) can be reached, but none is of high/critical "
+"criticality."
 
 #: core/whatif.py:617
 msgid "Bilinen bağımlılık zinciri üzerinden başka hiçbir cihaza sıçranamıyor."
@@ -2293,55 +2623,41 @@ msgstr "No other device can be reached through the known dependency chain."
 #: core/whatif.py:624
 msgid ""
 "Bu zincirdeki gereksiz/aşırı geniş bağımlılıkları kaldırmak ya da ağ "
-"segmentasyonu eklemek, bu cihaz ele geçirildiğinde saldırganın erişebileceği "
-"alanı daraltır."
+"segmentasyonu eklemek, bu cihaz ele geçirildiğinde saldırganın erişebileceği"
+" alanı daraltır."
 msgstr ""
 "Removing unnecessary or overly broad dependencies in this chain, or adding "
-"network segmentation, narrows what an attacker could reach if this device is "
-"compromised."
+"network segmentation, narrows what an attacker could reach if this device is"
+" compromised."
 
 #: core/whatif.py:629
 msgid ""
 "Bilinen bağımlılık yok — segmentasyon kazancını değerlendirecek veri "
 "yetersiz."
 msgstr ""
-"No known dependencies — not enough data to assess the gain from segmentation."
+"No known dependencies — not enough data to assess the gain from "
+"segmentation."
 
 #~ msgid ""
-#~ "<code class=\"mono\">--send</code> için backend'dekiyle aynı <code "
-#~ "class=\"mono\">SENSOR_API_TOKEN</code> gerekir;\n"
-#~ "      <code class=\"mono\">--delay</code> saniye cinsinden olaylar arası "
-#~ "bekleme süresidir (<code class=\"mono\">--follow</code> ile birlikte\n"
-#~ "      kullanılmaz, çünkü canlı modda olaylar zaten gerçek zamanlı gider). "
-#~ "Ayrıntılar için <code class=\"mono\">sensor/README.md</code>."
+#~ "<code class=\"mono\">--send</code> için backend'dekiyle aynı <code class=\"mono\">SENSOR_API_TOKEN</code> gerekir;\n"
+#~ "      <code class=\"mono\">--delay</code> saniye cinsinden olaylar arası bekleme süresidir (<code class=\"mono\">--follow</code> ile birlikte\n"
+#~ "      kullanılmaz, çünkü canlı modda olaylar zaten gerçek zamanlı gider). Ayrıntılar için <code class=\"mono\">sensor/README.md</code>."
 #~ msgstr ""
-#~ "<code class=\"mono\">--send</code> requires the same <code "
-#~ "class=\"mono\">SENSOR_API_TOKEN</code> as the backend's;\n"
-#~ "      <code class=\"mono\">--delay</code> is the wait time between events "
-#~ "in seconds (not used together with <code class=\"mono\">--follow</code>,\n"
-#~ "      since events already go in real time in live mode). See <code "
-#~ "class=\"mono\">sensor/README.md</code> for details."
+#~ "<code class=\"mono\">--send</code> requires the same <code class=\"mono\">SENSOR_API_TOKEN</code> as the backend's;\n"
+#~ "      <code class=\"mono\">--delay</code> is the wait time between events in seconds (not used together with <code class=\"mono\">--follow</code>,\n"
+#~ "      since events already go in real time in live mode). See <code class=\"mono\">sensor/README.md</code> for details."
 
 #~ msgid "Saldırı Tekrarı (Attack Replay)"
 #~ msgstr "Attack Replay"
 
 #~ msgid ""
-#~ "Kaydedilmiş bir Zeek <code class=\"mono\">conn.log</code> dosyasını, "
-#~ "canlı trafikmiş gibi gerçek tespit hattından\n"
-#~ "      (kurallar + isteğe bağlı modeller) geçirip backend'e gönderir — "
-#~ "panelde canlı izlemek için. Panel güvenlik gereği bir komut\n"
-#~ "      ÇALIŞTIRMAZ: aşağıdaki komut, Zeek loglarının bulunduğu lab "
-#~ "makinende elle çalıştırılır."
+#~ "Kaydedilmiş bir Zeek <code class=\"mono\">conn.log</code> dosyasını, canlı trafikmiş gibi gerçek tespit hattından\n"
+#~ "      (kurallar + isteğe bağlı modeller) geçirip backend'e gönderir — panelde canlı izlemek için. Panel güvenlik gereği bir komut\n"
+#~ "      ÇALIŞTIRMAZ: aşağıdaki komut, Zeek loglarının bulunduğu lab makinende elle çalıştırılır."
 #~ msgstr ""
-#~ "Runs a recorded Zeek <code class=\"mono\">conn.log</code> file through "
-#~ "the real detection pipeline as if it were live traffic\n"
-#~ "      (rules + optional models) and sends it to the backend — to watch "
-#~ "live in the panel. For security, the panel does NOT\n"
-#~ "      run any command: the command below is run by hand on the lab "
-#~ "machine where the Zeek logs are."
-
-#~ msgid "Yapay zekâ"
-#~ msgstr "AI"
+#~ "Runs a recorded Zeek <code class=\"mono\">conn.log</code> file through the real detection pipeline as if it were live traffic\n"
+#~ "      (rules + optional models) and sends it to the backend — to watch live in the panel. For security, the panel does NOT\n"
+#~ "      run any command: the command below is run by hand on the lab machine where the Zeek logs are."
 
 #~ msgid "panel verisini okuyan asistan"
 #~ msgstr "the assistant that reads panel data"
@@ -2351,15 +2667,12 @@ msgstr ""
 #~ "yapabilir, her öneri insan onayı bekler. Model satırından sağlayıcıyı ve "
 #~ "modeli seçebilirsin."
 #~ msgstr ""
-#~ "Answers your questions with the panel's live data; in Response mode it "
-#~ "can propose actions, each waiting for human approval. Pick the provider "
-#~ "and model from the Model row."
+#~ "Answers your questions with the panel's live data; in Response mode it can "
+#~ "propose actions, each waiting for human approval. Pick the provider and "
+#~ "model from the Model row."
 
 #~ msgid "Kaynak ayrıntısı"
 #~ msgstr "Source detail"
 
 #~ msgid "Senaryo Analizi"
 #~ msgstr "Scenario Analysis"
-
-#~ msgid "Tüm kayıtlar"
-#~ msgstr "All records"

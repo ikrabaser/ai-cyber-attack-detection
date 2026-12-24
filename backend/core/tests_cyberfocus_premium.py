@@ -141,3 +141,40 @@ class ShiftSummaryTests(TestCase):
         # Ctrl+K hızlı soru kutusu
         self.assertIn('id="cg-quick"', html)
         self.assertIn("function initCgQuick()", html)
+
+
+class IncidentPrintoutTests(TestCase):
+    def _send(self, ip, attack, replay=False):
+        from .ingest import ingest_event
+
+        return ingest_event({"source_ip": ip, "target_host": "db-01", "attack_type": attack, "risk_score": 0.9,
+                             "summary": "8 başarısız SSH parola denemesi"}, replay=replay)
+
+    def test_report_page_shows_the_incident_and_is_audited(self):
+        from .models import AuditLog
+
+        e = self._send("203.0.113.7", "port_scan")
+        self._send("203.0.113.7", "brute_force")
+        self.client.force_login(make_operator("ops"))
+        resp = self.client.get(f"/panel/incident/{e.incident_id}/report/?print=1")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+        for text in (f"Incident #{e.incident_id} · 203.0.113.7", "Saldırı yaşam döngüsü", "Keşif", "Kimlik bilgisi erişimi",
+                     "8 başarısız SSH parola denemesi", "window.print()"):
+            self.assertIn(text, html)
+        self.assertIn("nonce-", resp["Content-Security-Policy"])
+        self.assertTrue(AuditLog.objects.filter(verb="incident_report_viewed").exists())
+
+    def test_replay_incidents_are_flagged_and_access_is_checked(self):
+        e = self._send("10.77.0.20", "brute_force", replay=True)
+        url = f"/panel/incident/{e.incident_id}/report/"
+        self.assertEqual(self.client.get(url).status_code, 302)  # giriş yok → giriş sayfası
+        self.client.force_login(make_operator("ops"))
+        self.assertIn("saldırı tekrarından geldi", self.client.get(url).content.decode())
+        self.assertEqual(self.client.get("/panel/incident/999999/report/").status_code, 404)
+
+    def test_panel_offers_the_report_from_the_incident_detail(self):
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn("Raporu PDF olarak kaydet", html)
+        self.assertIn("/report/?print=1", html)
