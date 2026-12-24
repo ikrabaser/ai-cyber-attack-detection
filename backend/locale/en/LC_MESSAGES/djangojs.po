@@ -1014,8 +1014,8 @@ msgstr "Sandbox"
 msgid "Sandbox açık"
 msgstr "Sandbox on"
 
-msgid "Sandbox modunda CyberGuard analizi devre dışı"
-msgstr "CyberGuard analysis is disabled in sandbox mode"
+msgid "Sandbox modunda CyberFocus AI analizi devre dışı"
+msgstr "CyberFocus AI analysis is disabled in sandbox mode"
 
 msgid "Sandbox modunda sonuçlar kaydedilmez"
 msgstr "Results are not saved in sandbox mode"
@@ -1548,8 +1548,8 @@ msgstr "Decision support"
 msgid "Kaynak İncelemesi"
 msgstr "Source review"
 
-msgid "Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler)."
-msgstr "Hi, I'm CyberGuard. I have three modes: Advisor (general knowledge), Analyst (reads panel data) and Response (may propose actions, every proposal waits for human approval)."
+msgid "Merhaba, ben CyberFocus AI. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler)."
+msgstr "Hi, I'm CyberFocus AI. I have three modes: Advisor (general knowledge), Analyst (reads panel data) and Response (may propose actions, every proposal waits for human approval)."
 
 msgid "Müdahale"
 msgstr "Response"
@@ -1752,8 +1752,8 @@ msgstr "API keys"
 msgid "Büyük işler"
 msgstr "Large tasks"
 
-msgid "CyberGuard sohbeti"
-msgstr "CyberGuard chats"
+msgid "CyberFocus AI sohbeti"
+msgstr "CyberFocus AI chats"
 
 msgid "Ekip incelemesi"
 msgstr "Team investigations"

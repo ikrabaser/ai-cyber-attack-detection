@@ -618,9 +618,9 @@ Panelde incident ayrıntısının "İncelemeler" bölümünde dört ajan yan yan
 ve araç çağrıları. Her ajan bitince canlı akışa bir adım düşer ("Triage ajanı işini bitirdi"). Ajan
 notları Türkçe yazılır.
 
-### Yapay zekâ sekmesi
+### CyberFocus AI sekmesi
 
-Panelin "Yapay zekâ" sekmesi CyberGuard'ın tam sayfa hâlidir; sağ alttaki baloncuk da yerinde kalır.
+Panelin "CyberFocus AI" sekmesi asistanın tam sayfa hâlidir; sağ alttaki baloncuk da yerinde kalır.
 Solda kayıtlı sohbetler (Bugün, Dün, Son 7 gün, Daha eski diye gruplu; üstünde "Yeni sohbet"), ortada
 geniş mesaj alanı, altta yazı kutusu ile sağlayıcı ve model seçimi, üstte çalışma modu (Danışman,
 Analist, Müdahale) bulunur. Boş bir sohbette hazır sorular yazı kutusunun altında görünür.
@@ -644,9 +644,10 @@ Sol listenin altındaki "Ekip ve kullanım" bağlantısı ikinci görünümü a�
   CyberGuard sohbetleri (denetim kaydındaki `used_model`, `tokens_in`, `tokens_out`) birlikte sayılır.
   Ücret hesaplanmaz.
 
-### CyberGuard (sohbet tabanlı güvenlik asistanı)
+### CyberFocus AI (sohbet tabanlı güvenlik asistanı)
 
-Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
+Ürünün adı CyberGuard, içindeki asistanın adı CyberFocus AI'dır (önceki adı CyberGuard idi; kodda
+`copilot`, `cg-*` ve `cyberguard_chat` adları değişmedi). Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
 tek seferde değil, model ürettikçe parça parça akar (SSE, `text/event-stream` —
 `CopilotAgent.reply_stream`, seçilen sağlayıcının akışlı API'si üzerinden, bkz. core/llm.py); kullanıcı
 tüm yanıt bitene kadar beklemek zorunda kalmaz. Yalnızca istek doğrulaması (boş/çok uzun mesaj,
@@ -1046,7 +1047,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1044 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1045 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

@@ -1,4 +1,4 @@
-"""Sohbet tabanlı güvenlik asistanı (panelde "CyberGuard" adıyla görünür).
+"""Sohbet tabanlı güvenlik asistanı (panelde "CyberFocus AI" adıyla görünür; ürünün adı CyberGuard).
 
 agent.py'deki ClaudeAgent'tan FARKLI bir akıştır: tek bir olayı incelemez, panelin güncel genel
 durumunu (açık incident'ler, olaylar, kaynak IP geçmişi, CVE/KEV/EPSS) çok turlu bir sohbet
@@ -343,7 +343,7 @@ def _language_note(language):
 def _system_prompt(mode):
     """Statik değil: AUTO_REMEDIATION_MODE gibi ayarlar değişebildiğinden her çağrıda üretilir,
     böylece "bunu yapsam ne olur" sorularına her zaman güncel kurallarla cevap verilir."""
-    intro = """Sen "CyberGuard" adlısın: bir siber saldırı tespit panelinde SOC analistine yardım
+    intro = """Sen "CyberFocus AI" adlısın: bir siber saldırı tespit panelinde SOC analistine yardım
 eden, sohbet tabanlı bir güvenlik asistanısın. Panel; canlı ağ izleme, bir sensör katmanı
 (XGBoost + Autoencoder + LSTM) ve bulguları inceleyen bir ajan katmanından oluşur."""
 
@@ -539,7 +539,7 @@ class CopilotAgent:
         # Aksi halde her mesaj core.llm ile küçük/büyük iş diye sınıflandırılıp ilgili sağlayıcıya gider.
         if client is None and not llm.any_key():
             raise ImproperlyConfigured(
-                "ANTHROPIC_API_KEY ya da OPENAI_API_KEY tanımlı olmalı (CyberGuard için)."
+                "ANTHROPIC_API_KEY ya da OPENAI_API_KEY tanımlı olmalı (CyberFocus AI için)."
             )
         self._client = client
 

@@ -631,9 +631,9 @@ In the panel, the "Investigations" part of the incident detail shows the four ag
 duration, note and tool calls. Each finished agent adds a step to the live feed ("Triage agent finished"). The
 agents write their notes in Turkish.
 
-### AI tab
+### CyberFocus AI tab
 
-The panel's "AI" tab is CyberGuard as a full page; the bubble in the bottom-right corner stays as well. On the
+The panel's "CyberFocus AI" tab is the assistant as a full page; the bubble in the bottom-right corner stays as well. On the
 left are the saved conversations (grouped as Today, Yesterday, Previous 7 days and Older, with "New conversation"
 on top), in the middle a wide message area, at the bottom the input box with the provider and model choice, and
 at the top the working mode (Advisor, Analyst, Response). An empty conversation shows suggested questions under
@@ -658,9 +658,10 @@ The "Team and usage" link at the bottom of the list opens a second view (`/panel
   event investigations (`AnalysisRun.detail["usage"]`, per agent for the team) and CyberGuard chats (the audit
   log's `used_model`, `tokens_in`, `tokens_out`) are counted together. No cost is calculated.
 
-### CyberGuard (chat-based security assistant)
+### CyberFocus AI (chat-based security assistant)
 
-A floating widget in the panel's bottom-right corner (`core/copilot.py`, `POST /panel/api/copilot/`). The
+The product is called CyberGuard; the assistant inside it is called CyberFocus AI (it used to be called
+CyberGuard; the `copilot`, `cg-*` and `cyberguard_chat` names in the code are unchanged). A floating widget in the panel's bottom-right corner (`core/copilot.py`, `POST /panel/api/copilot/`). The
 reply doesn't arrive all at once, it streams piece by piece as the model generates it (SSE,
 `text/event-stream` — `CopilotAgent.reply_stream`, via the chosen provider's streaming API, see core/llm.py); the
 user doesn't have to wait for the whole response to finish. Only request validation (an empty/too-long
@@ -1092,7 +1093,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1044 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1045 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

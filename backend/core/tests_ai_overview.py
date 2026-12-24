@@ -67,6 +67,14 @@ class AiOverviewTests(TestCase):
                        'id="ai-show-overview"', 'id="cg-fab"', "function aiPageEnter", "function aiPageLeave"):
             self.assertIn(marker, html)
         self.assertNotIn("{# ", html)  # şablon yorumu sayfaya sızmasın
+        # Asistanın adı CyberFocus AI; ürünün adı (logo, sayfa başlığı) CyberGuard olarak kalır.
+        self.assertRegex(html, r'data-soc-tab="ai"[^>]*>CyberFocus AI</button>')
+        self.assertIn('id="cg-panel-title">CyberFocus AI<', html)
+        self.assertIn("cg-logo", html)  # ürün logosu (CYBERGUARD) yerinde
+
+    def test_system_prompt_uses_assistant_name(self):
+        from .copilot import _system_prompt
+        self.assertIn('Sen "CyberFocus AI" adlısın', _system_prompt("analyst"))
 
     def test_requires_login(self):
         self.client.logout()
