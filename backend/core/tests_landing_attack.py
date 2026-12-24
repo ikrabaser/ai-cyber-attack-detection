@@ -65,9 +65,39 @@ class TourImagesTests(TestCase):
         body = self.client.get("/").content.decode()
         version = asset_version()
         self.assertRegex(version, r"^[0-9a-f]{8}$")
-        self.assertEqual(body.count(f".webp?v={version}"), 6)
+        # 6 tur görseli (3 görünüm × 2 tema) ve 10 karo görseli (5 karo × 2 tema), hepsi sürümlü.
+        self.assertEqual(len(re.findall(rf"/site/panel-[a-z]+-tr-(?:dark|light)\.webp\?v={version}", body)), 6)
+        self.assertEqual(len(re.findall(rf"/site/tile-[a-z]+-tr-(?:dark|light)\.webp\?v={version}", body)), 10)
 
     def test_magnifier_is_a_real_button(self):
         body = self.client.get("/").content.decode()
         self.assertIn('id="loupe-toggle" aria-pressed="false"', body)
         self.assertIn('id="loupe" aria-hidden="true" hidden', body)
+
+
+@override_settings(SITE_LANDING_ENABLED=True)
+class PlatformTilesTests(TestCase):
+    def test_five_picture_tiles_with_images_for_both_themes(self):
+        body = self.client.get("/").content.decode()
+        self.assertEqual(body.count('<article class="ptile '), 5)
+        for tile in ("map", "approve", "twin", "model", "attck"):
+            self.assertIn(f"/site/tile-{tile}-tr-dark.webp?v=", body)
+            self.assertIn(f"/site/tile-{tile}-tr-light.webp?v=", body)
+        # Eski karolardaki CyberGuard ve tehdit istihbaratı küçük karolarda duruyor.
+        self.assertIn("Panel verisini bilen güvenlik asistanı.", body)
+        self.assertIn("Bilinen kötüleri tanır.", body)
+
+    def test_tile_images_are_served(self):
+        for lang in ("tr", "en"):
+            for theme in ("light", "dark"):
+                resp = self.client.get(f"/site/tile-twin-{lang}-{theme}.webp")
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp["Content-Type"], "image/webp")
+
+
+class TwinGraphLabelTests(TestCase):
+    def test_ip_is_a_second_line_under_the_name(self):
+        # IP eskiden dairenin içindeydi ve genel CSS yüzünden taşıyordu.
+        html = open("core/templates/core/panel.html", encoding="utf-8").read()
+        self.assertIn(".sl-node text.ip {", html)
+        self.assertNotIn("'font-size': '9'", html)

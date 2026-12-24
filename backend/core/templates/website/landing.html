@@ -235,7 +235,7 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
 </section>
 
 <!-- 4 · Karar ------------------------------------------------------------------- -->
-<section class="section alt">
+<section class="section alt" id="decision">
     <div class="split">
         <div class="reveal-on-scroll">
             <p class="eyebrow">{% if tr %}İnsan onayı{% else %}Human approval{% endif %}</p>
@@ -297,8 +297,61 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
         <p class="eyebrow">Platform</p>
         <h2 class="section-title">{% if tr %}Tek çalışma alanı.<br>Her soruya bir yanıt.{% else %}One workspace.<br>An answer for every question.{% endif %}</h2>
     </div>
-    <div class="bento">
-        <article class="tile wide reveal-on-scroll">
+    <!-- Karolardaki görseller panelin kendisinden alınmış kesitler (yapay veri, dokümantasyon IP aralıkları). -->
+    <div class="ptiles">
+        <article class="ptile is-blue reveal-on-scroll">
+            <p class="ptile-tag">{% if tr %}Canlı görünüm{% else %}Live view{% endif %}</p>
+            <h3>{% if tr %}Saldırıyı geldiği yerden görün.{% else %}See an attack from where it comes.{% endif %}</h3>
+            <p class="ptile-line">{% if tr %}Her kaynak ve hedef, risk rengiyle, olay geldiği anda.{% else %}Every source and target, coloured by risk, the moment an event arrives.{% endif %}</p>
+            <a class="ptile-link" href="#real-attack">{% if tr %}Gerçek bir saldırıda izleyin{% else %}Watch it in a real attack{% endif %} <span aria-hidden="true">›</span></a>
+            <div class="ptile-shot ptile-shot-map">
+                <img class="shot-dark" src="/site/tile-map-{{ lang }}-dark.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="{% if tr %}Panelin kaynaktan hedefe bağlantı haritası{% else %}The panel's source-to-target connection map{% endif %}">
+                <img class="shot-light" src="/site/tile-map-{{ lang }}-light.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="">
+            </div>
+        </article>
+        <article class="ptile is-orange reveal-on-scroll">
+            <p class="ptile-tag">{% if tr %}İnsan onayı{% else %}Human approval{% endif %}</p>
+            <h3>{% if tr %}Ajan önerir.<br>Siz karar verirsiniz.{% else %}The agent proposes.<br>You decide.{% endif %}</h3>
+            <p class="ptile-line">{% if tr %}Kanıt, risk ve öngörülen etki tek kartta; engel süreli ve geri alınabilir.{% else %}Evidence, risk and predicted impact on one card; every block expires and can be rolled back.{% endif %}</p>
+            <a class="ptile-link" href="#decision">{% if tr %}Onay kartını inceleyin{% else %}Look at the approval card{% endif %} <span aria-hidden="true">›</span></a>
+            <div class="ptile-shot ptile-shot-approve">
+                <img class="shot-dark" src="/site/tile-approve-{{ lang }}-dark.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="{% if tr %}Panelde onay bekleyen bir IP engelleme önerisi{% else %}An IP block proposal awaiting approval in the panel{% endif %}">
+                <img class="shot-light" src="/site/tile-approve-{{ lang }}-light.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="">
+            </div>
+        </article>
+        <article class="ptile is-purple reveal-on-scroll">
+            <p class="ptile-tag">{% if tr %}Dijital ikiz{% else %}Digital twin{% endif %}</p>
+            <h3>{% if tr %}Engellemeden önce, neyi bozacağını görün.{% else %}Before you block, see what it would break.{% endif %}</h3>
+            <p class="ptile-line">{% if tr %}Port kapatma, izolasyon, yanal hareket: ağın kopyasında denenir, gerçeğe dokunulmaz.{% else %}Closing a port, isolating a host, lateral movement: tried on a copy of the network, never the real one.{% endif %}</p>
+            <a class="ptile-link" href="{% url 'workspace-login' %}">{% if tr %}Panelde deneyin{% else %}Try it in the panel{% endif %} <span aria-hidden="true">›</span></a>
+            <div class="ptile-shot ptile-shot-twin">
+                <img class="shot-dark" src="/site/tile-twin-{{ lang }}-dark.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="{% if tr %}Dijital ikizde bir veritabanı portu kapatılınca etkilenen servisler{% else %}Services affected when a database port is closed in the digital twin{% endif %}">
+                <img class="shot-light" src="/site/tile-twin-{{ lang }}-light.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="">
+            </div>
+        </article>
+        <article class="ptile is-green reveal-on-scroll">
+            <p class="ptile-tag">{% if tr %}Modeller{% else %}Models{% endif %}</p>
+            <h3>{% if tr %}Üç model, kurallarla<br>aynı testte.{% else %}Three models, tested<br>alongside the rules.{% endif %}</h3>
+            <p class="ptile-line">{% if tr %}Her model kararının gerekçesini gösterir: Shapley değerleri, hata dökümü, pencere duyarlılığı.{% else %}Each model shows why it decided: Shapley values, error breakdown, window sensitivity.{% endif %}</p>
+            <a class="ptile-link" href="#how">{% if tr %}Nasıl çalıştığını görün{% else %}See how it works{% endif %} <span aria-hidden="true">›</span></a>
+            <div class="ptile-shot ptile-shot-model">
+                <img class="shot-dark" src="/site/tile-model-{{ lang }}-dark.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="{% if tr %}XGBoost ile kuralların sınıf başına kesinliği{% else %}Per-class precision of XGBoost and the rules{% endif %}">
+                <img class="shot-light" src="/site/tile-model-{{ lang }}-light.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="">
+            </div>
+        </article>
+        <article class="ptile is-gray is-wide reveal-on-scroll">
+            <p class="ptile-tag">{% if tr %}MITRE ATT&amp;CK{% else %}MITRE ATT&amp;CK{% endif %}</p>
+            <h3>{% if tr %}Neyi gördüğünü de, göremediğini de söyler.{% else %}It tells you what it sees, and what it doesn’t.{% endif %}</h3>
+            <p class="ptile-line">{% if tr %}14 taktiğin hepsi listede; tanınan iki teknik gerçek trafikteki tetiklenmeleriyle.{% else %}All 14 tactics are listed; the two known techniques with their triggers in real traffic.{% endif %}</p>
+            <a class="ptile-link" href="#security">{% if tr %}Güvenlik modeli{% else %}Security model{% endif %} <span aria-hidden="true">›</span></a>
+            <div class="ptile-shot ptile-shot-attck">
+                <img class="shot-dark" src="/site/tile-attck-{{ lang }}-dark.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="{% if tr %}MITRE ATT&CK taktik tablosu: kapsanan iki teknik ve kapsanmayanlar{% else %}The MITRE ATT&CK tactic table: the two covered techniques and the rest{% endif %}">
+                <img class="shot-light" src="/site/tile-attck-{{ lang }}-light.webp?v={{ asset_v }}" loading="lazy" decoding="async" alt="">
+            </div>
+        </article>
+    </div>
+    <div class="bento bento-small">
+        <article class="tile reveal-on-scroll">
             <span class="kicker">CyberGuard</span>
             {% if tr %}
                 <h3>Panel verisini bilen güvenlik asistanı.</h3>
@@ -309,28 +362,6 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
                 <p>Advisor answers general questions, Analyst queries live events and incidents, and Response mode proposes actions, which still go through human approval.</p>
                 <div class="chips"><span>Advisor</span><span>Analyst</span><span>Response</span></div>
             {% endif %}
-        </article>
-        <article class="tile wide reveal-on-scroll">
-            <span class="kicker">{% if tr %}Açıklanabilir yapay zekâ{% else %}Explainable AI{% endif %}</span>
-            {% if tr %}
-                <h3>"Bu olay neden böyle sınıflandırıldı?"</h3>
-                <p>Her model kendi gerekçesini gösterir: XGBoost için Shapley değerleri, Autoencoder için özellik başına yeniden kurma hatası, LSTM için pencere duyarlılığı.</p>
-                <div class="chips"><span>Shapley</span><span>Hata dökümü</span><span>Pencere duyarlılığı</span></div>
-            {% else %}
-                <h3>"Why was this event classified this way?"</h3>
-                <p>Each model shows its own reasoning: Shapley values for XGBoost, per-feature reconstruction error for the autoencoder, window sensitivity for the LSTM.</p>
-                <div class="chips"><span>Shapley</span><span>Error breakdown</span><span>Window sensitivity</span></div>
-            {% endif %}
-        </article>
-        <article class="tile reveal-on-scroll">
-            <span class="kicker">MITRE ATT&amp;CK</span>
-            {% if tr %}<h3>Saldırılar tanıdık dilde.</h3><p>Her tür bir tekniğe eşlenir; matris neyi kapsadığını ve neyi henüz kapsamadığını dürüstçe gösterir.</p>{% else %}<h3>Attacks in a familiar language.</h3><p>Each type maps to a technique; the matrix shows honestly what it covers and what it doesn't yet.</p>{% endif %}
-            <div class="chips"><span>T1046</span><span>T1110</span></div>
-        </article>
-        <article class="tile reveal-on-scroll">
-            <span class="kicker">{% if tr %}Dijital ikiz{% else %}Digital twin{% endif %}</span>
-            {% if tr %}<h3>Önce dene, sonra uygula.</h3><p>Port kapatma, cihaz izolasyonu ya da kural değişikliğinin etkisi gerçek ağa dokunmadan hesaplanır.</p>{% else %}<h3>Try it first, then apply it.</h3><p>The impact of closing a port, isolating a device or changing a rule is computed without touching the real network.</p>{% endif %}
-            <div class="chips"><span>{% if tr %}6 senaryo{% else %}6 scenarios{% endif %}</span><span>{% if tr %}Yanal hareket{% else %}Lateral movement{% endif %}</span></div>
         </article>
         <article class="tile reveal-on-scroll">
             <span class="kicker">{% if tr %}Tehdit istihbaratı{% else %}Threat intelligence{% endif %}</span>

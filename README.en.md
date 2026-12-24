@@ -262,7 +262,15 @@ height). Only then does the panel tour start counting. The magnifier button in t
 enlarges the area under the pointer or finger 2.5×; while it is on the tour pauses, Esc closes it and the
 arrow keys move the lens. The tour images were shot at 2400×1500 for this. Image URLs carry a version made
 from their content (`?v=…`, `core/site_pages.asset_version`), so a changed image is never shown from the
-7-day browser cache. With reduced motion or without JS the laptop is in place from the start. Tests: `core/tests_panel_nav.py`.
+7-day browser cache. With reduced motion or without JS the laptop is in place from the start.
+
+**Platform tiles.** The landing page's Platform section is now five tiles laid out like apple.com's home
+page: Live view, Human approval, Digital twin, Models (including explainable AI) and MITRE ATT&CK. Each
+tile has its own light tint; at the bottom a real crop of the panel (synthetic data, documentation IP
+ranges) runs off the tile's edge. Crops exist in two languages × two themes (`/site/tile-*.webp`). The
+CyberGuard assistant and threat intelligence sit below in two small tiles. Taking the crops showed the IP
+labels overflowing the circles in the panel's digital-twin graph; the IP is now a second line under the
+device name. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
@@ -917,7 +925,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 982 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 985 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

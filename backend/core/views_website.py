@@ -59,6 +59,14 @@ SITE_ASSETS.update({
     for lang in ("tr", "en")
     for theme in ("light", "dark")
 })
+# Tanıtım sayfasındaki Platform karolarının görselleri: panelden alınmış kesitler × iki dil × iki tema.
+PLATFORM_TILES = ("map", "approve", "twin", "model", "attck")
+SITE_ASSETS.update({
+    f"tile-{tile}-{lang}-{theme}.webp": "image/webp"
+    for tile in PLATFORM_TILES
+    for lang in ("tr", "en")
+    for theme in ("light", "dark")
+})
 
 
 @lru_cache(maxsize=32)

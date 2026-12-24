@@ -342,8 +342,9 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .tg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .tg-head h3 { margin: 0; font-size: 13px; }
 .tg-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); margin: 0 14px 14px; }
-.sl-node text { fill: var(--text); font-size: 10px; }
-.sl-node circle { stroke: var(--panel-2); stroke-width: 2px; }
+.sl-node text { fill: var(--text); font-size: 11px; font-weight: 500; }
+.sl-node text.ip { fill: var(--muted); font-size: 10px; font-weight: 400; }
+.sl-node circle { stroke: var(--bg); stroke-width: 3px; }
 .sl-edge { stroke: var(--line); stroke-width: 1.4px; fill: none; }
 .sl-edge.cut { stroke: var(--bad); stroke-dasharray: 4 3; }
 .sl-edge.opened { stroke: var(--ok); stroke-dasharray: 4 3; }
@@ -1069,7 +1070,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         <h3>{% trans "Ağ etkisi" %}</h3>
         <div class="sl-graph-wrap">
           <div class="empty" id="sl-graph-empty">{% trans "Bir senaryo çalıştırın." %}</div>
-          <svg id="sl-graph" viewBox="0 0 560 220" hidden></svg>
+          <svg id="sl-graph" viewBox="0 0 560 222" hidden></svg>
         </div>
         <div class="sl-graph-legend" id="sl-graph-legend" hidden>
           <span><i class="sl-dot unaffected"></i>{% trans "Etkilenmiyor" %}</span>
@@ -3256,7 +3257,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
     empty.hidden = true; legend.hidden = false; setHidden(svg, false);
     const RANK = { indirect: 0, affected: 1, target: 2 };
-    const ROW_Y = [40, 110, 185];
+    const ROW_Y = [30, 100, 170];
     const rows = [[], [], []];
     for (const n of graph.nodes) rows[RANK[n.status] ?? 1].push(n);
     const pos = {};
@@ -3276,15 +3277,18 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const nodesG = svgEl('g', { class: 'sl-node' });
     for (const n of graph.nodes) {
       const p = pos[n.id]; if (!p) continue;
-      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 16 });
+      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 10 });
       circle.setAttribute('fill', `var(--${n.status === 'target' ? 'bad' : n.status === 'affected' ? 'warn' : n.status === 'indirect' ? 'info' : 'muted'})`);
       nodesG.append(circle);
-      const label = svgEl('text', { x: p.x, y: p.y + 30, 'text-anchor': 'middle' });
+      // Ad dairenin altında, IP onun altında soluk ikinci satır (eskiden IP dairenin içindeydi ve taşıyordu).
+      const label = svgEl('text', { x: p.x, y: p.y + 25, 'text-anchor': 'middle' });
       label.textContent = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
       nodesG.append(label);
-      const sub = svgEl('text', { x: p.x, y: p.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '9' });
-      sub.textContent = n.ip || '';
-      nodesG.append(sub);
+      if (n.ip) {
+        const sub = svgEl('text', { x: p.x, y: p.y + 38, 'text-anchor': 'middle', class: 'ip' });
+        sub.textContent = n.ip;
+        nodesG.append(sub);
+      }
     }
     svg.append(nodesG);
   }
@@ -3324,15 +3328,18 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const nodesG = svgEl('g', { class: 'sl-node' });
     for (const n of graph.nodes) {
       const p = pos[n.id]; if (!p) continue;
-      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 16 });
+      const circle = svgEl('circle', { cx: p.x, cy: p.y, r: 10 });
       circle.setAttribute('fill', `var(--${n.criticality === 'critical' ? 'bad' : n.criticality === 'high' ? 'warn' : n.criticality === 'medium' ? 'info' : 'muted'})`);
       nodesG.append(circle);
-      const label = svgEl('text', { x: p.x, y: p.y + 30, 'text-anchor': 'middle' });
+      // Ad dairenin altında, IP onun altında soluk ikinci satır (eskiden IP dairenin içindeydi ve taşıyordu).
+      const label = svgEl('text', { x: p.x, y: p.y + 25, 'text-anchor': 'middle' });
       label.textContent = n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name;
       nodesG.append(label);
-      const sub = svgEl('text', { x: p.x, y: p.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': '9' });
-      sub.textContent = n.ip || '';
-      nodesG.append(sub);
+      if (n.ip) {
+        const sub = svgEl('text', { x: p.x, y: p.y + 38, 'text-anchor': 'middle', class: 'ip' });
+        sub.textContent = n.ip;
+        nodesG.append(sub);
+      }
     }
     svg.append(nodesG);
   }

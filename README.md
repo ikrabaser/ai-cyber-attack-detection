@@ -257,6 +257,13 @@ durur, Esc kapatır, klavyede ok tuşları merceği taşır. Tur görselleri bun
 Görsel adreslerinde içerikten üretilen bir sürüm var (`?v=…`, `core/site_pages.asset_version`); görsel
 değişince tarayıcı eskisini 7 günlük önbellekten göstermez. Hareket azaltma tercihinde ve JS yokken dizüstü
 baştan yerindedir.
+
+**Platform karoları.** Tanıtım sayfasının Platform bölümü apple.com ana sayfasındaki düzende beş karo:
+Canlı görünüm, İnsan onayı, Dijital ikiz, Modeller (açıklanabilir yapay zekâ dahil) ve MITRE ATT&CK. Her
+karonun kendi açık renk tonu var; altta panelin gerçek bir kesiti (yapay veri, dokümantasyon IP aralıkları)
+karonun kenarından taşar. Kesitler iki dil × iki tema (`/site/tile-*.webp`). CyberGuard asistanı ve tehdit
+istihbaratı altında iki küçük karoda. Kesitler çekilirken panelin dijital ikiz grafiğinde IP etiketlerinin
+dairelerden taştığı görüldü; IP artık cihaz adının altında ikinci satır.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
@@ -876,7 +883,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 982 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 985 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

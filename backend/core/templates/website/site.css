@@ -55,6 +55,9 @@
     --tour-bg: #161617;
     --tour-active: #2c2c2e;
     --card-shadow: none;
+    --tint-blue: #0b1a2c; --tint-orange: #261607; --tint-purple: #1b1330; --tint-green: #0c2014; --tint-gray: #161617;
+    --tag-blue: #4c9bff; --tag-orange: #ffb340; --tag-purple: #b392ff; --tag-green: #30d158; --tag-gray: #86868b;
+    --shot-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 16px 40px rgba(0, 0, 0, .6);
 }
 
 :root[data-theme="light"] {
@@ -87,6 +90,9 @@
     --tour-bg: #f5f5f7;
     --tour-active: #fff;
     --card-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05);
+    --tint-blue: #eef5ff; --tint-orange: #fff3e6; --tint-purple: #f3effd; --tint-green: #ecf7ef; --tint-gray: #f5f5f7;
+    --tag-blue: #0066cc; --tag-orange: #b25000; --tag-purple: #6e3fd1; --tag-green: #1f7a3a; --tag-gray: #6e6e73;
+    --shot-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px rgba(0, 0, 0, .08);
 }
 
 :root {
@@ -938,3 +944,36 @@ button, input { font: inherit; letter-spacing: inherit; }
 .loupe[hidden] { display: none; }
 .loupe-hint { position: absolute; left: 50%; bottom: 3.2%; z-index: 4; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 980px; background: rgba(29, 29, 31, .72); color: #f5f5f7; font-size: 12px; white-space: nowrap; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .loupe-hint[hidden] { display: none; }
+
+/* Platform karoları (apple.com ana sayfasındaki düzen): her karo bir parçayı anlatır; altta panelin
+   gerçek bir kesiti karonun kenarından taşar. Renk yalnızca zeminde ve küçük etikette. */
+.ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ptile { display: flex; flex-direction: column; min-height: 560px; padding: 44px 0 0; border-radius: 28px; overflow: hidden; text-align: center; background: var(--tint-gray); }
+.ptile.is-wide { grid-column: span 2; min-height: 520px; }
+.ptile.is-blue { background: var(--tint-blue); } .ptile.is-blue .ptile-tag { color: var(--tag-blue); }
+.ptile.is-orange { background: var(--tint-orange); } .ptile.is-orange .ptile-tag { color: var(--tag-orange); }
+.ptile.is-purple { background: var(--tint-purple); } .ptile.is-purple .ptile-tag { color: var(--tag-purple); }
+.ptile.is-green { background: var(--tint-green); } .ptile.is-green .ptile-tag { color: var(--tag-green); }
+.ptile.is-gray .ptile-tag { color: var(--tag-gray); }
+.ptile-tag { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.ptile h3 { max-width: 520px; margin: 8px auto 0; padding: 0 32px; font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -.03em; }
+.ptile-line { max-width: 470px; margin: 12px auto 0; padding: 0 32px; font-size: 17px; line-height: 1.45; color: var(--muted); letter-spacing: -.02em; }
+.ptile-link { align-self: center; margin-top: 16px; font-size: 17px; letter-spacing: -.02em; }
+.ptile-shot { flex: none; width: 92%; margin: 32px 0 0 8%; margin-top: auto; padding-top: 32px; }
+.ptile-shot img { display: block; width: 100%; box-sizing: border-box; padding: 18px 20px 0; border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: var(--shot-shadow); }
+.ptile-shot-approve { width: 165%; }
+.ptile-shot-model { width: 130%; }
+.ptile-shot-twin { width: 118%; margin-left: 8%; }
+.ptile.is-wide .ptile-shot { width: 86%; margin-left: 7%; }
+.bento-small { margin-top: 20px; }
+.bento-small .tile { grid-column: span 3; }
+@media (max-width: 1000px) {
+    .ptile h3 { font-size: 28px; }
+    .ptile { min-height: 480px; }
+}
+@media (max-width: 760px) {
+    .ptiles { grid-template-columns: 1fr; }
+    .ptile.is-wide { grid-column: span 1; }
+    .ptile.is-wide .ptile-shot { width: 150%; margin-left: 8%; }
+    .bento-small .tile { grid-column: span 6; }
+}
