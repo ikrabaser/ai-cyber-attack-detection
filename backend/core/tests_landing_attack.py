@@ -101,3 +101,33 @@ class TwinGraphLabelTests(TestCase):
         html = open("core/templates/core/panel.html", encoding="utf-8").read()
         self.assertIn(".sl-node text.ip {", html)
         self.assertNotIn("'font-size': '9'", html)
+
+
+@override_settings(SITE_LANDING_ENABLED=True)
+class ResultsRowTests(TestCase):
+    """Sonuçlar satırındaki sayılar elle yazıldı; burada core/ml_report.json ile tutarlı mı diye bakılır.
+    Model yeniden eğitilip rapor değişirse bu test kırılır ve sayfadaki sayıların güncellenmesi gerekir."""
+
+    def setUp(self):
+        import json
+        from pathlib import Path
+
+        self.report = json.loads((Path(__file__).resolve().parent / "ml_report.json").read_text())
+        self.body = self.client.get("/").content.decode()
+
+    def test_model_numbers_match_the_report(self):
+        rules, xgb = self.report["rules"], self.report["xgb"]
+        self.assertIn(f"{rules['macro_f1']:.3f}".replace(".", ","), self.body)
+        self.assertIn(f"XGBoost {xgb['macro_f1']:.3f}".replace(".", ","), self.body)
+        self.assertIn(f"%{rules['fpr'] * 100:.2f}".replace(".", ","), self.body)
+        row = next(r for r in self.report["label_noise"]["rows"] if r["method"] == "kurallar" and r["evaluation"] == "tüm test")
+        self.assertIn(f"{row['normals']:,}".replace(",", ".") + f" normal pencerede {row['false_alarms']}", self.body)
+
+    def test_lab_numbers_match_the_report(self):
+        method = next(m for m in self.report["lab"]["methods"] if m["name"] == "Kurallar (ssh.log ile)")
+        caught = method["hits"]["port_scan"][0] + method["hits"]["brute_force"][0]
+        total = method["hits"]["port_scan"][1] + method["hits"]["brute_force"][1]
+        self.assertIn(f"{caught}/{total}", self.body)
+
+    def test_hero_network_is_decorative(self):
+        self.assertIn('<canvas class="intro-net" id="intro-net" aria-hidden="true"></canvas>', self.body)

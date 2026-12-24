@@ -177,12 +177,27 @@ button, input { font: inherit; letter-spacing: inherit; }
 
 /* Tanıtım sayfasının girişi: ortada başlık ve düğmeler, altında geniş dizüstü turu. */
 .intro {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 88px var(--gutter) 40px;
     overflow-x: clip;
 }
+/* Başlığın arkasındaki soluk ağ: ortada (yazının arkasında) ve aşağıda (dizüstüne doğru) iyice söner. */
+.intro-net {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 0;
+    width: 100%;
+    height: 560px;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 34% 46% at 50% 38%, transparent 0, transparent 55%, #000 100%), linear-gradient(#000 60%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: radial-gradient(ellipse 34% 46% at 50% 38%, transparent 0, transparent 55%, #000 100%), linear-gradient(#000 60%, transparent);
+    mask-composite: intersect;
+}
+.intro-text, .intro .product { position: relative; z-index: 1; }
 .intro-text { max-width: 760px; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .intro h1 { margin: 0; font-size: 64px; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
 .intro .lede { max-width: 600px; font-size: 21px; }
@@ -974,3 +989,18 @@ button, input { font: inherit; letter-spacing: inherit; }
     .ptile-shot, .ptile.is-wide .ptile-shot { width: 88%; }
     .bento-small .tile { grid-column: span 6; }
 }
+
+
+/* Ölçülen sonuçlar: dört sayı, kaydırınca sırayla yerine oturur (sayaç gibi saymaz). */
+.results { border-top: 1px solid var(--line-soft); }
+.results-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0; }
+.result { display: flex; flex-direction: column; padding-top: 20px; border-top: 1px solid var(--line); }
+.result dt { order: 2; margin-top: 10px; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+.result-value { order: 1; margin: 0; font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.result-value small { font-size: 28px; font-weight: 600; letter-spacing: -.02em; color: var(--muted); }
+.result-note { order: 3; margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); letter-spacing: -.012em; }
+.js .results-row .result:nth-child(2) { transition-delay: .08s; }
+.js .results-row .result:nth-child(3) { transition-delay: .16s; }
+.js .results-row .result:nth-child(4) { transition-delay: .24s; }
+@media (max-width: 1000px) { .results-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .result-value { font-size: 52px; } }
+@media (max-width: 600px) { .results-row { grid-template-columns: 1fr; gap: 24px; } }

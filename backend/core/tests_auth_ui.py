@@ -108,7 +108,10 @@ class LoginPageAssetsTests(TestCase):
             self.assertIn("img-src 'self' data:", csp, url)
             body = resp.content.decode()
             self.assertNotIn("fonts.googleapis", body, url)
-            self.assertNotIn("<canvas", body, url)  # eski animasyonlu sahne kaldırıldı
+            # Eski animasyonlu sahne kaldırıldı; tanıtım sayfasında yalnızca başlığın arkasındaki soluk,
+            # süs amaçlı ağ var (aria-hidden), giriş sayfasında hiç yok.
+            canvases = re.findall(r"<canvas[^>]*>", body)
+            self.assertEqual(canvases, ['<canvas class="intro-net" id="intro-net" aria-hidden="true">'] if url == "/" else [], url)
         body = self.client.get("/").content.decode()
         for view in ("live", "actions", "models"):
             self.assertIn(f'src="/site/panel-{view}-tr-dark.webp?v=', body)

@@ -18,6 +18,7 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
 {% block content %}
 <!-- 1 · Tanıtım ---------------------------------------------------------------- -->
 <section class="intro" aria-labelledby="intro-title">
+    <canvas class="intro-net" id="intro-net" aria-hidden="true"></canvas>
     <div class="intro-text">
         {% if tr %}
             <h1 id="intro-title">Tehdidi görün.<br>Kararı siz verin.</h1>
@@ -429,6 +430,37 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
 </section>
 
 <!-- 8 · Kapanış ----------------------------------------------------------------- -->
+<!-- Ölçülen sonuçlar: core/ml_report.json (çevrimdışı test, 21 Kasım 2026) ve lab kayıtları (24 Aralık 2026). -->
+<section class="section results" id="results" aria-labelledby="results-title">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Ölçülen sonuçlar{% else %}Measured results{% endif %}</p>
+        <h2 class="section-title" id="results-title">{% if tr %}Sayılar, kendi<br>testlerimizden.{% else %}Numbers from<br>our own tests.{% endif %}</h2>
+        <p class="section-lede">{% if tr %}Model sonuçları LycoS-IDS2017 üzerinde zamana göre ayrılmış çevrimdışı testten (29.600 pencere); diğerleri kendi izole laboratuvarımızdan.{% else %}Model results come from an offline, time-split test on LycoS-IDS2017 (29,600 windows); the rest from our own isolated lab.{% endif %}</p>
+    </div>
+    <dl class="results-row">
+        <div class="result reveal-on-scroll">
+            <dt>{% if tr %}Makro F1, kurallar{% else %}Macro F1, rules{% endif %}</dt>
+            <dd class="result-value">{% if tr %}0,908{% else %}0.908{% endif %}</dd>
+            <dd class="result-note">{% if tr %}XGBoost 0,896, aynı testte{% else %}XGBoost 0.896 on the same test{% endif %}</dd>
+        </div>
+        <div class="result reveal-on-scroll">
+            <dt>{% if tr %}Yanlış alarm, kurallar{% else %}False alarms, rules{% endif %}</dt>
+            <dd class="result-value">{% if tr %}%0,02{% else %}0.02%{% endif %}</dd>
+            <dd class="result-note">{% if tr %}29.289 normal pencerede 7{% else %}7 in 29,289 normal windows{% endif %}</dd>
+        </div>
+        <div class="result reveal-on-scroll">
+            <dt>{% if tr %}Laboratuvar saldırıları{% else %}Lab attacks{% endif %}</dt>
+            <dd class="result-value">11/11</dd>
+            <dd class="result-note">{% if tr %}7 port tarama, 4 parola denemesi penceresi; kurallar ve ssh.log{% else %}7 port-scan and 4 password-guessing windows; rules with ssh.log{% endif %}</dd>
+        </div>
+        <div class="result reveal-on-scroll">
+            <dt>{% if tr %}Saldırıdan engele{% else %}Attack to block{% endif %}</dt>
+            <dd class="result-value">≤98 <small>{% if tr %}sn{% else %}s{% endif %}</small></dd>
+            <dd class="result-note">{% if tr %}İnsan onayı dahil · <a href="#real-attack">gerçek saldırı</a>{% else %}Including human approval · <a href="#real-attack">the real attack</a>{% endif %}</dd>
+        </div>
+    </dl>
+</section>
+
 <section class="closing section alt">
     <h2 class="section-title reveal-on-scroll">{% if tr %}Çalışma alanınız hazır.{% else %}Your workspace is ready.{% endif %}</h2>
     <p class="section-lede reveal-on-scroll">{% if tr %}Hesabınızı yöneticiniz açar. Oturum açtığınızda panel burada seçtiğiniz dilde ve temada açılır.{% else %}Your administrator creates your account. When you sign in, the panel opens in the language and theme you chose here.{% endif %}</p>
@@ -650,6 +682,74 @@ giriş adresine ulaşan biri modeller, roller ve güvenlik kuralları hakkında 
             }, { threshold: 0.45 }).observe(ra.querySelector(".ra-figure"));
         }
         paint(); sync();
+    }
+
+
+    // Başlığın arkasındaki soluk ağ: solda kaynaklar, sağda hedefler; bağlantılarda noktalar yavaşça akar,
+    // arada bir bağlantı kısa süre kırmızıya döner. Yalnızca süs (aria-hidden). Hareket azaltma tercihinde
+    // tek kare çizilir; bölüm ekranda değilken ya da sekme arka plandayken çizim durur.
+    const net = document.getElementById("intro-net");
+    if (net && net.getContext) {
+        const ctx = net.getContext("2d");
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let rnd = 7;
+        const rand = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+        const SRC = Array.from({ length: 9 }, (_, i) => ({ x: 0.04 + rand() * 0.16, y: 0.1 + i * 0.09 + rand() * 0.04 }));
+        const DST = Array.from({ length: 5 }, (_, i) => ({ x: 0.84 + rand() * 0.1, y: 0.16 + i * 0.16 + rand() * 0.05 }));
+        const EDGES = [];
+        SRC.forEach((s, i) => { EDGES.push({ a: s, b: DST[i % DST.length] }); if (rand() > 0.45) EDGES.push({ a: s, b: DST[Math.floor(rand() * DST.length)] }); });
+        EDGES.forEach((e) => { e.lift = 0.08 + rand() * 0.22; e.phase = rand(); e.speed = 0.04 + rand() * 0.05; e.alert = 0; });
+        let w = 0, h = 0, colors = {}, visible = true, raf = 0, last = 0, nextAlert = 2500;
+        const size = () => {
+            const r = net.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+            w = r.width; h = r.height; net.width = Math.round(w * dpr); net.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const cs = getComputedStyle(document.documentElement);
+            colors = { line: cs.getPropertyValue("--text").trim() || "#888", bad: cs.getPropertyValue("--danger").trim() || "#f55" };
+        };
+        const pt = (e, t) => {
+            const ax = e.a.x * w, ay = e.a.y * h, bx = e.b.x * w, by = e.b.y * h;
+            const cx = (ax + bx) / 2, cy = Math.min(ay, by) - e.lift * h;
+            const u = 1 - t;
+            return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by, cx, cy];
+        };
+        const draw = (dt) => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.lineWidth = 1;
+            for (const e of EDGES) {
+                e.phase = (e.phase + e.speed * dt / 1000) % 1;
+                if (e.alert > 0) e.alert = Math.max(0, e.alert - dt / 1800);
+                const [, , cx, cy] = pt(e, 0);
+                ctx.globalAlpha = 0.14 + e.alert * 0.45;
+                ctx.strokeStyle = e.alert > 0.02 ? colors.bad : colors.line;
+                ctx.beginPath(); ctx.moveTo(e.a.x * w, e.a.y * h); ctx.quadraticCurveTo(cx, cy, e.b.x * w, e.b.y * h); ctx.stroke();
+                const [px, py] = pt(e, e.phase);
+                ctx.globalAlpha = 0.28 + e.alert * 0.6;
+                ctx.fillStyle = e.alert > 0.02 ? colors.bad : colors.line;
+                ctx.beginPath(); ctx.arc(px, py, 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 0.42; ctx.fillStyle = colors.line;
+            for (const n of SRC.concat(DST)) { ctx.beginPath(); ctx.arc(n.x * w, n.y * h, 2.4, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 1;
+        };
+        const frame = (now) => {
+            const dt = Math.min(64, now - (last || now)); last = now;
+            nextAlert -= dt;
+            if (nextAlert <= 0) { EDGES[Math.floor(rand() * EDGES.length)].alert = 1; nextAlert = 3500 + rand() * 3000; }
+            draw(dt);
+            raf = requestAnimationFrame(frame);
+        };
+        const run = () => {
+            cancelAnimationFrame(raf); last = 0;
+            if (still.matches || !visible || document.hidden) { draw(0); return; }
+            raf = requestAnimationFrame(frame);
+        };
+        size(); run();
+        window.addEventListener("resize", () => { size(); run(); });
+        document.addEventListener("visibilitychange", run);
+        still.addEventListener("change", run);
+        new MutationObserver(() => { size(); run(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        if ("IntersectionObserver" in window) new IntersectionObserver((en) => { visible = en[0].isIntersecting; run(); }).observe(net);
     }
 
 })();

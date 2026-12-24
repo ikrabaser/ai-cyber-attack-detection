@@ -264,6 +264,14 @@ karonun kendi açık renk tonu var; altta panelin gerçek bir kesiti (yapay veri
 karonun kenarından taşar. Kesitler iki dil × iki tema (`/site/tile-*.webp`). CyberGuard asistanı ve tehdit
 istihbaratı altında iki küçük karoda. Kesitler çekilirken panelin dijital ikiz grafiğinde IP etiketlerinin
 dairelerden taştığı görüldü; IP artık cihaz adının altında ikinci satır.
+
+**Başlığın arkasında soluk ağ ve ölçülen sonuçlar.** Tanıtım sayfasının başlığının arkasında yalnızca süs
+olan (aria-hidden) soluk bir ağ çizilir: solda kaynaklar, sağda hedefler, bağlantılarda yavaşça akan
+noktalar; arada bir bağlantı kısa süre kırmızıya döner. Yazının arkasında ve dizüstüne doğru söner;
+hareket azaltma tercihinde tek kare çizilir, ekranda değilken çizim durur. Kapanış bölümünden önce
+"Ölçülen sonuçlar" satırı: kuralların makro F1'i 0,908 (XGBoost 0,896), yanlış alarm %0,02 (29.289
+normal pencerede 7), laboratuvarda 11/11 saldırı penceresi, saldırıdan engele ≤98 sn (insan onayı dahil).
+Sayılar elle yazıldı; `core/tests_landing_attack.py` bunları `core/ml_report.json` ile karşılaştırır.
 Testler: `core/tests_panel_nav.py`.
 
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
@@ -883,7 +891,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 985 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 988 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

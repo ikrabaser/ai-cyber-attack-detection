@@ -270,7 +270,16 @@ tile has its own light tint; at the bottom a real crop of the panel (synthetic d
 ranges) runs off the tile's edge. Crops exist in two languages × two themes (`/site/tile-*.webp`). The
 CyberGuard assistant and threat intelligence sit below in two small tiles. Taking the crops showed the IP
 labels overflowing the circles in the panel's digital-twin graph; the IP is now a second line under the
-device name. Tests: `core/tests_panel_nav.py`.
+device name.
+
+**A faint network behind the headline, and measured results.** Behind the landing page headline a purely
+decorative (aria-hidden) faint network is drawn: sources on the left, targets on the right, dots moving
+slowly along the links, and now and then a link briefly turns red. It fades out behind the text and
+towards the laptop; with reduced motion a single frame is drawn, and drawing stops while it is off screen.
+Before the closing section a "Measured results" row: rules macro F1 0.908 (XGBoost 0.896), 0.02% false
+alarms (7 in 29,289 normal windows), 11/11 attack windows caught in the lab, ≤98 s from attack to block
+(including human approval). The numbers are written by hand; `core/tests_landing_attack.py` checks them
+against `core/ml_report.json`. Tests: `core/tests_panel_nav.py`.
 
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
@@ -925,7 +934,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 985 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 988 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).
