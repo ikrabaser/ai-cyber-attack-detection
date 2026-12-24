@@ -354,6 +354,10 @@ button, input { font: inherit; letter-spacing: inherit; }
 .error-message + .login-form { margin-top: 14px; }
 .error-message ul { margin: 4px 0 0; padding-left: 18px; }
 
+/* Şifremi unuttum bağlantısı */
+.forgot { margin: 16px 0 0; text-align: center; font-size: 14px; }
+.forgot a { display: inline-block; padding: 6px 4px; }
+
 /* Davet sayfası */
 .signin-back { margin-top: 30px; }
 .invite-meta {

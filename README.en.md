@@ -112,6 +112,20 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   acceptance and revocation are audited. Password rules: at least 12 characters, not all digits, not
   similar to the username or email, not a commonly used password (`AUTH_PASSWORD_VALIDATORS`). Tests:
   `core/tests_invitations.py`.
+- **Forgot password** (`core/password_reset.py`, `/password-reset/`): the link on the sign-in page asks
+  for an email address; the answer is the SAME whether or not an account exists ("if an account uses this
+  address, a link will arrive"). The email is sent from a background task (`send_password_reset_email`,
+  `mail` queue), not inside the request: the response does the same work either way, so its timing doesn't
+  reveal whether the account exists. The link uses Django's token (not stored; it stops working once the
+  password changes or the user signs in; `PASSWORD_RESET_TIMEOUT`, 1 hour by default) and takes its address
+  from `PANEL_BASE_URL`, not the Host header (a forged Host header can't put a link to an attacker's site
+  into the email). Rate limits: 3 per hour for the same email, 10 per hour from the same IP
+  (`PASSWORD_RESET_MAX_PER_EMAIL`, `PASSWORD_RESET_MAX_PER_IP`); over the limit the answer is still the
+  same, only no email goes out. The email address is not stored in plain text (HMAC) and is not written to
+  the audit log. Changing the password lifts that account's sign-in lock and ends sessions on other
+  devices. Without `EMAIL_HOST`, the page points to the administrator, who can run
+  `docker compose exec backend python manage.py password_reset_link <user>` to create a single-use link to
+  pass on. Tests: `core/tests_password_reset.py`.
 - **Sign-in page (`/login/`):** the error message is tied to the fields (`aria-describedby`/`aria-invalid`),
   a Caps Lock warning, a loading state that prevents double submission, click targets of at least 24 px
   (WCAG 2.2), and a fused (two-row) floating-label form. The light/dark theme button uses the same setting

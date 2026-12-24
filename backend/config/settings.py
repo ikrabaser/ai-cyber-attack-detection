@@ -117,6 +117,12 @@ SITE_LANDING_ENABLED = env_bool("SITE_LANDING_ENABLED", True)
 # Davet bağlantısının geçerlilik süresi (saat). Bağlantı tek kullanımlıktır (bkz. core/invitations.py).
 INVITE_TTL_HOURS = int(env("INVITE_TTL_HOURS", "72"))
 
+# Şifremi unuttum (bkz. core/password_reset.py): bağlantı bu kadar saniye geçerli (Django ayarı) ve
+# saatte en fazla bu kadar istek (aynı e-posta / aynı IP). Sınır aşılınca yanıt aynı, e-posta gitmez.
+PASSWORD_RESET_TIMEOUT = int(env("PASSWORD_RESET_TIMEOUT", "3600"))
+PASSWORD_RESET_MAX_PER_EMAIL = int(env("PASSWORD_RESET_MAX_PER_EMAIL", "3"))
+PASSWORD_RESET_MAX_PER_IP = int(env("PASSWORD_RESET_MAX_PER_IP", "10"))
+
 LANGUAGE_CODE = "tr"
 LANGUAGES = [
     ("tr", "Türkçe"),

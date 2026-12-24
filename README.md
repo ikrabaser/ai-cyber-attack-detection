@@ -110,6 +110,19 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   `invite --revoke <e-posta>`); oluşturma, kabul ve iptal denetim kaydına düşer. Şifre kuralları: en az
   12 karakter, yalnızca rakam olamaz, kullanıcı adına/e-postaya benzeyemez, çok bilinen şifrelerden
   olamaz (`AUTH_PASSWORD_VALIDATORS`). Testler: `core/tests_invitations.py`.
+- **Şifremi unuttum** (`core/password_reset.py`, `/password-reset/`): giriş sayfasındaki bağlantıdan
+  e-posta adresi istenir; hesap var olsun olmasın AYNI yanıt verilir ("bu adrese bağlı bir hesap varsa
+  bağlantı gelir"). E-posta isteğin içinde değil arka plan görevinde (`send_password_reset_email`,
+  `mail` kuyruğu) gönderilir: yanıt her durumda aynı işi yapar, süresinden hesabın varlığı çıkarılamaz.
+  Bağlantı Django'nun belirteciyle kurulur (veritabanında saklanmaz; şifre değişince ya da oturum
+  açılınca geçersiz olur; `PASSWORD_RESET_TIMEOUT`, varsayılan 1 saat) ve adresi Host başlığından değil
+  `PANEL_BASE_URL`'den alır (sahte Host başlığıyla saldırganın sitesine giden bir bağlantı e-postaya
+  yazdırılamaz). İstek sınırı: aynı e-postaya saatte 3, aynı IP'den saatte 10 (`PASSWORD_RESET_MAX_PER_EMAIL`,
+  `PASSWORD_RESET_MAX_PER_IP`); sınır aşılınca yanıt yine aynı, yalnızca e-posta gitmez. E-posta adresi
+  açık metin saklanmaz (HMAC özeti) ve denetim kaydına yazılmaz. Şifre değişince o hesabın giriş kilidi
+  kalkar ve başka cihazlardaki oturumlar kapanır. `EMAIL_HOST` ayarlı değilse sayfa yöneticiye yönlendirir;
+  yönetici `docker compose exec backend python manage.py password_reset_link <kullanıcı>` ile tek
+  kullanımlık bağlantı üretip kişiye iletir. Testler: `core/tests_password_reset.py`.
 - **Giriş sayfası (`/login/`):** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock
   uyarısı, çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), birleşik
   (iki satırlı) kayan etiketli form. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da

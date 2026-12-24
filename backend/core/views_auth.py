@@ -10,6 +10,7 @@ from django.utils.translation import get_language
 
 from . import audit, login_throttle, rbac
 from .views_invite import WELCOME_SESSION_KEY
+from .views_password import RESET_DONE_SESSION_KEY
 
 UNKNOWN_ACCOUNT = "(bilinmeyen hesap)"
 
@@ -89,12 +90,13 @@ class WorkspaceLoginView(LoginView):
         return response
 
     def get_initial(self):
-        # Davetle hesap açılınca kullanıcı adı hazır gelsin (bkz. views_invite). Yalnızca bir kez.
+        # Davetle hesap açılınca ya da şifre sıfırlanınca kullanıcı adı hazır gelsin. Yalnızca bir kez.
         initial = super().get_initial()
         if self.request.method == "GET":
             self.welcome_username = self.request.session.pop(WELCOME_SESSION_KEY, "")
-            if self.welcome_username:
-                initial["username"] = self.welcome_username
+            self.reset_username = self.request.session.pop(RESET_DONE_SESSION_KEY, "")
+            if self.welcome_username or self.reset_username:
+                initial["username"] = self.welcome_username or self.reset_username
         return initial
 
     def get_success_url(self):
@@ -131,6 +133,7 @@ class WorkspaceLoginView(LoginView):
         context["lockout_minutes"] = math.ceil(settings.LOGIN_LOCKOUT_SECONDS / 60)
         context["landing_enabled"] = settings.SITE_LANDING_ENABLED
         context["welcome_username"] = getattr(self, "welcome_username", "")
+        context["reset_username"] = getattr(self, "reset_username", "")
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )

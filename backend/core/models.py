@@ -587,3 +587,18 @@ class Invitation(models.Model):
     @property
     def is_usable(self):
         return self.state() == "pending"
+
+
+class PasswordResetRequest(models.Model):
+    """Bir "şifremi unuttum" isteği (bkz. core/password_reset.py). Yalnızca istek sınırı için tutulur:
+    e-posta adresi açık metin saklanmaz, anahtarlı özeti (HMAC) durur. Bir günden eski kayıtlar silinir."""
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    email_key = models.CharField(max_length=64, db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.ip or '-'}"

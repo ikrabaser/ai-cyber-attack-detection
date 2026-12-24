@@ -94,3 +94,10 @@ def refresh_observed_topology(timestamp):
     """Saatte bir: What-If Analizi'nin OBSERVED bağımlılık kenarlarını Event geçmişinden yeniden
     üretir (bkz. topology.py). MANUAL (elle girilmiş) kayıtlara dokunmaz; dış ağa çıkmaz."""
     return topology.refresh_observed_dependencies()
+
+
+@app.task(queue="mail")
+def send_password_reset_email(email):
+    from . import password_reset
+
+    password_reset.send_for_email(email)
