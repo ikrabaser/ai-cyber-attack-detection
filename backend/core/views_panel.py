@@ -391,9 +391,22 @@ def topology_view(request):
     core/models.py: Device, FirewallRule — elle girilir, admin'den düzenlenir). Salt okunur envanter
     listesi; CyberGuard sohbetindeki simulate_what_if_*/assess_what_if_* araçlarıyla AYNI veriye
     bakar (bkz. core/whatif.py)."""
+    # (hedef cihaz, port, protokol) → bu porta bağımlı cihaz sayısı; formda en çok bağımlısı olan servis
+    # varsayılan seçilsin ve listede görünsün diye.
+    dependents = {}
+    for dev_id, port, proto in Dependency.objects.values_list("target_device_id", "target_port", "protocol"):
+        dependents[(dev_id, port, proto)] = dependents.get((dev_id, port, proto), 0) + 1
     devices = [
-        {"id": d.pk, "name": d.name, "ip": d.ip_address, "criticality": d.criticality, "role": d.role}
-        for d in Device.objects.order_by("name")
+        {
+            "id": d.pk, "name": d.name, "ip": d.ip_address, "criticality": d.criticality, "role": d.role,
+            # "Bir portu kapatırsam" senaryosunda port elle yazılmasın, cihazın kayıtlı servislerinden seçilsin.
+            "services": [
+                {"port": s.port, "protocol": s.protocol, "name": s.name,
+                 "dependents": dependents.get((d.pk, s.port, s.protocol), 0)}
+                for s in sorted(d.services.all(), key=lambda s: (s.port, s.protocol))
+            ],
+        }
+        for d in Device.objects.order_by("name").prefetch_related("services")
     ]
     rules = [
         {

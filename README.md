@@ -576,6 +576,9 @@ topolojisi/cihaz bağımlılıkları/firewall kuralları üzerinden deterministi
 motoru (`core/whatif.py`) çalıştırabiliyor. Beş senaryo:
 
 1. **Bir portu kapatırsam?** (`close_port`) — o porta bağımlı cihazları ve kritikliklerini listeler.
+   Panelde port elle yazılmaz: cihaz seçilince o cihazın kayıtlı servisleri, kaçar cihazın bağımlı
+   olduğuyla listelenir ve en çok bağımlısı olan seçili gelir (listede olmayan bir port için
+   "Başka bir port…"). Sonuç cümleleri arayüz dilini izler.
 2. **Bir cihazı izole edersem?** (`isolate_host`) — hem ona bağımlı olanları hem onun bağımlı
    olduklarını (iki yönlü) listeler.
 3. **Bir firewall kuralını değiştirirsem/devre dışı bırakırsam?** (`firewall_rule_change`) — kuralın
@@ -916,7 +919,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 995 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 998 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

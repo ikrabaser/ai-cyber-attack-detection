@@ -589,6 +589,9 @@ scenarios:
 
 1. **What if I close a port?** (`close_port`) — lists the devices that depend on that port and their
    criticality.
+   In the panel the port is not typed in: once a device is picked, its recorded services are listed with
+   how many devices depend on each, and the one with the most dependents is preselected ("Another port…"
+   covers a port that isn't listed). The result notes follow the interface language.
 2. **What if I isolate a device?** (`isolate_host`) — lists both the devices that depend on it and the
    devices it depends on (both directions).
 3. **What if I change/disable a firewall rule?** (`firewall_rule_change`) — re-evaluates all known
@@ -960,7 +963,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 995 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 998 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

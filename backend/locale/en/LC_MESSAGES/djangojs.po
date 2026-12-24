@@ -1389,3 +1389,17 @@ msgid "%(n)s öneri kararını bekliyor."
 msgid_plural "%(n)s öneri kararını bekliyor."
 msgstr[0] "%(n)s proposal awaits your decision."
 msgstr[1] "%(n)s proposals await your decision."
+
+msgid "Bu cihazda kayıtlı servis yok"
+msgstr "No services recorded on this device"
+
+msgid "Başka bir port…"
+msgstr "Another port…"
+
+msgid "önce cihaz seç"
+msgstr "select a device first"
+
+msgid "%(n)s cihaz bağımlı"
+msgid_plural "%(n)s cihaz bağımlı"
+msgstr[0] "%(n)s device depends on it"
+msgstr[1] "%(n)s devices depend on it"

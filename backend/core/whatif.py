@@ -4,21 +4,23 @@ deterministik bir hesaplamayla cevap üretir. Hiçbir fonksiyon veritabanını D
 ve hiçbiri bir LLM çağırmaz — CyberGuard (core/copilot.py) bu modülün ÇIKTISINI bir araç sonucu
 olarak alır ve YALNIZCA burada hesaplanan gerçek verileri yorumlar; kendi tahminini üretmez.
 
-Her fonksiyon bir dict döner: bulunamayan/ geçersiz girdi için {"error": "..."}; aksi halde
+Her fonksiyon bir dict döner: bulunamayan/ geçersiz girdi için {"error": gettext("...")}; aksi halde
 senaryoya özgü alanlar + ortak üç alan — bu üçü, LLM olmadan da (ör. Senaryo Analizi panelinde)
 doğrudan gösterilebilir ve CyberGuard'a da aynen bu haliyle aktarılır (CyberGuard yeniden
 hesaplamaz, yalnızca yorumlar):
 
-- "verdict": {"level": "low"|"medium"|"high"|"unknown", "note": "..."}
+- "verdict": {"level": "low"|"medium"|"high"|"unknown", "note": gettext("...")}
 - "operational_risk_score": 0-100 tam sayı, _risk_score_from_level() ile verdict.level'den ve
   gerçekten sayılmış zorunlu/etkilenen cihaz sayısından türetilir (bkz. fonksiyon docstring'i).
   Veri yetersizse (level="unknown") None — ASLA uydurulmuş bir sayı değil.
-- "security_benefit": {"level": "low"|"medium"|"high"|"none"|"unknown", "note": "..."} — bu eylemi
+- "security_benefit": {"level": "low"|"medium"|"high"|"none"|"unknown", "note": gettext("...")} — bu eylemi
   YAPMANIN güvenlik kazancı; yalnızca gerçekten sorgulanabilen veriden (ör. mevcut firewall
   kurallarının bu port/cihazı ne kadar geniş açtığı) hesaplanır, bilinmiyorsa "unknown" döner.
 """
 
 import ipaddress
+
+from django.utils.translation import gettext
 
 from . import agent_tools, topology
 from .models import Dependency, Device, Event, FirewallRule, Incident
@@ -242,11 +244,11 @@ def effective_action_for_flow(source_ip, destination_ip, port, protocol="tcp", r
 def close_port(device_identifier, port, protocol="tcp"):
     device = topology.resolve_device(device_identifier)
     if device is None:
-        return {"error": f"cihaz bulunamadı: {device_identifier}"}
+        return {"error": gettext("cihaz bulunamadı: %(device)s") % {"device": device_identifier}}
     try:
         port = int(port)
     except (TypeError, ValueError):
-        return {"error": f"geçersiz port: {port}"}
+        return {"error": gettext("geçersiz port: %(port)s") % {"port": port}}
     protocol = (protocol or "tcp").lower()
 
     deps = list(
@@ -260,19 +262,19 @@ def close_port(device_identifier, port, protocol="tcp"):
     service = device.services.filter(port=port, protocol=protocol).first()
 
     if hard_count:
-        verdict = {"level": "high", "note": f"{hard_count} cihaz bu porta ZORUNLU bağımlı — kapatmak servisleri kesintiye uğratır."}
+        verdict = {"level": "high", "note": gettext("%(hard_count)s cihaz bu porta ZORUNLU bağımlı — kapatmak servisleri kesintiye uğratır.") % {"hard_count": hard_count}}
     elif manual or observed:
-        verdict = {"level": "medium", "note": "Yalnızca esnek (alternatifi olan) bağımlılıklar var; kapatmadan önce etkilenen cihazları kontrol et."}
+        verdict = {"level": "medium", "note": gettext("Yalnızca esnek (alternatifi olan) bağımlılıklar var; kapatmadan önce etkilenen cihazları kontrol et.")}
     else:
-        verdict = {"level": "low", "note": "Bilinen hiçbir cihaz bu porta bağımlı görünmüyor."}
+        verdict = {"level": "low", "note": gettext("Bilinen hiçbir cihaz bu porta bağımlı görünmüyor.")}
 
     exposure = _port_exposure(device, port, protocol)
     if exposure == "broad":
-        benefit = {"level": "high", "note": "Bu port şu an HERHANGİ bir kaynaktan erişime açık (source=any izin veren etkin bir kural var) — kapatmak saldırı yüzeyini belirgin azaltır."}
+        benefit = {"level": "high", "note": gettext("Bu port şu an HERHANGİ bir kaynaktan erişime açık (source=any izin veren etkin bir kural var) — kapatmak saldırı yüzeyini belirgin azaltır.")}
     elif exposure == "narrow":
-        benefit = {"level": "medium", "note": "Bu port yalnızca belirli IP/CIDR'lerden erişime açık — kapatmak sınırlı ama gerçek bir kazanç sağlar."}
+        benefit = {"level": "medium", "note": gettext("Bu port yalnızca belirli IP/CIDR'lerden erişime açık — kapatmak sınırlı ama gerçek bir kazanç sağlar.")}
     else:
-        benefit = {"level": "low", "note": "Hiçbir etkin kural bu porta izin vermiyor (varsayılan DENY) — kapatmanın ek güvenlik kazancı sınırlı olabilir, zaten dışarıdan erişilemiyor olabilir."}
+        benefit = {"level": "low", "note": gettext("Hiçbir etkin kural bu porta izin vermiyor (varsayılan DENY) — kapatmanın ek güvenlik kazancı sınırlı olabilir, zaten dışarıdan erişilemiyor olabilir.")}
 
     return {
         "scenario": "close_port",
@@ -297,7 +299,7 @@ def close_port(device_identifier, port, protocol="tcp"):
 def isolate_host(device_identifier):
     device = topology.resolve_device(device_identifier)
     if device is None:
-        return {"error": f"cihaz bulunamadı: {device_identifier}"}
+        return {"error": gettext("cihaz bulunamadı: %(device)s") % {"device": device_identifier}}
 
     incoming = list(Dependency.objects.filter(target_device=device).select_related("source_device"))
     outgoing = list(Dependency.objects.filter(source_device=device).select_related("target_device"))
@@ -306,23 +308,23 @@ def isolate_host(device_identifier):
     hard_outgoing = sum(1 for d in outgoing if d.criticality == Dependency.Criticality.HARD)
 
     if device.criticality in (Device.Criticality.HIGH, Device.Criticality.CRITICAL) and (hard_incoming or hard_outgoing):
-        verdict = {"level": "high", "note": "Önem derecesi yüksek/kritik bir cihaz ve zorunlu bağımlılıkları var — izolasyon ciddi kesintiye yol açar."}
+        verdict = {"level": "high", "note": gettext("Önem derecesi yüksek/kritik bir cihaz ve zorunlu bağımlılıkları var — izolasyon ciddi kesintiye yol açar.")}
     elif hard_incoming or hard_outgoing:
-        verdict = {"level": "high", "note": "Zorunlu (alternatifsiz) bağımlılıklar var — izolasyon bu servisleri keser."}
+        verdict = {"level": "high", "note": gettext("Zorunlu (alternatifsiz) bağımlılıklar var — izolasyon bu servisleri keser.")}
     elif incoming or outgoing:
-        verdict = {"level": "medium", "note": "Yalnızca esnek bağımlılıklar var; izolasyon öncesi yine de kontrol et."}
+        verdict = {"level": "medium", "note": gettext("Yalnızca esnek bağımlılıklar var; izolasyon öncesi yine de kontrol et.")}
     else:
-        verdict = {"level": "low", "note": "Bilinen hiçbir bağımlılık yok."}
+        verdict = {"level": "low", "note": gettext("Bilinen hiçbir bağımlılık yok.")}
 
     services = list(device.services.all())
     exposed_services = [s for s in services if _port_exposure(device, s.port, s.protocol) == "broad"]
     if exposed_services:
         names = ", ".join(s.name or f"{s.port}/{s.protocol}" for s in exposed_services[:5])
-        benefit = {"level": "high", "note": f"Bu cihazda HERHANGİ bir kaynaktan erişilebilen {len(exposed_services)} servis var ({names}) — izolasyon bunların tamamını kapatır."}
+        benefit = {"level": "high", "note": gettext("Bu cihazda HERHANGİ bir kaynaktan erişilebilen %(count)s servis var (%(names)s) — izolasyon bunların tamamını kapatır.") % {"count": len(exposed_services), "names": names}}
     elif services:
-        benefit = {"level": "medium", "note": f"{len(services)} bilinen servisi var ama hiçbiri geniş (source=any) bir kuralla dışarıya açık görünmüyor — izolasyonun ek kazancı sınırlı olabilir."}
+        benefit = {"level": "medium", "note": gettext("%(count)s bilinen servisi var ama hiçbiri geniş (source=any) bir kuralla dışarıya açık görünmüyor — izolasyonun ek kazancı sınırlı olabilir.") % {"count": len(services)}}
     else:
-        benefit = {"level": "unknown", "note": "Bu cihazda kayıtlı servis yok — maruziyeti değerlendirecek veri yetersiz."}
+        benefit = {"level": "unknown", "note": gettext("Bu cihazda kayıtlı servis yok — maruziyeti değerlendirecek veri yetersiz.")}
 
     return {
         "scenario": "isolate_host",
@@ -351,14 +353,14 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
     try:
         rule = FirewallRule.objects.get(pk=rule_id)
     except (FirewallRule.DoesNotExist, ValueError, TypeError):
-        return {"error": f"kural bulunamadı: {rule_id}"}
+        return {"error": gettext("kural bulunamadı: %(rule)s") % {"rule": rule_id}}
 
     if disable:
         requested_change = {"disable": True}
     else:
         new_action = (new_action or "").lower()
         if new_action not in (FirewallRule.Action.ALLOW, FirewallRule.Action.DENY):
-            return {"error": "new_action 'allow' ya da 'deny' olmalı, ya da disable=True verilmeli"}
+            return {"error": gettext("new_action 'allow' ya da 'deny' olmalı, ya da disable=True verilmeli")}
         requested_change = {"new_action": new_action}
 
     current_rules = list(FirewallRule.objects.filter(enabled=True).order_by("priority", "id"))
@@ -404,22 +406,22 @@ def change_firewall_rule(rule_id, new_action=None, disable=False):
 
     hard_cut = sum(1 for e in newly_cut if e["criticality"] == Dependency.Criticality.HARD)
     if hard_cut:
-        verdict = {"level": "high", "note": f"{hard_cut} zorunlu bağlantı kesilecek."}
+        verdict = {"level": "high", "note": gettext("%(count)s zorunlu bağlantı kesilecek.") % {"count": hard_cut}}
     elif newly_cut:
-        verdict = {"level": "medium", "note": "Esnek bağlantılar kesilecek; etkiyi kontrol et."}
+        verdict = {"level": "medium", "note": gettext("Esnek bağlantılar kesilecek; etkiyi kontrol et.")}
     else:
-        verdict = {"level": "low", "note": "Bilinen hiçbir bağlantı kesilmeyecek."}
+        verdict = {"level": "low", "note": gettext("Bilinen hiçbir bağlantı kesilmeyecek.")}
 
     tightening = disable or requested_change.get("new_action") == FirewallRule.Action.DENY
     was_broad = (rule.source or "any").strip().lower() == "any"
     if not tightening:
-        benefit = {"level": "none", "note": "Bu bir kısıtlamayı GEVŞETME — güvenlik kazancı yok, tam tersine saldırı yüzeyini artırabilir."}
+        benefit = {"level": "none", "note": gettext("Bu bir kısıtlamayı GEVŞETME — güvenlik kazancı yok, tam tersine saldırı yüzeyini artırabilir.")}
     elif was_broad and newly_cut:
-        benefit = {"level": "high", "note": f"Kural HERHANGİ bir kaynaktan (source=any) izin veriyordu ve bu değişiklik {len(newly_cut)} bağlantıyı gerçekten kesiyor — belirgin kazanç."}
+        benefit = {"level": "high", "note": gettext("Kural HERHANGİ bir kaynaktan (source=any) izin veriyordu ve bu değişiklik %(count)s bağlantıyı gerçekten kesiyor — belirgin kazanç.") % {"count": len(newly_cut)}}
     elif newly_cut:
-        benefit = {"level": "medium", "note": f"Dar kapsamlı bir kuraldı ama yine de {len(newly_cut)} bağlantıyı kesiyor — gerçek, sınırlı bir kazanç."}
+        benefit = {"level": "medium", "note": gettext("Dar kapsamlı bir kuraldı ama yine de %(count)s bağlantıyı kesiyor — gerçek, sınırlı bir kazanç.") % {"count": len(newly_cut)}}
     else:
-        benefit = {"level": "low", "note": "Kısıtlayıcı yönde bir değişiklik ama bilinen hiçbir bağlantıyı etkilemiyor (başka bir kural zaten aynı sonucu veriyor olabilir)."}
+        benefit = {"level": "low", "note": gettext("Kısıtlayıcı yönde bir değişiklik ama bilinen hiçbir bağlantıyı etkilemiyor (başka bir kural zaten aynı sonucu veriyor olabilir).")}
 
     return {
         "scenario": "change_firewall_rule",
@@ -445,22 +447,25 @@ def vulnerability_risk(cve_id, device_identifier=None):
     if cve is None:
         verdict = {
             "level": "unknown",
-            "note": "CISA KEV'de aktif istismar kaydı yok — bu, güvenli olduğu anlamına gelmez, yalnızca bilinen bir istismar kaydedilmemiş.",
+            "note": gettext("CISA KEV'de aktif istismar kaydı yok — bu, güvenli olduğu anlamına gelmez, yalnızca bilinen bir istismar kaydedilmemiş."),
         }
     else:
-        note = "CISA KEV'de aktif istismar kaydı var"
+        note = gettext("CISA KEV'de aktif istismar kaydı var")
         if cve.get("known_ransomware_use"):
-            note += " (bilinen fidye yazılımı kullanımıyla)"
+            note += gettext(" (bilinen fidye yazılımı kullanımıyla)")
         if device is not None and device.criticality in (Device.Criticality.HIGH, Device.Criticality.CRITICAL) and dependents_count:
-            note += f"; bu cihaz {dependents_count} başka cihaz için bağımlılık kaynağı ve önem derecesi '{device.criticality}' — gidermemek etkiyi büyütür."
+            note += gettext(
+                "; bu cihaz %(dependents)s başka cihaz için bağımlılık kaynağı ve önem derecesi '%(criticality)s' "
+                "— gidermemek etkiyi büyütür."
+            ) % {"dependents": dependents_count, "criticality": device.criticality}
         verdict = {"level": "high", "note": note}
 
     if cve is None:
-        benefit = {"level": "unknown", "note": "KEV'de kayıt yoksa bu açığı gidermenin önceliği hakkında burada bir veri yok — düşük öncelikli olduğu ANLAMINA GELMEZ."}
+        benefit = {"level": "unknown", "note": gettext("KEV'de kayıt yoksa bu açığı gidermenin önceliği hakkında burada bir veri yok — düşük öncelikli olduğu ANLAMINA GELMEZ.")}
     elif device is not None and device.criticality in (Device.Criticality.HIGH, Device.Criticality.CRITICAL) and dependents_count:
-        benefit = {"level": "high", "note": f"Aktif istismar kaydı olan bir açık, önem derecesi '{device.criticality}' ve {dependents_count} bağımlı cihazı olan bir cihazda — gidermek büyük kazanç sağlar."}
+        benefit = {"level": "high", "note": gettext("Aktif istismar kaydı olan bir açık, önem derecesi '%(criticality)s' ve %(dependents)s bağımlı cihazı olan bir cihazda — gidermek büyük kazanç sağlar.") % {"criticality": device.criticality, "dependents": dependents_count}}
     else:
-        benefit = {"level": "high", "note": "Aktif istismar kaydı olan bir açık — gidermek her zaman güvenlik kazancıdır."}
+        benefit = {"level": "high", "note": gettext("Aktif istismar kaydı olan bir açık — gidermek her zaman güvenlik kazancıdır.")}
 
     return {
         "scenario": "vulnerability_risk",
@@ -482,7 +487,7 @@ def vulnerability_risk(cve_id, device_identifier=None):
 def false_positive_safety(event_id):
     event = Event.objects.filter(pk=event_id).first()
     if event is None:
-        return {"error": f"olay bulunamadı: {event_id}"}
+        return {"error": gettext("olay bulunamadı: %(event)s") % {"event": event_id}}
 
     device = topology.resolve_device(event.target_host)
     dependents_count = Dependency.objects.filter(target_device=device).count() if device else None
@@ -492,15 +497,15 @@ def false_positive_safety(event_id):
     ).count()
 
     if event.risk_level == Event.Level.HIGH:
-        verdict = {"level": "high", "note": "Risk düzeyi yüksek — yanlış pozitif olarak işaretlemeden önce dikkatli incele."}
+        verdict = {"level": "high", "note": gettext("Risk düzeyi yüksek — yanlış pozitif olarak işaretlemeden önce dikkatli incele.")}
     elif confirmed_incidents:
-        verdict = {"level": "high", "note": f"Aynı kaynaktan daha önce {confirmed_incidents} onaylanmış incident var."}
+        verdict = {"level": "high", "note": gettext("Aynı kaynaktan daha önce %(incidents)s onaylanmış incident var.") % {"incidents": confirmed_incidents}}
     elif device is not None and device.criticality in (Device.Criticality.HIGH, Device.Criticality.CRITICAL):
-        verdict = {"level": "medium", "note": f"Hedef cihazın önem derecesi '{device.criticality}' — temkinli ol."}
+        verdict = {"level": "medium", "note": gettext("Hedef cihazın önem derecesi '%(criticality)s' — temkinli ol.") % {"criticality": device.criticality}}
     elif other_events >= HIGH_REPEAT_EVENT_THRESHOLD:
-        verdict = {"level": "medium", "note": f"Aynı kaynaktan {other_events} başka olay daha var — tekrar eden bir örüntü olabilir."}
+        verdict = {"level": "medium", "note": gettext("Aynı kaynaktan %(events)s başka olay daha var — tekrar eden bir örüntü olabilir.") % {"events": other_events}}
     else:
-        verdict = {"level": "low", "note": "Düşük risk, tekrarlayan bir örüntü ya da kritik hedef görünmüyor; yanlış pozitif işaretlemek makul olabilir."}
+        verdict = {"level": "low", "note": gettext("Düşük risk, tekrarlayan bir örüntü ya da kritik hedef görünmüyor; yanlış pozitif işaretlemek makul olabilir.")}
 
     return {
         "scenario": "false_positive_safety",
@@ -518,7 +523,7 @@ def false_positive_safety(event_id):
         "operational_risk_score": _risk_score_from_level(verdict["level"], hard_count=0, affected_count=other_events + confirmed_incidents),
         # Bu senaryo bir sıkılaştırma eylemi değil, bir sınıflandırma kararı — "güvenlik kazancı"
         # kavramı burada uygulanmaz (ne kadar uydurmamak için None/none).
-        "security_benefit": {"level": "none", "note": "Bu bir eylem değil, bir sınıflandırma kararı — güvenlik kazancı kavramı burada uygulanmaz."},
+        "security_benefit": {"level": "none", "note": gettext("Bu bir eylem değil, bir sınıflandırma kararı — güvenlik kazancı kavramı burada uygulanmaz.")},
         "graph": NO_GRAPH,
     }
 
@@ -544,7 +549,7 @@ def lateral_movement_risk(device_identifier, max_hops=3):
     gerçek bir saldırıda da birkaç sıçramadan sonra tespit/engelleme devreye girmesi beklenir."""
     device = topology.resolve_device(device_identifier)
     if device is None:
-        return {"error": f"cihaz bulunamadı: {device_identifier}"}
+        return {"error": gettext("cihaz bulunamadı: %(device)s") % {"device": device_identifier}}
 
     visited = {device.pk: 0}
     hop_deps = {}
@@ -589,39 +594,38 @@ def lateral_movement_risk(device_identifier, max_hops=3):
         nearest = min(r["hops"] for r in critical_hits)
         verdict = {
             "level": "high",
-            "note": (
-                f"{len(critical_hits)} kritik önem derecesine sahip cihaza en az {nearest} "
-                "adımda ulaşılabiliyor — bu cihaz ele geçirilirse saldırgan oraya sıçrayabilir."
-            ),
+            "note": gettext(
+                "%(count)s kritik önem derecesine sahip cihaza en az %(hops)s adımda ulaşılabiliyor "
+                "— bu cihaz ele geçirilirse saldırgan oraya sıçrayabilir."
+            ) % {"count": len(critical_hits), "hops": nearest},
         }
     elif high_hits:
         nearest = min(r["hops"] for r in high_hits)
         verdict = {
             "level": "medium",
-            "note": f"{len(high_hits)} yüksek önem derecesine sahip cihaza en az {nearest} adımda ulaşılabiliyor.",
+            "note": gettext("%(count)s yüksek önem derecesine sahip cihaza en az %(hops)s adımda ulaşılabiliyor.") % {"count": len(high_hits), "hops": nearest},
         }
     elif reachable:
         verdict = {
             "level": "low",
-            "note": f"{len(reachable)} cihaza ulaşılabiliyor ama hiçbiri yüksek/kritik önem derecesinde değil.",
+            "note": gettext("%(count)s cihaza ulaşılabiliyor ama hiçbiri yüksek/kritik önem derecesinde değil.") % {"count": len(reachable)},
         }
     else:
         verdict = {
             "level": "low",
-            "note": "Bilinen bağımlılık zinciri üzerinden başka hiçbir cihaza sıçranamıyor.",
+            "note": gettext("Bilinen bağımlılık zinciri üzerinden başka hiçbir cihaza sıçranamıyor."),
         }
 
     if reachable:
         benefit = {
             "level": "high" if (critical_hits or high_hits) else "medium",
-            "note": (
-                "Bu zincirdeki gereksiz/aşırı geniş bağımlılıkları kaldırmak ya da ağ "
-                "segmentasyonu eklemek, bu cihaz ele geçirildiğinde saldırganın "
-                "erişebileceği alanı daraltır."
+            "note": gettext(
+                "Bu zincirdeki gereksiz/aşırı geniş bağımlılıkları kaldırmak ya da ağ segmentasyonu "
+                "eklemek, bu cihaz ele geçirildiğinde saldırganın erişebileceği alanı daraltır."
             ),
         }
     else:
-        benefit = {"level": "unknown", "note": "Bilinen bağımlılık yok — segmentasyon kazancını değerlendirecek veri yetersiz."}
+        benefit = {"level": "unknown", "note": gettext("Bilinen bağımlılık yok — segmentasyon kazancını değerlendirecek veri yetersiz.")}
 
     return {
         "scenario": "lateral_movement_risk",

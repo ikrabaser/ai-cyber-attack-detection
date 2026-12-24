@@ -356,7 +356,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .sl-result-stats .n.bad { color: var(--bad); }
 .sl-result-stats .n.warn { color: var(--warn); }
 .sl-result-stats .n.ok { color: var(--ok); }
-#sl-verdict-note { padding: 6px 14px 0; margin: 0; }
+#sl-verdict-note, #sl-benefit-note { padding: 0; margin: 8px 0 0; max-width: 72ch; font-size: 14px; line-height: 1.5; }
+#sl-benefit-note { margin-bottom: 18px; }
 .sl-result-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
 .sl-history { border-top: 1px solid var(--line); }
 .sl-history-row {
@@ -1050,6 +1051,9 @@ header.top .soc-theme { position: relative; display: inline-flex; }
           <div class="wf-cards" id="wf-cards" role="radiogroup" aria-label="{% trans 'Senaryo' %}"></div>
           <label data-wf-field="device">{% trans "Cihaz" %}
             <select id="wf-device"><option value="">— {% trans "cihaz seç" %} —</option></select>
+          </label>
+          <label data-wf-field="service">{% trans "Servis" %}
+            <select id="wf-service"><option value="">— {% trans "önce cihaz seç" %} —</option></select>
           </label>
           <label data-wf-field="port">{% trans "Port" %}
             <input type="number" id="wf-port" min="1" max="65535" placeholder="{% trans 'örn. 5432' %}">
@@ -3157,7 +3161,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   // sabit/kurgusal bir ağ üzerinde çalışır; gerçek Device/Dependency/FirewallRule'a hiç dokunmaz ve
   // kaydedilmez — gerçek ortam istatistikleriyle KARIŞTIRILMAZ (bkz. core/models.py:ScenarioRun.is_demo).
   const WF_SCENARIO_FIELDS = {
-    close_port: ['device', 'port', 'protocol'],
+    close_port: ['device', 'service'],
     isolate_host: ['device'],
     firewall_rule_change: ['rule', 'rule_change'],
     vulnerability_risk: ['cve', 'device'],
@@ -3236,7 +3240,32 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   function wfApplyScenarioFields() {
     const visible = new Set(WF_SCENARIO_FIELDS[$('wf-scenario').value] || []);
+    // Port elle yalnızca "Başka bir port…" seçilince yazılır; aksi halde cihazın kayıtlı servisinden gelir.
+    if (visible.has('service') && $('wf-service').value === 'other') { visible.add('port'); visible.add('protocol'); }
     for (const label of document.querySelectorAll('[data-wf-field]')) label.hidden = !visible.has(label.dataset.wfField);
+  }
+
+  // Cihaz adı → kayıtlı servisleri [{port, protocol, name}]; wfLoadTopology doldurur.
+  let wfServices = {};
+  function wfFillServices() {
+    const select = $('wf-service'), device = $('wf-device').value;
+    const services = device ? (wfServices[device] || []) : [];
+    const opts = [];
+    if (!device) {
+      opts.push(el('option', { attrs: { value: '' }, text: '— ' + gettext('önce cihaz seç') + ' —' }));
+    } else {
+      for (const s of services) {
+        const deps = s.dependents ? ' · ' + interpolate(ngettext('%(n)s cihaz bağımlı', '%(n)s cihaz bağımlı', s.dependents), { n: s.dependents }, true) : '';
+        opts.push(el('option', { attrs: { value: `${s.port}/${s.protocol}` }, text: `${s.port}/${s.protocol}` + (s.name ? ` · ${s.name}` : '') + deps }));
+      }
+      if (!services.length) opts.push(el('option', { attrs: { value: '', disabled: '' }, text: gettext('Bu cihazda kayıtlı servis yok') }));
+      opts.push(el('option', { attrs: { value: 'other' }, text: gettext('Başka bir port…') }));
+    }
+    select.replaceChildren(...opts);
+    // Varsayılan: en çok cihazın bağımlı olduğu servis (eşitlikte listedeki ilk).
+    const best = services.reduce((a, s) => (!a || (s.dependents || 0) > (a.dependents || 0) ? s : a), null);
+    select.value = best ? `${best.port}/${best.protocol}` : (device ? 'other' : '');
+    wfApplyScenarioFields();
   }
 
   async function wfLoadTopology() {
@@ -3245,10 +3274,21 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         el('option', { attrs: { value: '' }, text: '— ' + gettext('cihaz seç') + ' —' }),
         ...SL_DEMO_DEVICES.map((dev) => el('option', { attrs: { value: dev.name }, text: `${dev.name} (${dev.ip})` })),
       );
+      // Sandbox: servisler, demo bağımlılıklarının hedef portlarından türetilir.
+      wfServices = {};
+      for (const dev of SL_DEMO_DEVICES) {
+        const ports = [...new Set(SL_DEMO_DEPS.filter(([, dst]) => dst === dev.id).map(([, , port]) => port))].sort((a, b) => a - b);
+        wfServices[dev.name] = ports.map((port) => ({
+          port, protocol: 'tcp', name: '',
+          dependents: SL_DEMO_DEPS.filter(([, dst, p]) => dst === dev.id && p === port).length,
+        }));
+      }
+      wfFillServices();
       $('wf-rule').replaceChildren(
         el('option', { attrs: { value: '' }, text: '— ' + gettext('kural seç') + ' —' }),
         ...SL_DEMO_RULES.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port}/${r2.protocol})` })),
       );
+      wfTopologyLoaded = false;  // gerçek moda dönülünce gerçek liste yeniden yüklensin
       return;
     }
     if (wfTopologyLoaded) return;
@@ -3261,6 +3301,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         el('option', { attrs: { value: '' }, text: '— ' + gettext('cihaz seç') + ' —' }),
         ...d.devices.map((dev) => el('option', { attrs: { value: dev.name }, text: `${dev.name} (${dev.ip})` })),
       );
+      wfServices = Object.fromEntries(d.devices.map((dev) => [dev.name, dev.services || []]));
+      wfFillServices();
       $('wf-rule').replaceChildren(
         el('option', { attrs: { value: '' }, text: '— ' + gettext('kural seç') + ' —' }),
         ...d.firewall_rules.map((r2) => el('option', { attrs: { value: r2.id }, text: `[${r2.action}${r2.enabled ? '' : ', ' + gettext('kapalı')}] ${r2.name} (${r2.source} → ${r2.destination}:${r2.port ?? '*'}/${r2.protocol})` })),
@@ -3606,7 +3648,14 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const scenario = $('wf-scenario').value;
     const payload = { scenario };
     if (scenario === 'close_port') {
-      payload.device = $('wf-device').value; payload.port = Number($('wf-port').value); payload.protocol = $('wf-protocol').value;
+      payload.device = $('wf-device').value;
+      const svc = $('wf-service').value;
+      if (svc && svc !== 'other') {
+        const [port, protocol] = svc.split('/');
+        payload.port = Number(port); payload.protocol = protocol;
+      } else {
+        payload.port = Number($('wf-port').value); payload.protocol = $('wf-protocol').value;
+      }
     } else if (scenario === 'isolate_host') {
       payload.device = $('wf-device').value;
     } else if (scenario === 'firewall_rule_change') {
@@ -3934,6 +3983,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (!CAN.manageInventory) $('sl-inventory').hidden = true;
     if (!CAN.saveScenarios) $('sl-save-btn').hidden = true;
     $('wf-scenario').addEventListener('change', wfApplyScenarioFields);
+    $('wf-device').addEventListener('change', wfFillServices);
+    $('wf-service').addEventListener('change', wfApplyScenarioFields);
     wfBuildScenarioCards();
     $('wf-form').addEventListener('submit', wfRunScenario);
     $('loganalyzer-form').addEventListener('submit', loganalyzerRunAnalysis);
