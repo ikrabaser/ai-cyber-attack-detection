@@ -233,6 +233,22 @@ FIREWALL_EXECUTOR_TOKEN = env("FIREWALL_EXECUTOR_TOKEN", "")
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
 AGENT_MODEL = env("AGENT_MODEL", "claude-sonnet-5")
 
+# --- Yapay zekâ: iki sağlayıcı, küçük/büyük iş yönlendirmesi (bkz. core/llm.py) -------------
+# Küçük işler (kısa sohbet soruları, düşük/orta riskli olayların incelenmesi) ve büyük işler
+# (müdahale modu, ayrıntılı analiz, yüksek/kritik riskli olaylar) ayrı sağlayıcı/modele gider.
+# Bir sağlayıcının anahtarı yoksa o işler diğerine düşer.
+OPENAI_API_KEY = env("OPENAI_API_KEY", "")
+AI_SMALL_PROVIDER = env("AI_SMALL_PROVIDER", "openai")      # openai | anthropic
+AI_LARGE_PROVIDER = env("AI_LARGE_PROVIDER", "anthropic")   # openai | anthropic
+AI_SMALL_MODEL = env("AI_SMALL_MODEL", "")                  # boş: sağlayıcının küçük modeli
+AI_LARGE_MODEL = env("AI_LARGE_MODEL", "")                  # boş: sağlayıcının büyük modeli
+AI_ANTHROPIC_SMALL_MODEL = env("AI_ANTHROPIC_SMALL_MODEL", "claude-haiku-5-5")
+AI_OPENAI_SMALL_MODEL = env("AI_OPENAI_SMALL_MODEL", "gpt-6-luna")
+AI_OPENAI_LARGE_MODEL = env("AI_OPENAI_LARGE_MODEL", "gpt-6.2-sol")
+AI_OPENAI_SMALL_EFFORT = env("AI_OPENAI_SMALL_EFFORT", "low")
+AI_OPENAI_LARGE_EFFORT = env("AI_OPENAI_LARGE_EFFORT", "medium")
+AI_OPENAI_MAX_OUTPUT_TOKENS = int(env("AI_OPENAI_MAX_OUTPUT_TOKENS", "4096"))
+
 # --- Bildirim (e-posta) ---------------------------------------------------
 
 # NOTIFY_EMAIL_TO boşsa bildirim kapalıdır. EMAIL_HOST boşsa e-posta gönderilmez, konsola yazılır.

@@ -61,6 +61,8 @@ def _run_item(run):
         # Yalnızca zaten sanitize edilmiş araç sonuçlarını içerir (agent_tools.py), ham
         # event.features hiçbir zaman buraya girmez.
         "trace": (run.detail or {}).get("trace") or [],
+        # Hangi model incelediği ve neden (küçük/büyük iş, bkz. core/llm.py); RuleAgent'ta yok.
+        "model": (run.detail or {}).get("model"),
     }
 
 

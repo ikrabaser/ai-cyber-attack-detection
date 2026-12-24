@@ -19,6 +19,7 @@ SECRET_SETTINGS = (
     ("RT_API_KEY", "RT_API_KEY"),
     ("SECRET_KEY", "DJANGO_SECRET_KEY"),
     ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
+    ("OPENAI_API_KEY", "OPENAI_API_KEY"),
 )
 
 
@@ -80,15 +81,16 @@ def check_protected_ips(app_configs, **kwargs):
 
 @register()
 def check_agent_backend_key(app_configs, **kwargs):
-    """AGENT_BACKEND Claude ajanınaysa ANTHROPIC_API_KEY boş kalmamalı, yoksa her inceleme
-    başarısız olup RuleAgent'a düşer (bkz. core.agent.ClaudeAgent) — sessizce, fark edilmeden."""
+    """AGENT_BACKEND yapay zekâ ajanınaysa en az bir sağlayıcı anahtarı (ANTHROPIC_API_KEY ya da
+    OPENAI_API_KEY) dolu olmalı, yoksa her inceleme başarısız olup RuleAgent'a düşer (bkz.
+    core.agent.ClaudeAgent, core.llm) — sessizce, fark edilmeden."""
     backend = getattr(settings, "AGENT_BACKEND", "")
-    key = getattr(settings, "ANTHROPIC_API_KEY", "") or ""
+    key = (getattr(settings, "ANTHROPIC_API_KEY", "") or "") + (getattr(settings, "OPENAI_API_KEY", "") or "")
     if backend == "core.agent.ClaudeAgent" and not key:
         strict = getattr(settings, "SECRETS_STRICT", True)
         return [(Error if strict else Warning)(
-            "AGENT_BACKEND=core.agent.ClaudeAgent iken ANTHROPIC_API_KEY boş.",
-            hint=".env içinde ANTHROPIC_API_KEY'i tanımla, yoksa her inceleme RuleAgent'a düşer.",
+            "AGENT_BACKEND=core.agent.ClaudeAgent iken ANTHROPIC_API_KEY ve OPENAI_API_KEY boş.",
+            hint=".env içinde en az birini tanımla, yoksa her inceleme RuleAgent'a düşer.",
             id=f"core.{'E' if strict else 'W'}004",
         )]
     return []

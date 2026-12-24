@@ -1,0 +1,235 @@
+"""core.llm: iki sağlayıcı (Claude + OpenAI), küçük/büyük iş yönlendirmesi ve yedeğe düşme.
+Gerçek API'ye hiç bağlanmaz; iki SDK'nın da yalnızca kullandığımız kısmı sahtelenir."""
+
+import json
+from types import SimpleNamespace
+from unittest import mock
+
+from django.core.exceptions import ImproperlyConfigured
+from django.test import TestCase, override_settings
+
+from . import llm
+from .agent import ClaudeAgent
+from .copilot import CopilotAgent, Mode
+from .models import Event
+from .tests_copilot import _FakeMessageStreamManager, response, text_block
+
+BOTH = dict(ANTHROPIC_API_KEY="sk-ant-test-0123456789abcdef", OPENAI_API_KEY="sk-openai-test-0123456789abcdef",
+            AI_SMALL_PROVIDER="openai", AI_LARGE_PROVIDER="anthropic", AI_SMALL_MODEL="", AI_LARGE_MODEL="",
+            AGENT_MODEL="claude-sonnet-5", AI_ANTHROPIC_SMALL_MODEL="claude-haiku-5-5",
+            AI_OPENAI_SMALL_MODEL="gpt-6-luna", AI_OPENAI_LARGE_MODEL="gpt-6.2-sol")
+
+
+# ---- OpenAI Responses API sahtesi ---------------------------------------------
+
+def oa_message(text):
+    return SimpleNamespace(type="message", content=[SimpleNamespace(type="output_text", text=text)],
+                           model_dump=lambda **kw: {"type": "message", "role": "assistant",
+                                                     "content": [{"type": "output_text", "text": text}]})
+
+
+def oa_call(call_id, name, args):
+    return SimpleNamespace(type="function_call", call_id=call_id, name=name, arguments=json.dumps(args),
+                           model_dump=lambda **kw: {"type": "function_call", "call_id": call_id,
+                                                     "name": name, "arguments": json.dumps(args)})
+
+
+def oa_response(*items):
+    return SimpleNamespace(output=list(items))
+
+
+def oa_client(*responses):
+    """responses.create(stream=True) için olay akışı, aksi halde düz yanıt döner."""
+    queue = list(responses)
+
+    def create(**kwargs):
+        resp = queue.pop(0)
+        if isinstance(resp, Exception):
+            raise resp
+        if not kwargs.get("stream"):
+            return resp
+        events = []
+        for item in resp.output:
+            if item.type == "message":
+                for part in item.content:
+                    events.append(SimpleNamespace(type="response.output_text.delta", delta=part.text))
+        events.append(SimpleNamespace(type="response.completed", response=resp))
+        return iter(events)
+
+    client = mock.Mock()
+    client.responses.create = mock.Mock(side_effect=create)
+    return client
+
+
+def an_client(*responses):
+    queue = list(responses)
+
+    def stream(**kwargs):
+        resp = queue.pop(0)
+        if isinstance(resp, Exception):
+            raise resp
+        return _FakeMessageStreamManager(resp)
+
+    client = mock.Mock()
+    client.messages.stream = mock.Mock(side_effect=stream)
+    client.messages.create = mock.Mock(side_effect=lambda **kw: queue.pop(0))
+    return client
+
+
+def use_clients(openai_client=None, anthropic_client=None):
+    return mock.patch.object(llm, "_client_for", side_effect=lambda p: openai_client if p == llm.OPENAI else anthropic_client)
+
+
+class ClassifyTests(TestCase):
+    def test_chat(self):
+        self.assertEqual(llm.classify_chat("203.0.113.7 kim?", [], Mode.ANALYST), (llm.SMALL, "short_question"))
+        self.assertEqual(llm.classify_chat("kısa", [], Mode.RESPONSE)[0], llm.LARGE)
+        self.assertEqual(llm.classify_chat("x" * 600, [], Mode.ANALYST), (llm.LARGE, "long_message"))
+        self.assertEqual(llm.classify_chat("ok", [{}] * 10, Mode.ANALYST), (llm.LARGE, "long_history"))
+        self.assertEqual(llm.classify_chat("Bu olayı ayrıntılı analiz et", [], Mode.ANALYST), (llm.LARGE, "deep_request"))
+        self.assertEqual(llm.classify_chat("Write a report on this", [], Mode.ADVISOR)[0], llm.LARGE)
+        # "plan" bir sözcüğün içinde geçince (ör. "planlı") değil, başında aranır; "explanation" sayılmaz.
+        self.assertEqual(llm.classify_chat("explanation please", [], Mode.ANALYST)[0], llm.SMALL)
+
+    def test_event(self):
+        self.assertEqual(llm.classify_event(SimpleNamespace(risk_level="critical")), (llm.LARGE, "high_risk_event"))
+        self.assertEqual(llm.classify_event(SimpleNamespace(risk_level="low")), (llm.SMALL, "low_risk_event"))
+
+
+class PickRouteTests(TestCase):
+    @override_settings(**BOTH)
+    def test_defaults_small_openai_large_claude(self):
+        small, large = llm.pick_route(llm.SMALL), llm.pick_route(llm.LARGE)
+        self.assertEqual((small.provider, small.model), ("openai", "gpt-6-luna"))
+        self.assertEqual((large.provider, large.model), ("anthropic", "claude-sonnet-5"))
+
+    @override_settings(**{**BOTH, "OPENAI_API_KEY": ""})
+    def test_missing_openai_key_falls_back_to_claude_small_model(self):
+        r = llm.pick_route(llm.SMALL)
+        self.assertEqual((r.provider, r.model), ("anthropic", "claude-haiku-5-5"))
+
+    @override_settings(**{**BOTH, "ANTHROPIC_API_KEY": "degistir-beni-anthropic-api-anahtari"})
+    def test_placeholder_key_counts_as_missing(self):
+        r = llm.pick_route(llm.LARGE)
+        self.assertEqual((r.provider, r.model), ("openai", "gpt-6.2-sol"))
+
+    @override_settings(**{**BOTH, "ANTHROPIC_API_KEY": "", "OPENAI_API_KEY": ""})
+    def test_no_key_at_all(self):
+        with self.assertRaises(ImproperlyConfigured):
+            llm.pick_route(llm.SMALL)
+        with self.assertRaises(ImproperlyConfigured):
+            CopilotAgent()
+        with self.assertRaises(ImproperlyConfigured):
+            ClaudeAgent()
+
+    @override_settings(**{**BOTH, "AI_SMALL_PROVIDER": "anthropic", "AI_LARGE_PROVIDER": "openai",
+                          "AI_SMALL_MODEL": "claude-haiku-5-5", "AI_LARGE_MODEL": "gpt-6.3-astra"})
+    def test_roles_can_be_swapped_and_models_overridden(self):
+        self.assertEqual(llm.pick_route(llm.SMALL).model, "claude-haiku-5-5")
+        self.assertEqual(llm.pick_route(llm.LARGE).model, "gpt-6.3-astra")
+
+    @override_settings(**{**BOTH, "OPENAI_API_KEY": "", "AI_SMALL_MODEL": "gpt-6-luna"})
+    def test_model_override_not_sent_to_the_other_provider(self):
+        self.assertEqual(llm.pick_route(llm.SMALL).model, "claude-haiku-5-5")
+
+
+@override_settings(**BOTH)
+class OpenAISessionTests(TestCase):
+    def test_tool_roundtrip_in_responses_format(self):
+        client = oa_client(oa_response(oa_call("c1", "get_event", {"event_id": 3})), oa_response(oa_message("Bitti.")))
+        route = llm.Route(llm.SMALL, llm.OPENAI, "gpt-6-luna")
+        tools = [{"name": "get_event", "description": "olay", "input_schema": {"type": "object", "properties": {}}}]
+        session = llm.open_session(route, "sistem", tools, [{"role": "user", "content": "merhaba"}], client=client)
+        turn = session.step()
+        self.assertEqual(turn.tool_calls, [("c1", "get_event", {"event_id": 3})])
+        session.add_tool_results([("c1", '{"ok": true}')])
+        self.assertEqual(session.step().text, "Bitti.")
+        first, second = (c.kwargs for c in client.responses.create.call_args_list)
+        self.assertEqual(first["tools"][0], {"type": "function", "name": "get_event", "description": "olay",
+                                             "parameters": {"type": "object", "properties": {}}})
+        self.assertEqual(first["instructions"], "sistem")
+        self.assertFalse(first["store"])
+        self.assertEqual(first["reasoning"], {"effort": "low"})
+        self.assertGreaterEqual(first["max_output_tokens"], 4096)
+        self.assertEqual(second["input"][-1], {"type": "function_call_output", "call_id": "c1", "output": '{"ok": true}'})
+        self.assertEqual(second["input"][-2]["type"], "function_call")
+
+    def test_no_tools_key_when_mode_has_no_tools(self):
+        client = oa_client(oa_response(oa_message("Merhaba.")))
+        session = llm.open_session(llm.Route(llm.SMALL, llm.OPENAI, "gpt-6-luna"), "s", [], [], client=client)
+        session.step()
+        self.assertNotIn("tools", client.responses.create.call_args.kwargs)
+
+
+@override_settings(**BOTH)
+class CopilotRoutingTests(TestCase):
+    def test_short_question_goes_to_openai_and_reports_model(self):
+        oa = oa_client(oa_response(oa_message("Kısa cevap.")))
+        an = an_client()
+        with use_clients(oa, an):
+            events = list(CopilotAgent().reply_stream([], "203.0.113.7 kim?", mode=Mode.ANALYST))
+        self.assertEqual("".join(e["text"] for e in events if e["type"] == "delta"), "Kısa cevap.")
+        done = events[-1]
+        self.assertEqual(done["model"]["provider"], "openai")
+        self.assertEqual(done["model"]["model"], "gpt-6-luna")
+        self.assertEqual(done["model"]["reason"], "short_question")
+        an.messages.stream.assert_not_called()
+
+    def test_deep_request_goes_to_claude(self):
+        oa = oa_client()
+        an = an_client(response([text_block("Ayrıntılı rapor.")], "end_turn"))
+        with use_clients(oa, an):
+            text, _ = CopilotAgent().reply([], "Son saatin raporunu hazırla", mode=Mode.ANALYST)
+        self.assertEqual(text, "Ayrıntılı rapor.")
+        self.assertEqual(an.messages.stream.call_args.kwargs["model"], "claude-sonnet-5")
+        oa.responses.create.assert_not_called()
+
+    def test_provider_error_before_any_output_falls_back_once(self):
+        oa = oa_client(RuntimeError("kota bitti"))
+        an = an_client(response([text_block("Yedekten cevap.")], "end_turn"))
+        with use_clients(oa, an):
+            events = list(CopilotAgent().reply_stream([], "selam", mode=Mode.ANALYST))
+        self.assertEqual(events[-1]["model"]["provider"], "anthropic")
+        self.assertTrue(events[-1]["model"]["fallback"])
+        self.assertEqual(an.messages.stream.call_args.kwargs["model"], "claude-haiku-5-5")
+
+    def test_error_after_a_tool_ran_is_not_retried(self):
+        oa = oa_client(oa_response(oa_call("c1", "get_open_incidents", {})), RuntimeError("koptu"))
+        an = an_client()
+        with use_clients(oa, an), self.assertRaises(RuntimeError):
+            list(CopilotAgent().reply_stream([], "açık incident var mı", mode=Mode.ANALYST))
+        an.messages.stream.assert_not_called()
+
+
+@override_settings(**BOTH)
+class AgentRoutingTests(TestCase):
+    def _event(self, level):
+        return Event.objects.create(source_ip="203.0.113.9", attack_type="port_scan", risk_score=0.5,
+                                    risk_level=level)
+
+    def test_low_risk_event_uses_small_model(self):
+        oa = oa_client(oa_response(oa_message("İzlemeye devam.")))
+        with use_clients(oa, an_client()):
+            agent = ClaudeAgent()
+            summary = agent.investigate(self._event(Event.Level.LOW))
+        self.assertEqual(summary, "İzlemeye devam.")
+        self.assertEqual(agent.last_route.model, "gpt-6-luna")
+
+    def test_high_risk_event_uses_large_model(self):
+        an = an_client(response([text_block("Engel öneriyorum.")], "end_turn"))
+        with use_clients(oa_client(), an):
+            agent = ClaudeAgent()
+            agent.investigate(self._event(Event.Level.HIGH))
+        self.assertEqual(agent.last_route.provider, "anthropic")
+        self.assertEqual(an.messages.create.call_args.kwargs["model"], "claude-sonnet-5")
+
+
+class PanelModelLineTests(TestCase):
+    def test_panel_renders_model_line_for_chat_and_runs(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn("function renderModelLine(m)", html)
+        self.assertIn("bubble.setModel(evt.model)", html)
+        self.assertIn("renderModelLine(r.model)", html)

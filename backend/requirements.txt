@@ -3,4 +3,5 @@ procrastinate[django]>=3,<4
 psycopg[binary,pool]>=3.2
 requests>=2.32
 anthropic>=2.20,<3
+openai>=3.70,<4
 segno>=1.6,<2

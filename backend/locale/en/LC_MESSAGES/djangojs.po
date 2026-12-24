@@ -1403,3 +1403,33 @@ msgid "%(n)s cihaz bağımlı"
 msgid_plural "%(n)s cihaz bağımlı"
 msgstr[0] "%(n)s device depends on it"
 msgstr[1] "%(n)s devices depend on it"
+
+msgid "müdahale modu, eylem önerebilir"
+msgstr "response mode, may propose actions"
+
+msgid "uzun soru"
+msgstr "long question"
+
+msgid "uzun sohbet"
+msgstr "long conversation"
+
+msgid "ayrıntılı analiz isteği"
+msgstr "request for detailed analysis"
+
+msgid "kısa soru"
+msgstr "short question"
+
+msgid "yüksek ya da kritik riskli olay"
+msgstr "high or critical risk event"
+
+msgid "düşük ya da orta riskli olay"
+msgstr "low or medium risk event"
+
+msgid "büyük iş"
+msgstr "large task"
+
+msgid "küçük iş"
+msgstr "small task"
+
+msgid "ilk sağlayıcı yanıt vermedi"
+msgstr "first provider did not respond"

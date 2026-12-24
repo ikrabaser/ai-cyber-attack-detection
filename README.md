@@ -517,11 +517,38 @@ olarak servis edilse de kaynakta ayrılar:
 - İsteğe bağlı ortam değişkenleri: `RT_SESSION_TTL_SECONDS` (varsayılan 300; oturum iptalinin
   bağlantıyı kapatma süresi), `RT_PUBLIC_PORT` (8001), `RT_WS_URL` (boşsa sayfanın ana makine adından türetilir).
 
+### İki model: küçük ve büyük işler (Claude + OpenAI)
+
+Olay incelemesi ve CyberGuard sohbeti modele `core/llm.py` üzerinden gider. Her iş önce küçük ya da
+büyük diye ayrılır, sonra o sınıfa atanmış sağlayıcıya gönderilir:
+
+| İş | Sınıf | Varsayılan model |
+|---|---|---|
+| Kısa sohbet sorusu (Danışman/Analist modu) | küçük | OpenAI `gpt-6-luna` |
+| Düşük/orta riskli olayın incelenmesi | küçük | OpenAI `gpt-6-luna` |
+| Müdahale modu (eylem önerebilir) | büyük | Claude (`AGENT_MODEL`) |
+| 500 karakterden uzun soru, 10+ mesajlık sohbet | büyük | Claude |
+| "rapor", "analiz et", "karşılaştır", "kök neden", "zaman çizelgesi"… içeren istek | büyük | Claude |
+| Yüksek/kritik riskli olayın incelenmesi (engel önerisi çıkabilir) | büyük | Claude |
+
+Kurallar kasıtlı olarak basit tutuldu: panelde her yanıtın ve her incelemenin altında hangi modelin
+çalıştığı ve nedeni yazar (ör. "gpt-6-luna · küçük iş (kısa soru)"). Hangi sağlayıcının hangi işi
+yapacağı `.env`'den değişir (`AI_SMALL_PROVIDER`, `AI_LARGE_PROVIDER`, isteğe bağlı `AI_SMALL_MODEL`,
+`AI_LARGE_MODEL`). Anahtarlardan yalnızca biri varsa bütün işler ona gider; küçük işler o
+sağlayıcının küçük modeline (Claude'da `claude-haiku-5-5`).
+
+Bir sağlayıcı hata verirse (kota, kesinti) aynı iş diğer sağlayıcıyla bir kez daha denenir; ama
+yalnızca kullanıcı henüz hiçbir metin görmediyse ve hiçbir araç çalışmadıysa, böylece bir eylem
+önerisi iki kez oluşmaz. İkisi de başarısız olursa olay incelemesi eskisi gibi RuleAgent'a düşer.
+Model hangi sağlayıcıdan gelirse gelsin araç sonuçları aynı `injection_guard`'dan, eylem önerileri
+aynı politika katmanından geçer; güvenlik kararı modele bırakılmaz. OpenAI tarafında Responses API
+`store=False` ile kullanılır, inceleme verisi OpenAI'da saklanmaz.
+
 ### CyberGuard (sohbet tabanlı güvenlik asistanı)
 
 Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
 tek seferde değil, model ürettikçe parça parça akar (SSE, `text/event-stream` —
-`CopilotAgent.reply_stream`, Anthropic SDK'nın `messages.stream(...)` API'si üzerinden); kullanıcı
+`CopilotAgent.reply_stream`, seçilen sağlayıcının akışlı API'si üzerinden, bkz. core/llm.py); kullanıcı
 tüm yanıt bitene kadar beklemek zorunda kalmaz. Yalnızca istek doğrulaması (boş/çok uzun mesaj,
 geçersiz mod, yetkisiz Müdahale denemesi, eksik API anahtarı) normal bir JSON hata yanıtıyla
 (400/403/503) sonuçlanır; akış başladıktan sonra oluşan bir hata da artık HTTP durum koduyla değil,
@@ -919,7 +946,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 998 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1015 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

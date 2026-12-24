@@ -293,6 +293,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-bubble{max-width:88%;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .copilot-msg-user .copilot-bubble{background:var(--info);color:#fff}
 .copilot-msg-bot .copilot-bubble{border:1px solid var(--line)}
+.llm-line{margin-top:6px;font-size:11.5px;color:var(--muted);white-space:normal}
 .copilot-bubble .soc-links{padding-top:8px}
 .copilot-status{font-size:12px;margin:0;padding:0 16px;flex:none}
 .copilot-form{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
@@ -2914,6 +2915,25 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     );
   }
 
+  // Yanıtı/incelemeyi hangi modelin verdiği ve neden (küçük/büyük iş, bkz. core/llm.py).
+  const LLM_REASON = {
+    response_mode: gettext('müdahale modu, eylem önerebilir'),
+    long_message: gettext('uzun soru'),
+    long_history: gettext('uzun sohbet'),
+    deep_request: gettext('ayrıntılı analiz isteği'),
+    short_question: gettext('kısa soru'),
+    high_risk_event: gettext('yüksek ya da kritik riskli olay'),
+    low_risk_event: gettext('düşük ya da orta riskli olay'),
+  };
+  function renderModelLine(m) {
+    if (!m || !m.model) return null;
+    const tier = m.tier === 'large' ? gettext('büyük iş') : gettext('küçük iş');
+    const why = LLM_REASON[m.reason] || '';
+    let text = `${m.model} · ${tier}` + (why ? ` (${why})` : '');
+    if (m.fallback) text += ' · ' + gettext('ilk sağlayıcı yanıt vermedi');
+    return el('div', { cls: 'llm-line', text });
+  }
+
   function renderRunTrace(trace) {
     // Ajanın araç çağrıları + ara metinleri (bkz. incident_detail.py: _run_item.trace).
     // RuleAgent'ın koşularında (ve henüz hiç çalışmamışlarda) boştur.
@@ -2990,12 +3010,18 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const bubble = el('div', { cls: 'copilot-bubble' });
     const row = el('div', { cls: 'copilot-msg copilot-msg-bot' }, bubble);
     $('copilot-log').append(row);
-    let traceEl = null;
+    let traceEl = null, modelEl = null;
     return {
       setText(text) {
         bubble.textContent = text;
         if (traceEl) bubble.append(traceEl);  // textContent atamasında kaybolur, varsa yeniden ekle
+        if (modelEl) bubble.append(modelEl);
         $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+      },
+      setModel(m) {
+        if (modelEl) modelEl.remove();
+        modelEl = renderModelLine(m);
+        if (modelEl) bubble.append(modelEl);
       },
       setTrace(trace) {
         if (traceEl) traceEl.remove();
@@ -3059,6 +3085,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
             bubble.setTrace(trace);
           } else if (evt.type === 'done') {
             finalMode = evt.mode;
+            if (evt.model) bubble.setModel(evt.model);
             if (evt.conversation_id) cgSaveConversationId(evt.conversation_id);
           } else if (evt.type === 'error') {
             throw new Error(evt.error || 'asistan şu anda yanıt veremedi');
@@ -4189,6 +4216,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       if (typeof r.event_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(' + gettext('olay') + ' #' + r.event_id + ')' }));
       const li = el('li', {}, el('span', { cls: 't mono', text: fmtTime(r.started_at) }), chip(RUNSTATUS[r.status], r.status), msg);
       if (r.summary) li.append(el('span', { cls: 'note', text: r.summary }));
+      const modelEl = renderModelLine(r.model);
+      if (modelEl) li.append(modelEl);
       const traceEl = renderRunTrace(r.trace);
       if (traceEl) li.append(traceEl);
       return li;

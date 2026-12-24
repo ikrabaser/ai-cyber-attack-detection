@@ -32,7 +32,7 @@ import logging
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from . import agent_tools, audit, injection_guard, rbac, remediation_mode, whatif
+from . import agent_tools, audit, injection_guard, llm, rbac, remediation_mode, whatif
 from .actions import ActionError, CYBERGUARD_PROPOSER, propose_action
 from .agent import CLAUDE_TOOLS
 from .models import Event
@@ -524,15 +524,19 @@ class CopilotAgent:
     name = "security-copilot"
 
     def __init__(self, client=None):
-        if client is None:
-            import anthropic  # yalnızca gerçekten kullanılırken içe aktarılır
-
-            if not settings.ANTHROPIC_API_KEY:
-                raise ImproperlyConfigured(
-                    "ANTHROPIC_API_KEY tanımlı olmalı (CyberGuard için)."
-                )
-            client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+        # client verilirse (testler) her iş o Anthropic istemcisine gider, yönlendirme yapılmaz.
+        # Aksi halde her mesaj core.llm ile küçük/büyük iş diye sınıflandırılıp ilgili sağlayıcıya gider.
+        if client is None and not llm.any_key():
+            raise ImproperlyConfigured(
+                "ANTHROPIC_API_KEY ya da OPENAI_API_KEY tanımlı olmalı (CyberGuard için)."
+            )
         self._client = client
+
+    def _route(self, history, user_message, mode):
+        tier, reason = llm.classify_chat(user_message, history, mode)
+        if self._client is not None:
+            return llm.Route(tier=tier, provider=llm.ANTHROPIC, model=settings.AGENT_MODEL, reason=reason)
+        return llm.pick_route(tier, reason)
 
     def _dispatch(self, name, tool_input, mode, user):
         """Tek çağrı noktası: propose_action'a yalnızca mode==RESPONSE ise ulaşılabilir — bu,
@@ -544,7 +548,7 @@ class CopilotAgent:
         return _run_readonly_tool(name, tool_input)
 
     def _run_turns(self, history, user_message, mode, user):
-        """Ortak üretici: model->araç->model turlarını Anthropic'in STREAMING API'siyle çalıştırır
+        """Ortak üretici: model->araç->model turlarını seçilen sağlayıcının (core.llm) akışlı API'siyle çalıştırır
         ve her adımı sırayla yield eder — {"type": "delta", "text": ...} (model metni parça parça
         geldikçe), {"type": "tool_call", "name", "input", "result"} (bir araç çağrısı tamamlanınca,
         trace girdisiyle aynı biçimde) ve en sonunda {"type": "done", "mode", "text", "trace"}.
@@ -561,52 +565,62 @@ class CopilotAgent:
         messages = [dict(h) for h in history[-MAX_HISTORY_MESSAGES:]]
         messages.append({"role": "user", "content": user_message})
         tools = tools_for_mode(mode)
+        route = self._route(history, user_message, mode)
         trace = []
         final_text = ""
-        for _ in range(MAX_TOOL_TURNS):
-            final_text = ""
-            with self._client.messages.stream(
-                model=settings.AGENT_MODEL,
-                max_tokens=1024,
-                system=_system_prompt(mode),
-                tools=tools,
-                messages=messages,
-            ) as stream:
-                for chunk in stream.text_stream:
-                    final_text += chunk
-                    yield {"type": "delta", "text": chunk}
-                api_response = stream.get_final_message()
-
-            messages = messages + [{"role": "assistant", "content": api_response.content}]
-            if api_response.stop_reason != "tool_use":
-                break
-            tool_results = []
-            for block in api_response.content:
-                if block.type != "tool_use":
-                    continue
-                result = self._dispatch(block.name, block.input, mode, user)
-                result, injection_hit = injection_guard.secure_tool_result(result)
-                if injection_hit:
-                    audit.record(
-                        _actor_for(user), "cyberguard_injection_flagged", block.name,
-                        "flagged", mode=mode, pattern=injection_hit[:120],
-                    )
-                trace_entry = {
-                    "type": "tool_call", "name": block.name,
-                    "input": block.input, "result": _truncate_for_trace(result),
-                }
-                trace.append(trace_entry)
-                yield trace_entry
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": block.id,
-                    "content": json.dumps(result, ensure_ascii=False, default=str),
-                })
-            messages = messages + [{"role": "user", "content": tool_results}]
+        streamed_any = False
+        ran_tools = False
+        attempt_routes = [route]
+        while attempt_routes:
+            route = attempt_routes.pop(0)
+            session = llm.open_session(route, _system_prompt(mode), tools, messages,
+                                       max_tokens=1024, client=self._client)
+            try:
+                for _ in range(MAX_TOOL_TURNS):
+                    final_text = ""
+                    for item in session.iter_step():
+                        if item[0] == "delta":
+                            final_text += item[1]
+                            streamed_any = True
+                            yield {"type": "delta", "text": item[1]}
+                        else:
+                            turn = item[1]
+                    if not turn.wants_tools:
+                        break
+                    results = []
+                    for call_id, name, tool_input in turn.tool_calls:
+                        ran_tools = True
+                        result = self._dispatch(name, tool_input, mode, user)
+                        result, injection_hit = injection_guard.secure_tool_result(result)
+                        if injection_hit:
+                            audit.record(
+                                _actor_for(user), "cyberguard_injection_flagged", name,
+                                "flagged", mode=mode, pattern=injection_hit[:120],
+                            )
+                        trace_entry = {
+                            "type": "tool_call", "name": name,
+                            "input": tool_input, "result": _truncate_for_trace(result),
+                        }
+                        trace.append(trace_entry)
+                        yield trace_entry
+                        results.append((call_id, json.dumps(result, ensure_ascii=False, default=str)))
+                    session.add_tool_results(results)
+            except Exception:
+                # Kullanıcı henüz hiçbir şey görmediyse ve hiçbir araç çalışmadıysa (çift öneri
+                # olmasın) aynı soruyu diğer sağlayıcıyla bir kez daha dene.
+                other = None if (self._client is not None or streamed_any or ran_tools) else llm.fallback_route(route)
+                if other is None:
+                    raise
+                log.warning("CyberGuard: %s/%s hata verdi, %s/%s deneniyor",
+                            route.provider, route.model, other.provider, other.model)
+                attempt_routes.append(other)
+                continue
+            break
         yield {
             "type": "done", "mode": mode,
             "text": final_text or "Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?",
             "trace": trace,
+            "model": route.describe(),
         }
 
     def reply(self, history, user_message, mode=DEFAULT_MODE, user=None):
@@ -631,7 +645,7 @@ class CopilotAgent:
         Müdahale'ye yükseltilemediyse "analyst" olarak gelir)."""
         for event in self._run_turns(history, user_message, mode, user):
             if event["type"] == "done":
-                yield {"type": "done", "mode": event["mode"]}
+                yield {"type": "done", "mode": event["mode"], "model": event.get("model")}
             else:
                 yield event
 

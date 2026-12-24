@@ -529,11 +529,38 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   connection is closed), `RT_PUBLIC_PORT` (8001), `RT_WS_URL` (if empty, derived from the page's own host
   name).
 
+### Two models: small and large tasks (Claude + OpenAI)
+
+Event investigation and the CyberGuard chat reach the model through `core/llm.py`. Each task is first
+classified as small or large, then sent to the provider assigned to that class:
+
+| Task | Class | Default model |
+|---|---|---|
+| Short chat question (Advisor/Analyst mode) | small | OpenAI `gpt-6-luna` |
+| Investigating a low/medium-risk event | small | OpenAI `gpt-6-luna` |
+| Response mode (may propose actions) | large | Claude (`AGENT_MODEL`) |
+| Question longer than 500 characters, conversation of 10+ messages | large | Claude |
+| Request containing "report", "analyze", "compare", "root cause", "timeline"… (Turkish too) | large | Claude |
+| Investigating a high/critical-risk event (may lead to a block proposal) | large | Claude |
+
+The rules are deliberately simple: under every answer and every investigation the panel shows which
+model ran and why (e.g. "gpt-6-luna · small task (short question)"). Which provider does which class is
+set in `.env` (`AI_SMALL_PROVIDER`, `AI_LARGE_PROVIDER`, optionally `AI_SMALL_MODEL`, `AI_LARGE_MODEL`).
+With only one key, every task goes to that provider; small tasks to its small model (`claude-haiku-5-5`
+for Claude).
+
+If a provider fails (quota, outage) the same task is retried once with the other provider — but only if
+the user hasn't seen any text yet and no tool has run, so an action proposal is never created twice. If
+both fail, event investigation falls back to RuleAgent as before. Whichever provider the model comes
+from, tool results go through the same `injection_guard` and action proposals through the same policy
+layer; security decisions are not left to the model. On the OpenAI side the Responses API is used with
+`store=False`, so investigation data is not stored at OpenAI.
+
 ### CyberGuard (chat-based security assistant)
 
 A floating widget in the panel's bottom-right corner (`core/copilot.py`, `POST /panel/api/copilot/`). The
 reply doesn't arrive all at once, it streams piece by piece as the model generates it (SSE,
-`text/event-stream` — `CopilotAgent.reply_stream`, via the Anthropic SDK's `messages.stream(...)` API); the
+`text/event-stream` — `CopilotAgent.reply_stream`, via the chosen provider's streaming API, see core/llm.py); the
 user doesn't have to wait for the whole response to finish. Only request validation (an empty/too-long
 message, an invalid mode, an unauthorized Response attempt, a missing API key) results in a plain JSON error
 response (400/403/503); an error that occurs after streaming has started is now reported not via an HTTP
@@ -963,7 +990,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 998 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1015 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -24,7 +24,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
 
-from . import actions, agent_tools, audit, injection_guard
+from . import actions, agent_tools, audit, injection_guard, llm
 from .actions import ActionError
 from .attck import attck_for
 from .models import Action, Event
@@ -344,81 +344,96 @@ def _run_tool(name, tool_input, event):
 
 
 class ClaudeAgent:
-    """Claude'un resmi `anthropic` istemcisiyle, elle yazılmış bir araç-çağırma döngüsü
-    (bkz. modül docstring'i — neden claude-agent-sdk değil, düz API)."""
+    """Yapay zekâ ajanı: elle yazılmış bir araç-çağırma döngüsü (bkz. modül docstring'i — neden
+    claude-agent-sdk değil, düz API). Adı tarihsel: model artık core.llm'in yönlendirmesiyle seçilir
+    — yüksek/kritik riskli olaylar "büyük iş" (varsayılan Claude), diğerleri "küçük iş" (varsayılan
+    OpenAI). AGENT_BACKEND ayarı değişmesin diye sınıf adı korunur."""
 
     name = "claude-agent"
 
     def __init__(self, client=None):
-        if client is None:
-            import anthropic  # yalnızca gerçekten kullanılırken içe aktarılır (RuleAgent buna muhtaç değil)
-
-            if not settings.ANTHROPIC_API_KEY:
-                raise ImproperlyConfigured(
-                    "ANTHROPIC_API_KEY tanımlı olmalı (AGENT_BACKEND=core.agent.ClaudeAgent için)."
-                )
-            client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+        # client verilirse (testler) her iş o Anthropic istemcisine gider, yönlendirme yapılmaz.
+        if client is None and not llm.any_key():
+            raise ImproperlyConfigured(
+                "ANTHROPIC_API_KEY ya da OPENAI_API_KEY tanımlı olmalı (AGENT_BACKEND=core.agent.ClaudeAgent için)."
+            )
         self._client = client
         # investigate() sonrası doldurulur: panelde gösterilecek okunabilir iz (bkz. _investigate).
         # Her çağrıda yeni bir ClaudeAgent örneği kullanıldığından (get_agent) paylaşılan durum
         # (eşzamanlı incelemeler arası karışma) riski yok.
         self.last_trace = None
+        self.last_route = None
+        self._ran_tools = False
+
+    def _route(self, event):
+        tier, reason = llm.classify_event(event)
+        if self._client is not None:
+            return llm.Route(tier=tier, provider=llm.ANTHROPIC, model=settings.AGENT_MODEL, reason=reason)
+        return llm.pick_route(tier, reason)
 
     def investigate(self, event: Event) -> str:
         try:
-            return self._investigate(event)
+            route = self._route(event)
+        except Exception as exc:  # noqa: BLE001 - yapılandırma hatası da RuleAgent'a düşmeli
+            return self._fallback_to_rules(event, exc)
+        try:
+            return self._investigate(event, route)
         except Exception as exc:
-            log.exception("ClaudeAgent başarısız, RuleAgent'a düşülüyor (event #%s)", event.pk)
-            self.last_trace = [{
-                "type": "note",
-                "text": f"Claude API/araç hatası ({type(exc).__name__}), RuleAgent'a düşüldü.",
-            }]
-            return RuleAgent().investigate(event)
+            log.exception("Yapay zekâ ajanı başarısız (%s/%s, event #%s)", route.provider, route.model, event.pk)
+            # Diğer sağlayıcıyla yeniden dene — ama yalnızca hiçbir araç çalışmadıysa: bir öneri zaten
+            # oluşturulduysa ikinci deneme aynı öneriyi tekrar üretebilir.
+            other = None if (self._client is not None or self._ran_tools) else llm.fallback_route(route)
+            if other is not None:
+                try:
+                    return self._investigate(event, other)
+                except Exception as exc2:
+                    log.exception("Yedek sağlayıcı da başarısız (%s/%s, event #%s)", other.provider, other.model, event.pk)
+                    exc = exc2
+            return self._fallback_to_rules(event, exc)
 
-    def _investigate(self, event):
-        # Her turda YENİ bir liste kurulur (var olanı mutate etmez) — böylece her API çağrısına
-        # giden mesaj geçmişi, o çağrı anındaki haliyle sabit kalır (geriye dönük incelemede de).
-        messages = [{"role": "user", "content": _event_data_block(event)}]
-        # trace: panelde gösterilecek okunabilir iz. _event_data_block'un kendisi BURAYA eklenmez
-        # (event.features ham/saldırgan kontrollü olabilir) — yalnızca modelin ürettiği metin ve
-        # araçların zaten sanitize edilmiş sonuçları (bkz. agent_tools.py docstring'i) kaydedilir.
+    def _fallback_to_rules(self, event, exc):
+        log.warning("RuleAgent'a düşülüyor (event #%s): %s", event.pk, type(exc).__name__)
+        self.last_trace = [{
+            "type": "note",
+            "text": f"Yapay zekâ API/araç hatası ({type(exc).__name__}), RuleAgent'a düşüldü.",
+        }]
+        return RuleAgent().investigate(event)
+
+    def _investigate(self, event, route):
+        # _event_data_block'un kendisi trace'e eklenmez (event.features ham/saldırgan kontrollü
+        # olabilir) — yalnızca modelin ürettiği metin ve araçların zaten sanitize edilmiş sonuçları
+        # (bkz. agent_tools.py docstring'i) kaydedilir.
+        session = llm.open_session(
+            route, SYSTEM_PROMPT, CLAUDE_TOOLS,
+            [{"role": "user", "content": _event_data_block(event)}],
+            max_tokens=1024, client=self._client,
+        )
+        self.last_route = route
         trace = []
         final_text = ""
         for _ in range(MAX_TOOL_TURNS):
-            response = self._client.messages.create(
-                model=settings.AGENT_MODEL,
-                max_tokens=1024,
-                system=SYSTEM_PROMPT,
-                tools=CLAUDE_TOOLS,
-                messages=messages,
-            )
-            messages = messages + [{"role": "assistant", "content": response.content}]
-            final_text = "".join(block.text for block in response.content if block.type == "text")
+            turn = session.step()
+            final_text = turn.text
             if final_text:
                 trace.append({"type": "text", "text": final_text})
-            if response.stop_reason != "tool_use":
+            if not turn.wants_tools:
                 break
-            tool_results = []
-            for block in response.content:
-                if block.type != "tool_use":
-                    continue
-                result = _run_tool(block.name, block.input, event)
+            results = []
+            for call_id, name, tool_input in turn.tool_calls:
+                self._ran_tools = True
+                result = _run_tool(name, tool_input, event)
                 result, injection_hit = injection_guard.secure_tool_result(result)
                 if injection_hit:
                     audit.record(
-                        "system:claude-agent", "injection_pattern_flagged", block.name,
+                        "system:claude-agent", "injection_pattern_flagged", name,
                         "flagged", event_id=event.pk, pattern=injection_hit[:120],
                     )
                 trace.append({
-                    "type": "tool_call", "name": block.name,
-                    "input": block.input, "result": _truncate_for_trace(result),
+                    "type": "tool_call", "name": name,
+                    "input": tool_input, "result": _truncate_for_trace(result),
                 })
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": block.id,
-                    "content": json.dumps(result, ensure_ascii=False, default=str),
-                })
-            messages = messages + [{"role": "user", "content": tool_results}]
+                results.append((call_id, json.dumps(result, ensure_ascii=False, default=str)))
+            session.add_tool_results(results)
         self.last_trace = trace
         return final_text or "Ajan bir özet üretmedi (araç turu sınırına ulaşıldı)."
 

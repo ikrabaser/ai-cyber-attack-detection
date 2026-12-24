@@ -1,7 +1,7 @@
 from django.utils import timezone
 from procrastinate.contrib.django import app
 
-from . import actions, audit, incidents, realtime, threat_feeds, topology
+from . import actions, audit, incidents, llm, realtime, threat_feeds, topology
 from .agent import get_agent
 from .models import AnalysisRun, Event, Incident
 
@@ -53,8 +53,14 @@ def investigate_event(event_id):
     # agent nesnesi testlerde gevşek bir mock (ör. spec'siz MagicMock) olduğunda yanlışlıkla
     # bir Mock nesnesini "trace" sanıp JSON'a yazmaya çalışmayı da engeller.
     trace = getattr(agent, "last_trace", None)
+    route = getattr(agent, "last_route", None)
+    detail = {}
     if isinstance(trace, list) and trace:
-        run.detail = {"trace": trace}
+        detail["trace"] = trace
+    if isinstance(route, llm.Route):
+        detail["model"] = route.describe()
+    if detail:
+        run.detail = detail
         update_fields.append("detail")
     run.save(update_fields=update_fields)
     if event.incident_id:
