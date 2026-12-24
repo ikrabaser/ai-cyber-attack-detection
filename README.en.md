@@ -241,6 +241,10 @@ an unboxed row, hairline tables, pill buttons with one filled button for the mai
 apple.com's greys (a black background in the dark theme, white in the light one). All of it lives in the
 CSS in `panel.html`; the HTML and JavaScript barely changed, except that the overall numbers at the top
 now only appear on the Live view.
+The Live view headline states the situation ("3 proposals await your decision.", with "Last event 2
+minutes ago · target web-01" under it); it updates as data arrives and every 30 s. The labels inside the map
+are in sentence case. In Scenarios the scenario is picked from six cards (a radiogroup you can move through
+with the arrow keys) instead of a drop-down.
 The theme choice is a small text menu in the top bar (System / Dark / Light). On the panel and the
 site pages a "back to top" button appears in the bottom right once you scroll down a screen. The 12
 laptop-tour images on the sign-in page were re-shot from this new panel.
@@ -934,7 +938,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 988 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 990 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

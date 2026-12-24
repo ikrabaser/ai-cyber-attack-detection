@@ -1347,3 +1347,45 @@ msgstr "Server statistics for the selected time range, plus MITRE ATT&CK coverag
 
 msgid "Karşılaştır"
 msgstr "Compare"
+
+msgid "az önce"
+msgstr "just now"
+
+msgid "Bekleyen karar yok."
+msgstr "No decisions waiting."
+
+msgid "Son olay %(ago)s · hedef %(target)s"
+msgstr "Last event %(ago)s · target %(target)s"
+
+msgid "Hangi servisler etkilenir"
+msgstr "Which services are affected"
+
+msgid "Cihaz ağdan tamamen ayrılırsa"
+msgstr "If the host is cut off from the network"
+
+msgid "Engelle, izin ver ya da kapat"
+msgstr "Deny, allow or disable"
+
+msgid "Açığın riskini tart"
+msgstr "Weigh the vulnerability risk"
+
+msgid "Neyi kaçırabilirsin"
+msgstr "What you might miss"
+
+msgid "Saldırgan nereye sıçrayabilir"
+msgstr "Where an attacker could move next"
+
+msgid "%(n)s dakika önce"
+msgid_plural "%(n)s dakika önce"
+msgstr[0] "%(n)s minute ago"
+msgstr[1] "%(n)s minutes ago"
+
+msgid "%(n)s saat önce"
+msgid_plural "%(n)s saat önce"
+msgstr[0] "%(n)s hour ago"
+msgstr[1] "%(n)s hours ago"
+
+msgid "%(n)s öneri kararını bekliyor."
+msgid_plural "%(n)s öneri kararını bekliyor."
+msgstr[0] "%(n)s proposal awaits your decision."
+msgstr[1] "%(n)s proposals await your decision."

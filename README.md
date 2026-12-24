@@ -234,6 +234,9 @@ renginde seçili sekme çizgisi, kutu ve hap yok). Sekmelerin içi de aynı dild
 çizgili; düğmeler hap biçimli, tek dolu düğme asıl eylem; renkler apple.com'daki gri tonlar (koyu
 temada siyah, açık temada beyaz zemin). Bunların hepsi `panel.html` içindeki CSS'te; HTML yapısı ve
 JavaScript neredeyse hiç değişmedi, yalnızca üstteki genel sayılar artık sadece Canlı görünümde.
+Canlı görünümün başlığı durumu söyler ("3 öneri kararını bekliyor.", altında "Son olay 2 dakika önce · hedef
+web-01"); veri geldikçe ve 30 sn'de bir güncellenir. Haritanın içindeki etiketler cümle düzeninde.
+Senaryolar'da senaryo seçimi açılır liste yerine altı kart (radiogroup, ok tuşlarıyla gezilir).
 Tema seçimi üst çubukta düz yazılı küçük bir menü (Sistem / Koyu / Açık). Panelde ve tanıtım
 sayfalarında, bir ekran boyu aşağı inince sağ altta bir "başa dön" düğmesi belirir. Giriş sayfasındaki
 laptop turunun 12 görseli de bu yeni panelden yeniden çekildi.
@@ -891,7 +894,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 988 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 990 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

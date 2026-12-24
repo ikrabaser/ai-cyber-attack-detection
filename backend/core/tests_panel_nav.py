@@ -77,3 +77,23 @@ class SiteBackToTopTests(TestCase):
     def test_back_to_top_button_on_site_pages(self):
         body = self.client.get("/login/").content.decode()
         self.assertIn('id="to-top" aria-label="Başa dön"', body)
+
+
+class PanelHeadlineAndScenarioTests(TestCase):
+    def setUp(self):
+        self.client.force_login(make_operator("nav2"))
+
+    def test_scenario_cards_container_and_hidden_select(self):
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn('id="wf-cards" role="radiogroup"', body)
+        # Asıl değer hâlâ select'te (kartlar onu değiştirir); select ekran dışında tutulur.
+        self.assertIn('<select id="wf-scenario">', body)
+        self.assertIn("function wfBuildScenarioCards()", body)
+
+    def test_overview_headline_is_computed_and_translated(self):
+        body = self.client.get("/panel/").content.decode()
+        self.assertIn("function socOverviewHeadline()", body)
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
+        catalog = self.client.get("/jsi18n/").content.decode()
+        self.assertIn("proposals await your decision.", catalog)
+        self.assertIn("Last event %(ago)s", catalog)
