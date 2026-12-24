@@ -1,0 +1,1 @@
+{"run_id":"20261224-123454-e1160f","label":"brute_force","scenario":"hydra_ssh","src_ip":"10.77.0.20","dst_ip":"10.77.0.10","params":{"threads":4,"service":"ssh"},"start":1798115694.5234935,"end":1798115848.6192105,"exit_code":-1}

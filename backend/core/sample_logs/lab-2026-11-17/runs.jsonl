@@ -1,0 +1,3 @@
+{"run_id":"20261117-200001-c614c1","label":"port_scan","scenario":"nmap_syn","src_ip":"10.77.0.20","dst_ip":"10.77.0.10","params":{"ports":"1-1024","timing":4},"start":1794945601.8209727,"end":1794945602.3265727,"exit_code":0}
+{"run_id":"20261117-200408-6d6b58","label":"brute_force","scenario":"hydra_ssh","src_ip":"10.77.0.20","dst_ip":"10.77.0.10","params":{"threads":4,"service":"ssh"},"start":1794945848.0477405,"end":1794946050.3582184,"exit_code":0}
+{"run_id":"20261117-201011-c6d91a","label":"normal","scenario":"normal_web_ssh","src_ip":"10.77.0.30","dst_ip":"10.77.0.10","params":{"seconds":120.0,"mean_interval":2.0,"seed":null,"http_ok":47,"http_fail":0,"ssh_ok":12,"ssh_fail":0},"start":1794946211.4569619,"end":1794946333.3247862,"exit_code":0}

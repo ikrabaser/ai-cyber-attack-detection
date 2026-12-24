@@ -502,6 +502,12 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   mounted read-only into the backend container in `docker-compose.yml` (`sensor/:/app/sensor_lib:ro`) — a
   SINGLE source stays, nothing is copied. The ML models (XGBoost/LSTM/Autoencoder) are out of scope in this
   first version, only the rules run. Upload size is capped at 5 MB.
+  Two lab logs ship with it for trying it without an upload (`core/sample_logs/`): the 17 November run
+  (port scan, SSH brute force, normal traffic) and the 24 December SSH attack from the home page. Since the
+  lab's run log (`runs.jsonl`) comes along, the report shows what was actually run in the lab next to what
+  the rules found: "detected · N windows" or "missed" for each attack run, "no false alarm" or the number of
+  false alarms for normal traffic. Rule reasons (produced in Turkish by the sensor) are translated to the
+  interface language.
 - **Event filters** (above the Events table): source-IP prefix, attack type (also searchable by typing),
   minimum level, and time range; these work together. The query runs on the server via
   `GET /panel/api/events/`, over the entire history (the newest 100 rows are shown, the matching total is
@@ -1019,7 +1025,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1025 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1028 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

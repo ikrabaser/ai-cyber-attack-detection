@@ -495,6 +495,12 @@ olarak servis edilse de kaynakta ayrılar:
   salt-okunur bağlanır (`sensor/:/app/sensor_lib:ro`) — TEK kaynak kalır, kopyalanmaz. ML
   modelleri (XGBoost/LSTM/Autoencoder) bu ilk sürümde kapsam dışı, yalnızca kurallar çalışır.
   Yükleme boyutu 5 MB ile sınırlıdır.
+  Dosya yüklemeden denemek için iki laboratuvar kaydı hazır gelir (`core/sample_logs/`): 17 Kasım
+  koşusu (port taraması, SSH kaba kuvvet, normal trafik) ve ana sayfadaki 24 Aralık SSH saldırısı.
+  Bunlarla birlikte lab'in koşu günlüğü (`runs.jsonl`) de durduğu için rapor, laboratuvarda gerçekte
+  ne yapıldığını kuralların bulduğuyla yan yana gösterir: her saldırı koşusu için "tespit edildi ·
+  N pencere" ya da "kaçırıldı", normal trafik için "yanlış alarm yok" ya da kaç yanlış alarm olduğu.
+  Kural nedenleri (sensörde Türkçe üretilir) arayüz diline çevrilir.
 - **Olay filtreleri** (Olaylar tablosunun üstünde): kaynak IP öneki, saldırı türü (yazarak da aranır), en az düzey
   ve zaman aralığı; birlikte çalışır. Sorgu `GET /panel/api/events/` ile sunucuda, tüm geçmiş üzerinden yapılır
   (en yeni 100 satır gösterilir, eşleşen toplam yazılır). Filtre açıkken canlı gelen olay aynı kurala göre eşlenir.
@@ -974,7 +980,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1025 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1028 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

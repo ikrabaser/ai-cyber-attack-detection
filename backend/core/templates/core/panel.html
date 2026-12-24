@@ -607,7 +607,24 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 .sl-result-stats .l { font-size: 14px; }
 .sl-inventory > summary, .sl-inventory-body { padding-left: 0; padding-right: 0; }
 .tg-legend { padding: 0 0 12px; font-size: 13px; }
-#loganalyzer-card .sl-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; }
+.la-sub { font-size: 13px; font-weight: 600; color: var(--muted); margin: 28px 0 10px; }
+.la-samples { max-width: 720px; }
+.la-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; }
+.la-file { position: relative; display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.la-file input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.la-drop { display: flex; align-items: center; gap: 12px; width: 300px; max-width: 100%; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; font-size: 14px; font-weight: 400; cursor: pointer; }
+.la-drop:hover, .la-file.drag .la-drop { border-color: var(--muted); }
+.la-file:focus-within .la-drop { outline: 2px solid var(--info); outline-offset: 2px; }
+.la-drop .pick { color: var(--info); flex: none; }
+.la-drop .name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-file.has-file .la-drop { border-style: solid; }
+.la-file.has-file .name { color: var(--text); }
+.la-source { margin: 28px 0 4px; font-size: 14px; color: var(--muted); }
+.la-source b { color: var(--text); font-weight: 600; }
+.la-samples .wf-card[aria-pressed="true"] { border: 2px solid var(--info); padding: 11px 13px; }
+#loganalyzer-table td:last-child { white-space: normal; min-width: 280px; }
+.la-ok { color: var(--ok); }
+.la-bad { color: var(--bad); }
 #replay-card p.mono { margin: 12px 0 20px; padding: 14px 18px; border-radius: 12px; background: var(--panel-2); font-size: 14px; }
 /* Pencereler */
 .soc-dialog { border-radius: 14px; }
@@ -957,14 +974,36 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       birlikte) sensörün CANLI kullandığı AYNI kural mantığıyla analiz eder: "bu trafik canlıda ne tetiklerdi?" SALT-OKUNUR bir
       özelliktir — hiçbir Incident/Event yazmaz, yalnızca bir rapor gösterir. ML modelleri bu ilk sürümde kapsam dışı (yalnızca
       kurallar).{% endblocktrans %}</p>
-    <form id="loganalyzer-form" class="sl-form" autocomplete="off" aria-label="{% trans 'Zeek log yükle' %}">
-      <label>conn.log <input type="file" id="loganalyzer-conn" required></label>
-      <label>ssh.log ({% trans "isteğe bağlı" %}) <input type="file" id="loganalyzer-ssh"></label>
+    <h3 class="la-sub">{% trans "Laboratuvar kayıtlarıyla dene" %}</h3>
+    <div class="wf-cards la-samples" id="loganalyzer-samples"></div>
+    <h3 class="la-sub">{% trans "Ya da kendi kaydını yükle" %}</h3>
+    <form id="loganalyzer-form" class="la-form" autocomplete="off" aria-label="{% trans 'Zeek log yükle' %}">
+      <label class="la-file" data-la-drop>
+        <span>conn.log</span>
+        <input type="file" id="loganalyzer-conn" accept=".log,.txt,text/plain">
+        <span class="la-drop"><span class="pick">{% trans "Dosya seç" %}</span><span class="name" data-la-name>{% trans "ya da buraya sürükle" %}</span></span>
+      </label>
+      <label class="la-file" data-la-drop>
+        <span>ssh.log <span class="muted">({% trans "isteğe bağlı" %})</span></span>
+        <input type="file" id="loganalyzer-ssh" accept=".log,.txt,text/plain">
+        <span class="la-drop"><span class="pick">{% trans "Dosya seç" %}</span><span class="name" data-la-name>{% trans "ya da buraya sürükle" %}</span></span>
+      </label>
       <button type="submit" class="btn">{% trans "Analiz et" %}</button>
     </form>
     <div id="loganalyzer-msg" class="empty" role="status" hidden></div>
     <div id="loganalyzer-body" hidden>
+      <p class="la-source" id="loganalyzer-source"></p>
       <div class="kpis" id="loganalyzer-kpis"></div>
+      <div id="loganalyzer-lab" hidden>
+        <h3 class="la-sub">{% trans "Laboratuvarda yapılan ve kuralların bulduğu" %}</h3>
+        <div class="table-wrap">
+          <table aria-label="{% trans 'Laboratuvar koşuları ve tespit sonucu' %}">
+            <thead><tr><th>{% trans "Koşu" %}</th><th>{% trans "Kaynak → hedef" %}</th><th>{% trans "Başlangıç" %}</th><th>{% trans "Süre" %}</th><th>{% trans "Sonuç" %}</th></tr></thead>
+            <tbody id="loganalyzer-lab-rows"></tbody>
+          </table>
+        </div>
+        <h3 class="la-sub">{% trans "Tetiklenen pencereler" %}</h3>
+      </div>
       <div class="table-wrap">
         <table id="loganalyzer-table" aria-label="{% trans 'Zeek log analiz sonuçları' %}">
           <thead><tr><th>{% trans "Pencere" %}</th><th>{% trans "Kaynak IP" %}</th><th>{% trans "Hedef" %}</th><th>{% trans "Saldırı türü" %}</th><th>{% trans "Düzey" %}</th><th>{% trans "Skor" %}</th><th>{% trans "Nedenler" %}</th></tr></thead>
@@ -2708,44 +2747,131 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
   }
 
+  // Zeek Log Analizi: laboratuvar kayıtlarından biriyle (yükleme gerekmez) ya da yüklenen dosyalarla.
+  const LA_RUN_LABEL = {
+    port_scan: gettext('Port taraması'),
+    brute_force: gettext('SSH kaba kuvvet'),
+    normal: gettext('Normal trafik'),
+  };
+  function laFmtDuration(sec) {
+    if (sec < 60) return interpolate(gettext('%(s)s sn'), { s: sec }, true);
+    return interpolate(gettext('%(m)s dk %(s)s sn'), { m: Math.floor(sec / 60), s: sec % 60 }, true);
+  }
+
+  function loganalyzerRender(d, sourceEl) {
+    $('loganalyzer-msg').hidden = true;
+    $('loganalyzer-body').hidden = false;
+    $('loganalyzer-source').replaceChildren(...sourceEl);
+    $('loganalyzer-kpis').replaceChildren(
+      assetsKpi(d.windows_examined, gettext('İncelenen pencere')),
+      assetsKpi(d.detections.length, gettext('Tetiklenen kural')),
+      assetsKpi(interpolate(gettext('%(s)s sn'), { s: d.window_seconds }, true), gettext('Pencere uzunluğu')),
+    );
+    const runs = d.lab_runs || [];
+    $('loganalyzer-lab').hidden = !runs.length;
+    $('loganalyzer-lab-rows').replaceChildren(...runs.map((r) => {
+      let result;
+      if (r.label === 'normal') {
+        result = r.ok ? el('span', { cls: 'la-ok', text: gettext('Yanlış alarm yok') })
+          : el('span', { cls: 'la-bad', text: interpolate(ngettext('%(n)s yanlış alarm', '%(n)s yanlış alarm', r.windows), { n: r.windows }, true) });
+      } else {
+        result = r.ok ? el('span', { cls: 'la-ok', text: interpolate(ngettext('Tespit edildi · %(n)s pencere', 'Tespit edildi · %(n)s pencere', r.windows), { n: r.windows }, true) })
+          : el('span', { cls: 'la-bad', text: gettext('Kaçırıldı') });
+      }
+      return el('tr', {},
+        el('td', { text: LA_RUN_LABEL[r.label] || r.label }),
+        el('td', { cls: 'mono', text: `${r.source_ip} → ${r.target_ip || '—'}` }),
+        el('td', { cls: 'mono', text: fmtDateTime(r.start) }),
+        el('td', { text: laFmtDuration(r.duration_seconds) }),
+        el('td', {}, result));
+    }));
+    $('loganalyzer-rows').replaceChildren(...d.detections.map((det) => el('tr', {},
+      el('td', { cls: 'mono', text: fmtTime(det.window_start) }),
+      el('td', { cls: 'mono', text: det.source_ip }),
+      el('td', { cls: 'mono', text: det.target_host || '—' }),
+      el('td', { text: attackTypeText(det) }),
+      el('td', {}, chip(LEVEL[det.risk_level], det.risk_level)),
+      el('td', { cls: 'mono', text: det.risk_score.toFixed(2) }),
+      el('td', { text: det.reasons.join('; ') }))));
+    $('loganalyzer-empty').hidden = d.detections.length !== 0;
+  }
+
+  async function loganalyzerPost(form) {
+    $('loganalyzer-body').hidden = true;
+    $('loganalyzer-msg').textContent = gettext('Analiz ediliyor…');
+    $('loganalyzer-msg').hidden = false;
+    const r = await fetch(cfg.logAnalyzerUrl, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRFToken': copilotCsrfToken() },
+      body: form,
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  function loganalyzerFail(err) {
+    $('loganalyzer-msg').textContent = interpolate(gettext('Analiz edilemedi: %(msg)s'), { msg: err.message }, true);
+    $('loganalyzer-msg').hidden = false;
+  }
+
   async function loganalyzerRunAnalysis(evt) {
     evt.preventDefault();
+    for (const o of $('loganalyzer-samples').children) o.setAttribute('aria-pressed', 'false');
     const connFile = $('loganalyzer-conn').files[0];
     if (!connFile) { toast(gettext('conn.log dosyası seçin.'), 'bad'); return; }
     const sshFile = $('loganalyzer-ssh').files[0];
     const form = new FormData();
     form.append('conn_log', connFile);
     if (sshFile) form.append('ssh_log', sshFile);
-    $('loganalyzer-body').hidden = true;
-    $('loganalyzer-msg').textContent = gettext('Analiz ediliyor…');
-    $('loganalyzer-msg').hidden = false;
     try {
-      const r = await fetch(cfg.logAnalyzerUrl, {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'X-CSRFToken': copilotCsrfToken() },
-        body: form,
+      const d = await loganalyzerPost(form);
+      const names = [connFile.name, sshFile && sshFile.name].filter(Boolean).join(', ');
+      loganalyzerRender(d, [document.createTextNode(gettext('Yüklenen kayıt') + ': '), el('b', { text: names })]);
+    } catch (err) { loganalyzerFail(err); }
+  }
+
+  async function loganalyzerRunSample(sample) {
+    const form = new FormData();
+    form.append('sample', sample.id);
+    try {
+      const d = await loganalyzerPost(form);
+      loganalyzerRender(d, [document.createTextNode(gettext('Laboratuvar kaydı') + ': '), el('b', { text: sample.title }),
+        document.createTextNode(' · ' + sample.description)]);
+    } catch (err) { loganalyzerFail(err); }
+  }
+
+  function initLogAnalyzer() {
+    $('loganalyzer-form').addEventListener('submit', loganalyzerRunAnalysis);
+    $('loganalyzer-samples').replaceChildren(...(cfg.logSamples || []).map((sm) => {
+      const b = el('button', { cls: 'wf-card', attrs: { type: 'button' } },
+        el('b', { text: sm.title }), el('span', { text: sm.description }));
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => {
+        for (const o of $('loganalyzer-samples').children) o.setAttribute('aria-pressed', String(o === b));
+        loganalyzerRunSample(sm);
       });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      $('loganalyzer-msg').hidden = true;
-      $('loganalyzer-body').hidden = false;
-      $('loganalyzer-kpis').replaceChildren(
-        assetsKpi(d.windows_examined, gettext('İncelenen pencere')),
-        assetsKpi(d.detections.length, gettext('Tetiklenen kural')),
-        assetsKpi(interpolate(gettext('%(s)s sn'), { s: d.window_seconds }, true), gettext('Pencere uzunluğu')),
-      );
-      $('loganalyzer-rows').replaceChildren(...d.detections.map((det) => el('tr', {},
-        el('td', { cls: 'mono', text: fmtTime(det.window_start) }),
-        el('td', { cls: 'mono', text: det.source_ip }),
-        el('td', { cls: 'mono', text: det.target_host || '—' }),
-        el('td', { text: det.attack_type }),
-        el('td', {}, chip(LEVEL[det.risk_level], det.risk_level)),
-        el('td', { cls: 'mono', text: det.risk_score.toFixed(2) }),
-        el('td', { text: det.reasons.join('; ') }))));
-      $('loganalyzer-empty').hidden = d.detections.length !== 0;
-    } catch (err) {
-      $('loganalyzer-msg').textContent = interpolate(gettext('Analiz edilemedi: %(msg)s'), { msg: err.message }, true);
-      $('loganalyzer-msg').hidden = false;
+      return b;
+    }));
+    // Dosya alanları: tarayıcının kendi "Dosya Seç / Dosya seçilmedi" düğmesi (tarayıcının dilinde
+    // çıkar) gizlidir; dosya adı ve sürükle-bırak burada yönetilir.
+    for (const box of document.querySelectorAll('[data-la-drop]')) {
+      const input = box.querySelector('input[type=file]');
+      const name = box.querySelector('[data-la-name]');
+      const empty = name.textContent;
+      const show = () => {
+        const f = input.files[0];
+        name.textContent = f ? f.name : empty;
+        box.classList.toggle('has-file', !!f);
+      };
+      input.addEventListener('change', show);
+      box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('drag'); });
+      box.addEventListener('dragleave', () => box.classList.remove('drag'));
+      box.addEventListener('drop', (e) => {
+        e.preventDefault();
+        box.classList.remove('drag');
+        if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); }
+      });
     }
   }
 
@@ -4105,7 +4231,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     $('wf-service').addEventListener('change', wfApplyScenarioFields);
     wfBuildScenarioCards();
     $('wf-form').addEventListener('submit', wfRunScenario);
-    $('loganalyzer-form').addEventListener('submit', loganalyzerRunAnalysis);
+    initLogAnalyzer();
     $('sl-save-btn').addEventListener('click', slSaveScenario);
     $('sl-compare-btn').addEventListener('click', slAddCurrentToCompare);
     $('sl-cyberguard-btn').addEventListener('click', slCyberGuardAnalyze);

@@ -1,0 +1,17 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	ssh
+#open	2026-12-24-12-35-00
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	auth_success	auth_attempts	direction	client	server	cipher_alg	mac_alg	compression_alg	kex_alg	host_key_alg	host_key_fingerprint
+#types	time	string	addr	port	addr	port	count	bool	count	enum	string	string	string	string	string	string	string	string
+1798115695.104985	C1XRqX2CcRQqsS2D9l	10.77.0.20	43598	10.77.0.10	22	2	-	0	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115695.441570	CWUZrHbWIPMeWtHqd	10.77.0.20	43606	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115695.443259	CSATd01xhXP8BSzeka	10.77.0.20	43652	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115695.441174	CIbfgbkqWQk8Oi2rf	10.77.0.20	43620	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115695.441742	Cj8Atm1S9E1M23IXEh	10.77.0.20	43636	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115742.892261	CKYwfm3Ln1jiWYnuIl	10.77.0.20	32780	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115742.890566	CAyrQh4KggT0YEbyfi	10.77.0.20	32772	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115742.922330	CbL7yP3gv9HLqc3sk8	10.77.0.20	32796	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl
+1798115742.922394	CcuAPmjlhvQv38qw3	10.77.0.20	32794	10.77.0.10	22	2	F	5	-	SSH-2.0-libssh_0.10.6	SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10	chacha20-poly1305@openssh.com	hmac-sha2-256-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:ADmv8GK1bSk2G8kSOIr7oGmEm8FOIlnl

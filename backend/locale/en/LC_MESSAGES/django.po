@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 19:15+0300\n"
+"POT-Creation-Date: 2026-12-24 19:36+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -50,7 +50,7 @@ msgstr "System"
 msgid "incident bulunamadı"
 msgstr "incident not found"
 
-#: core/log_analysis.py:77
+#: core/log_analysis.py:81
 msgid ""
 "Sensör kütüphanesi bulunamadı (sensor/ bu ortamda salt-okunur bağlanmamış "
 "olabilir — bkz. docker-compose.yml)."
@@ -58,39 +58,87 @@ msgstr ""
 "Sensor library not found (sensor/ may not be mounted read-only in this "
 "environment — see docker-compose.yml)."
 
-#: core/log_analysis.py:82
+#: core/log_analysis.py:86
 msgid "conn.log dosyası gerekli."
 msgstr "conn.log file is required."
 
-#: core/log_analysis.py:85
+#: core/log_analysis.py:89
 #, python-format
 msgid "conn.log çok büyük (en fazla %(mb)s MB)."
 msgstr "conn.log is too large (max %(mb)s MB)."
 
-#: core/log_analysis.py:88
+#: core/log_analysis.py:92
 #, python-format
 msgid "ssh.log çok büyük (en fazla %(mb)s MB)."
 msgstr "ssh.log is too large (max %(mb)s MB)."
 
-#: core/log_analysis.py:97
+#: core/log_analysis.py:101
 #, python-format
 msgid "conn.log okunamadı: %(err)s"
 msgstr "Could not read conn.log: %(err)s"
 
-#: core/log_analysis.py:99
+#: core/log_analysis.py:103
 msgid "conn.log boş ya da hiç bağlantı kaydı içermiyor."
 msgstr "conn.log is empty or contains no connection records."
 
-#: core/log_analysis.py:106
+#: core/log_analysis.py:110
 #, python-format
 msgid "ssh.log okunamadı: %(err)s"
 msgstr "Could not read ssh.log: %(err)s"
+
+#: core/log_analysis.py:147
+#, python-format
+msgid "%(conns)s bağlantıyla %(ports)s farklı porta dokundu"
+msgstr "touched %(ports)s different ports in %(conns)s connections"
+
+#: core/log_analysis.py:149
+#, python-format
+msgid "bağlantıların %%%(pct)s'i başarısız"
+msgstr "%(pct)s%% of connections failed"
+
+#: core/log_analysis.py:151
+#, python-format
+msgid ""
+"%(service)s (%(port)s) servisine %(conns)s bağlantı (bağlantıların %%"
+"%(pct)s'i aynı porta)"
+msgstr "%(conns)s connections to %(service)s (%(port)s) (%(pct)s%% of connections to the same port)"
+
+#: core/log_analysis.py:154
+#, python-format
+msgid ""
+"%(failed)s başarısız SSH parola denemesi (Zeek ssh.log), %(conns)s bağlantıda"
+msgstr "%(failed)s failed SSH password attempts (Zeek ssh.log) over %(conns)s connections"
+
+#: core/log_analysis.py:156
+#, python-format
+msgid "%(n)s. tetiklenen pencere (+%(bonus)s)"
+msgstr "triggered window no. %(n)s (+%(bonus)s)"
+
+#: core/log_analysis.py:175
+msgid "17 Kasım lab koşusu"
+msgstr "17 November lab run"
+
+#: core/log_analysis.py:176
+msgid "Port taraması, SSH kaba kuvvet ve normal trafik"
+msgstr "Port scan, SSH brute force and normal traffic"
+
+#: core/log_analysis.py:179
+msgid "24 Aralık SSH saldırısı"
+msgstr "24 December SSH attack"
+
+#: core/log_analysis.py:180
+msgid "Ana sayfadaki gerçek saldırının kayıtları"
+msgstr "Logs of the real attack shown on the home page"
+
+#: core/log_analysis.py:238
+msgid "Bilinmeyen örnek kayıt."
+msgstr "Unknown sample log."
 
 #: core/rbac.py:86
 msgid "Görüntüleyici"
 msgstr "Viewer"
 
-#: core/rbac.py:87 core/templates/core/panel.html:1325
+#: core/rbac.py:87 core/templates/core/panel.html:1362
 msgid "Analist"
 msgstr "Analyst"
 
@@ -110,7 +158,7 @@ msgstr "Administrator"
 msgid "Rol atanmamış"
 msgstr "No role assigned"
 
-#: core/remediation_mode.py:68 core/templates/core/panel.html:1292
+#: core/remediation_mode.py:68 core/templates/core/panel.html:1329
 msgid "Bu ayarı yalnızca Yönetici rolü değiştirebilir."
 msgstr "Only the Administrator role can change this setting."
 
@@ -147,160 +195,160 @@ msgstr "The password couldn't be verified."
 msgid "Saldırı Tespit Paneli"
 msgstr "Attack Detection Panel"
 
-#: core/templates/core/panel.html:632
+#: core/templates/core/panel.html:647
 msgid "Bağlanıyor…"
 msgstr "Connecting…"
 
-#: core/templates/core/panel.html:633
+#: core/templates/core/panel.html:648
 msgid "Kademe"
 msgstr "Mode"
 
-#: core/templates/core/panel.html:639 core/templates/core/panel.html:640
-#: core/templates/core/panel.html:642
+#: core/templates/core/panel.html:654 core/templates/core/panel.html:655
+#: core/templates/core/panel.html:657
 msgid "Sistem"
 msgstr "System"
 
-#: core/templates/core/panel.html:639 core/templates/core/panel.html:643
+#: core/templates/core/panel.html:654 core/templates/core/panel.html:658
 msgid "Koyu"
 msgstr "Dark"
 
-#: core/templates/core/panel.html:639 core/templates/core/panel.html:644
-#: core/templates/core/panel.html:716
+#: core/templates/core/panel.html:654 core/templates/core/panel.html:659
+#: core/templates/core/panel.html:731
 msgid "Açık"
 msgstr "Light"
 
-#: core/templates/core/panel.html:640
+#: core/templates/core/panel.html:655
 msgid "Tema"
 msgstr "Theme"
 
-#: core/templates/core/panel.html:641
+#: core/templates/core/panel.html:656
 msgid "Görünüm teması"
 msgstr "Display theme"
 
-#: core/templates/core/panel.html:648
+#: core/templates/core/panel.html:663
 msgid "Yönetim"
 msgstr "Admin"
 
-#: core/templates/core/panel.html:649
+#: core/templates/core/panel.html:664
 msgid "Hesap"
 msgstr "Account"
 
-#: core/templates/core/panel.html:650
+#: core/templates/core/panel.html:665
 msgid "Çıkış"
 msgstr "Sign out"
 
-#: core/templates/core/panel.html:652
+#: core/templates/core/panel.html:667
 msgid "Operasyon bölümleri"
 msgstr "Operations sections"
 
-#: core/templates/core/panel.html:653
+#: core/templates/core/panel.html:668
 msgid "Canlı görünüm"
 msgstr "Live view"
 
-#: core/templates/core/panel.html:654 core/templates/core/panel.html:758
-#: core/templates/core/panel.html:996 core/templates/core/panel.html:1232
+#: core/templates/core/panel.html:669 core/templates/core/panel.html:773
+#: core/templates/core/panel.html:1033 core/templates/core/panel.html:1269
 msgid "Olaylar"
 msgstr "Events"
 
-#: core/templates/core/panel.html:655
+#: core/templates/core/panel.html:670
 msgid "Incident’ler"
 msgstr "Incidents"
 
-#: core/templates/core/panel.html:656
+#: core/templates/core/panel.html:671
 msgid "Müdahaleler"
 msgstr "Responses"
 
-#: core/templates/core/panel.html:657
+#: core/templates/core/panel.html:672
 msgid "Analizler"
 msgstr "Analytics"
 
-#: core/templates/core/panel.html:658 core/templates/core/panel.html:807
+#: core/templates/core/panel.html:673 core/templates/core/panel.html:822
 msgid "Model değerlendirmesi"
 msgstr "Model evaluation"
 
-#: core/templates/core/panel.html:659
+#: core/templates/core/panel.html:674
 msgid "Varlıklar"
 msgstr "Assets"
 
-#: core/templates/core/panel.html:660 core/templates/core/panel.html:662
+#: core/templates/core/panel.html:675 core/templates/core/panel.html:677
 msgid "Araçlar"
 msgstr "Tools"
 
-#: core/templates/core/panel.html:663
+#: core/templates/core/panel.html:678
 msgid "Senaryolar"
 msgstr "Scenarios"
 
-#: core/templates/core/panel.html:664
+#: core/templates/core/panel.html:679
 msgid "Zeek log"
 msgstr "Zeek log"
 
-#: core/templates/core/panel.html:665
+#: core/templates/core/panel.html:680
 msgid "Saldırı tekrarı"
 msgstr "Attack replay"
 
-#: core/templates/core/panel.html:668
+#: core/templates/core/panel.html:683
 msgid "GÜVENLİK OPERASYONLARI"
 msgstr "SECURITY OPERATIONS"
 
-#: core/templates/core/panel.html:668
+#: core/templates/core/panel.html:683
 msgid "Ağınızdaki hareketi izleyin."
 msgstr "Watch the activity on your network."
 
-#: core/templates/core/panel.html:668
+#: core/templates/core/panel.html:683
 msgid "Gerçek olay kayıtları · Kaynaktan hedefe görünürlük"
 msgstr "Real event records · Source-to-target visibility"
 
-#: core/templates/core/panel.html:669 core/templates/core/panel.html:1273
+#: core/templates/core/panel.html:684 core/templates/core/panel.html:1310
 msgid "Varlık isimleri"
 msgstr "Asset names"
 
-#: core/templates/core/panel.html:669
+#: core/templates/core/panel.html:684
 msgid "Veriyi yenile"
 msgstr "Refresh data"
 
-#: core/templates/core/panel.html:676
+#: core/templates/core/panel.html:691
 msgid "Onay bekleyen eylem"
 msgstr "Actions awaiting approval"
 
-#: core/templates/core/panel.html:677
+#: core/templates/core/panel.html:692
 msgid "Aktif engel"
 msgstr "Active blocks"
 
-#: core/templates/core/panel.html:678
+#: core/templates/core/panel.html:693
 msgid "Yüksek riskli olay"
 msgstr "High-risk events"
 
-#: core/templates/core/panel.html:679
+#: core/templates/core/panel.html:694
 msgid "Korumalı hedef nedeniyle reddedilen"
 msgstr "Refused due to protected target"
 
-#: core/templates/core/panel.html:683
+#: core/templates/core/panel.html:698
 msgid "YEREL AĞ / ŞEMATİK GÖRÜNÜM"
 msgstr "LOCAL NETWORK / SCHEMATIC VIEW"
 
-#: core/templates/core/panel.html:683
+#: core/templates/core/panel.html:698
 msgid ""
 "Bağlantılar, yüklenen olayların kaynak ve hedef alanlarından oluşturulur."
 msgstr ""
 "Connections are built from the source and target fields of the loaded events."
 
-#: core/templates/core/panel.html:684
+#: core/templates/core/panel.html:699
 msgid "Yerel ağ"
 msgstr "Local network"
 
-#: core/templates/core/panel.html:684
+#: core/templates/core/panel.html:699
 msgid "Dünya haritası"
 msgstr "World map"
 
-#: core/templates/core/panel.html:684
+#: core/templates/core/panel.html:699
 msgid "Demoyu aç"
 msgstr "Turn on demo"
 
-#: core/templates/core/panel.html:684
+#: core/templates/core/panel.html:699
 msgid "Animasyonu duraklat"
 msgstr "Pause animation"
 
-#: core/templates/core/panel.html:687
+#: core/templates/core/panel.html:702
 msgid ""
 "Yüklenen olayların şematik kaynak hedef bağlantıları; aynı veriler aşağıdaki "
 "kaynak listesinde ve Olaylar sekmesinde erişilebilir."
@@ -308,296 +356,296 @@ msgstr ""
 "The schematic source-target connections of loaded events; the same data is "
 "also available in the source list below and in the Events tab."
 
-#: core/templates/core/panel.html:688
+#: core/templates/core/panel.html:703
 msgid "GEÇMİŞ + CANLI KAYITLAR · HAREKET, SALDIRININ SÜRDÜĞÜ ANLAMINA GELMEZ"
 msgstr ""
 "HISTORICAL + LIVE RECORDS · MOTION DOES NOT MEAN THE ATTACK IS STILL ONGOING"
 
-#: core/templates/core/panel.html:690
+#: core/templates/core/panel.html:705
 msgid "Yüksek risk"
 msgstr "High risk"
 
-#: core/templates/core/panel.html:690
+#: core/templates/core/panel.html:705
 msgid "Orta risk"
 msgstr "Medium risk"
 
-#: core/templates/core/panel.html:690
+#: core/templates/core/panel.html:705
 msgid "Düşük risk"
 msgstr "Low risk"
 
-#: core/templates/core/panel.html:690
+#: core/templates/core/panel.html:705
 msgid "Veriler bekleniyor…"
 msgstr "Waiting for data…"
 
-#: core/templates/core/panel.html:691
+#: core/templates/core/panel.html:706
 msgid "Bağlantıları listeden incele"
 msgstr "Browse connections as a list"
 
-#: core/templates/core/panel.html:692
+#: core/templates/core/panel.html:707
 msgid "KAYNAKLAR"
 msgstr "SOURCES"
 
-#: core/templates/core/panel.html:692
+#: core/templates/core/panel.html:707
 msgid "SALDIRI TÜRLERİ"
 msgstr "ATTACK TYPES"
 
-#: core/templates/core/panel.html:692
+#: core/templates/core/panel.html:707
 msgid "SON OLAYLAR"
 msgstr "RECENT EVENTS"
 
-#: core/templates/core/panel.html:692
+#: core/templates/core/panel.html:707
 msgid "GERÇEK VERİ"
 msgstr "REAL DATA"
 
-#: core/templates/core/panel.html:696
+#: core/templates/core/panel.html:711
 msgid "Onay bekleyen eylemler"
 msgstr "Pending approval actions"
 
-#: core/templates/core/panel.html:696
+#: core/templates/core/panel.html:711
 msgid "karar senin"
 msgstr "the decision is yours"
 
-#: core/templates/core/panel.html:702
+#: core/templates/core/panel.html:717
 msgid "Canlı akış"
 msgstr "Live feed"
 
-#: core/templates/core/panel.html:702
+#: core/templates/core/panel.html:717
 msgid "sensörden eyleme her adım"
 msgstr "every step from sensor to action"
 
-#: core/templates/core/panel.html:704
+#: core/templates/core/panel.html:719
 msgid "duraklatıldı"
 msgstr "paused"
 
-#: core/templates/core/panel.html:705
+#: core/templates/core/panel.html:720
 msgid "Duraklat"
 msgstr "Pause"
 
-#: core/templates/core/panel.html:709
+#: core/templates/core/panel.html:724
 msgid "Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir."
 msgstr "No steps yet. The feed appears here once the sensor sends an event."
 
-#: core/templates/core/panel.html:714
+#: core/templates/core/panel.html:729
 msgid "Incident'ler"
 msgstr "Incidents"
 
-#: core/templates/core/panel.html:714
+#: core/templates/core/panel.html:729
 msgid "aynı kaynağın olayları tek saldırı olarak"
 msgstr "the same source's events as one attack"
 
-#: core/templates/core/panel.html:715
+#: core/templates/core/panel.html:730
 msgid "Incident listesi"
 msgstr "Incident list"
 
-#: core/templates/core/panel.html:717
+#: core/templates/core/panel.html:732
 msgid "Karar bekleyen"
 msgstr "Pending decision"
 
-#: core/templates/core/panel.html:718 core/templates/core/panel.html:1243
-#: core/templates/core/panel.html:1250
+#: core/templates/core/panel.html:733 core/templates/core/panel.html:1280
+#: core/templates/core/panel.html:1287
 msgid "Tümü"
 msgstr "All"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:980
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:1017
 msgid "Kaynak"
 msgstr "Source"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:750
-#: core/templates/core/panel.html:761 core/templates/core/panel.html:970
-#: core/templates/core/panel.html:999 core/templates/core/panel.html:1237
-#: core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:765
+#: core/templates/core/panel.html:776 core/templates/core/panel.html:1007
+#: core/templates/core/panel.html:1036 core/templates/core/panel.html:1274
+#: core/templates/core/panel.html:1298
 msgid "Saldırı türü"
 msgstr "Attack type"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:750
-#: core/templates/core/panel.html:761 core/templates/core/panel.html:970
-#: core/templates/core/panel.html:999 core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:765
+#: core/templates/core/panel.html:776 core/templates/core/panel.html:1007
+#: core/templates/core/panel.html:1036 core/templates/core/panel.html:1298
 msgid "Düzey"
 msgstr "Level"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:738
-#: core/templates/core/panel.html:985 core/templates/core/panel.html:1224
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:753
+#: core/templates/core/panel.html:1022 core/templates/core/panel.html:1261
 msgid "Olay"
 msgstr "Event"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:930
-#: core/templates/core/panel.html:987
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:945
+#: core/templates/core/panel.html:1024
 msgid "Son görülme"
 msgstr "Last seen"
 
-#: core/templates/core/panel.html:723 core/templates/core/panel.html:737
-#: core/templates/core/panel.html:768 core/templates/core/panel.html:930
-#: core/templates/core/panel.html:999 core/templates/core/panel.html:1006
-#: core/templates/core/panel.html:1224 core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:738 core/templates/core/panel.html:752
+#: core/templates/core/panel.html:783 core/templates/core/panel.html:945
+#: core/templates/core/panel.html:1036 core/templates/core/panel.html:1043
+#: core/templates/core/panel.html:1261 core/templates/core/panel.html:1298
 msgid "Durum"
 msgstr "Status"
 
-#: core/templates/core/panel.html:727
+#: core/templates/core/panel.html:742
 msgid "Henüz incident yok."
 msgstr "No incidents yet."
 
-#: core/templates/core/panel.html:733 core/templates/core/panel.html:1269
-#: core/templates/core/panel.html:1273 core/templates/core/panel.html:1279
+#: core/templates/core/panel.html:748 core/templates/core/panel.html:1306
+#: core/templates/core/panel.html:1310 core/templates/core/panel.html:1316
 msgid "Kapat"
 msgstr "Close"
 
-#: core/templates/core/panel.html:739
+#: core/templates/core/panel.html:754
 msgid "İlk / son görülme"
 msgstr "First / last seen"
 
-#: core/templates/core/panel.html:740 core/templates/core/panel.html:988
+#: core/templates/core/panel.html:755 core/templates/core/panel.html:1025
 msgid "En yüksek risk"
 msgstr "Highest risk"
 
-#: core/templates/core/panel.html:743
+#: core/templates/core/panel.html:758
 msgid "Incident kararı"
 msgstr "Incidents"
 
-#: core/templates/core/panel.html:744
+#: core/templates/core/panel.html:759
 msgid "Triage"
 msgstr "Triage"
 
-#: core/templates/core/panel.html:744
+#: core/templates/core/panel.html:759
 msgid "kanıtlar ve öneri; karar senin"
 msgstr "evidence and a recommendation; the decision is yours"
 
-#: core/templates/core/panel.html:747
+#: core/templates/core/panel.html:762
 msgid "İlişkili incident'ler"
 msgstr "Related incidents"
 
-#: core/templates/core/panel.html:747
+#: core/templates/core/panel.html:762
 msgid "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil"
 msgstr "same target, different source IP, close in time — not a firm verdict"
 
-#: core/templates/core/panel.html:750 core/templates/core/panel.html:970
-#: core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:765 core/templates/core/panel.html:1007
+#: core/templates/core/panel.html:1298
 msgid "Kaynak IP"
 msgstr "Source IP"
 
-#: core/templates/core/panel.html:750
+#: core/templates/core/panel.html:765
 msgid "Paylaşılan hedef"
 msgstr "Shared target"
 
-#: core/templates/core/panel.html:750
+#: core/templates/core/panel.html:765
 msgid "Zincir"
 msgstr "Chain"
 
-#: core/templates/core/panel.html:754
+#: core/templates/core/panel.html:769
 msgid "İlişkili incident bulunamadı."
 msgstr "No related incidents found."
 
-#: core/templates/core/panel.html:755
+#: core/templates/core/panel.html:770
 msgid "Ajan incelemeleri"
 msgstr "Agent reviews"
 
-#: core/templates/core/panel.html:757
+#: core/templates/core/panel.html:772
 msgid "Henüz inceleme yok."
 msgstr "No reviews yet."
 
-#: core/templates/core/panel.html:761 core/templates/core/panel.html:999
-#: core/templates/core/panel.html:1248 core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:776 core/templates/core/panel.html:1036
+#: core/templates/core/panel.html:1285 core/templates/core/panel.html:1298
 msgid "Zaman"
 msgstr "Time"
 
-#: core/templates/core/panel.html:761 core/templates/core/panel.html:999
-#: core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:776 core/templates/core/panel.html:1036
+#: core/templates/core/panel.html:1298
 msgid "Risk"
 msgstr "Risk"
 
-#: core/templates/core/panel.html:761 core/templates/core/panel.html:999
-#: core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:776 core/templates/core/panel.html:1036
+#: core/templates/core/panel.html:1298
 msgid "Özet"
 msgstr "Summary"
 
-#: core/templates/core/panel.html:765 core/templates/core/panel.html:1221
+#: core/templates/core/panel.html:780 core/templates/core/panel.html:1258
 msgid "Eylemler"
 msgstr "Actions"
 
-#: core/templates/core/panel.html:768 core/templates/core/panel.html:1006
-#: core/templates/core/panel.html:1224
+#: core/templates/core/panel.html:783 core/templates/core/panel.html:1043
+#: core/templates/core/panel.html:1261
 msgid "Tür"
 msgstr "Type"
 
-#: core/templates/core/panel.html:768 core/templates/core/panel.html:970
-#: core/templates/core/panel.html:1006 core/templates/core/panel.html:1106
-#: core/templates/core/panel.html:1224 core/templates/core/panel.html:1261
+#: core/templates/core/panel.html:783 core/templates/core/panel.html:1007
+#: core/templates/core/panel.html:1043 core/templates/core/panel.html:1143
+#: core/templates/core/panel.html:1261 core/templates/core/panel.html:1298
 msgid "Hedef"
 msgstr "Target"
 
-#: core/templates/core/panel.html:768 core/templates/core/panel.html:1006
+#: core/templates/core/panel.html:783 core/templates/core/panel.html:1043
 msgid "Oluşturuldu"
 msgstr "Created"
 
-#: core/templates/core/panel.html:768 core/templates/core/panel.html:1006
+#: core/templates/core/panel.html:783 core/templates/core/panel.html:1043
 msgid "Etki bitişi"
 msgstr "Effect ends"
 
-#: core/templates/core/panel.html:772
+#: core/templates/core/panel.html:787
 msgid "Bu incident için eylem yok."
 msgstr "No actions for this incident."
 
-#: core/templates/core/panel.html:777
+#: core/templates/core/panel.html:792
 msgid "Genel görünüm"
 msgstr "Overview"
 
-#: core/templates/core/panel.html:778
+#: core/templates/core/panel.html:793
 msgid "Zaman aralığı"
 msgstr "Time range"
 
-#: core/templates/core/panel.html:779
+#: core/templates/core/panel.html:794
 msgid "1 saat"
 msgstr "1 hour"
 
-#: core/templates/core/panel.html:780
+#: core/templates/core/panel.html:795
 msgid "24 saat"
 msgstr "24 hours"
 
-#: core/templates/core/panel.html:781
+#: core/templates/core/panel.html:796
 msgid "7 gün"
 msgstr "7 days"
 
-#: core/templates/core/panel.html:787
+#: core/templates/core/panel.html:802
 msgid "Zamana göre olaylar (düzeye göre)"
 msgstr "Events over time (by level)"
 
-#: core/templates/core/panel.html:788
+#: core/templates/core/panel.html:803
 msgid "Zamana göre olaylar"
 msgstr "Events over time"
 
-#: core/templates/core/panel.html:788 core/templates/core/panel.html:792
-#: core/templates/core/panel.html:796
+#: core/templates/core/panel.html:803 core/templates/core/panel.html:807
+#: core/templates/core/panel.html:811
 msgid "Bu aralıkta olay yok"
 msgstr "No events in this range"
 
-#: core/templates/core/panel.html:791
+#: core/templates/core/panel.html:806
 msgid "Saldırı türleri"
 msgstr "Attack types"
 
-#: core/templates/core/panel.html:792
+#: core/templates/core/panel.html:807
 msgid "Saldırı türlerine göre olay sayısı"
 msgstr "Event count by attack type"
 
-#: core/templates/core/panel.html:795
+#: core/templates/core/panel.html:810
 msgid "En çok olay üreten kaynaklar (renk: en yüksek risk)"
 msgstr "Top event-generating sources (color: highest risk)"
 
-#: core/templates/core/panel.html:796
+#: core/templates/core/panel.html:811
 msgid "En çok olay üreten kaynak IP’ler"
 msgstr "Top event-generating source IPs"
 
-#: core/templates/core/panel.html:799
+#: core/templates/core/panel.html:814
 msgid "Eylem durumları"
 msgstr "Action statuses"
 
-#: core/templates/core/panel.html:800
+#: core/templates/core/panel.html:815
 msgid "Eylemlerin durumlarına göre sayısı"
 msgstr "Action count by status"
 
-#: core/templates/core/panel.html:800
+#: core/templates/core/panel.html:815
 msgid "Bu aralıkta eylem yok"
 msgstr "No actions in this range"
 
-#: core/templates/core/panel.html:809
+#: core/templates/core/panel.html:824
 msgid ""
 "Bu sekme canlı trafiği değil, <b>çevrimdışı</b> bir değerlendirmeyi "
 "gösterir: model ve kurallar, etiketli LycoS-IDS2017 verisinden üretilen "
@@ -611,67 +659,67 @@ msgstr ""
 "by default; if the sensor runs with <code>--model</code>, the model is added "
 "as a second signal."
 
-#: core/templates/core/panel.html:815
+#: core/templates/core/panel.html:830
 msgid "Kesinlik (precision): uyarı verdiğinde ne kadar haklı"
 msgstr "Precision: how often the alert is right"
 
-#: core/templates/core/panel.html:816
+#: core/templates/core/panel.html:831
 msgid "Sınıf başına kesinlik, XGBoost ve kurallar"
 msgstr "Per-class precision, XGBoost and rules"
 
-#: core/templates/core/panel.html:819
+#: core/templates/core/panel.html:834
 msgid "Duyarlılık (recall): saldırıların ne kadarını yakaladı"
 msgstr "Recall: how much of the attacks it caught"
 
-#: core/templates/core/panel.html:820
+#: core/templates/core/panel.html:835
 msgid "Sınıf başına duyarlılık, XGBoost ve kurallar"
 msgstr "Per-class recall, XGBoost and rules"
 
-#: core/templates/core/panel.html:823
+#: core/templates/core/panel.html:838
 msgid "XGBoost: özellik önemi (kazanç payı)"
 msgstr "XGBoost: feature importance (gain share)"
 
-#: core/templates/core/panel.html:824
+#: core/templates/core/panel.html:839
 msgid "XGBoost özellik önemi"
 msgstr "XGBoost feature importance"
 
-#: core/templates/core/panel.html:827
+#: core/templates/core/panel.html:842
 msgid "PortScan pencereleri: hedef port sayısı dağılımı (eğitim ve test)"
 msgstr ""
 "PortScan windows: target port count distribution (train and test)PortScan "
 "windows: distribution of destination port count (train and test)"
 
-#: core/templates/core/panel.html:828
+#: core/templates/core/panel.html:843
 msgid ""
 "PortScan pencerelerinin hedef port sayısına göre dağılımı, eğitim ve test"
 msgstr ""
 "Distribution of PortScan windows by destination port count, train and test"
 
-#: core/templates/core/panel.html:831
+#: core/templates/core/panel.html:846
 msgid "Karışıklık matrisleri (test): satır gerçek sınıf, sütun tahmin"
 msgstr "Confusion matrices (test): row is true class, column is prediction"
 
-#: core/templates/core/panel.html:835
+#: core/templates/core/panel.html:850
 msgid "XGBoost karışıklık matrisi"
 msgstr "XGBoost confusion matrix"
 
-#: core/templates/core/panel.html:838
+#: core/templates/core/panel.html:853
 msgid "Kurallar (tetiklenen her alarm)"
 msgstr "Rules (every triggered alarm)"
 
-#: core/templates/core/panel.html:839
+#: core/templates/core/panel.html:854
 msgid "Kurallar karışıklık matrisi"
 msgstr "Rules confusion matrix"
 
-#: core/templates/core/panel.html:842
+#: core/templates/core/panel.html:857
 msgid "Anomali tespiti: Autoencoder (yalnızca normal trafikle eğitildi)"
 msgstr "Anomaly detection: Autoencoder (trained on normal traffic only)"
 
-#: core/templates/core/panel.html:846
+#: core/templates/core/panel.html:861
 msgid "Alarm verilen pencere oranı: DoS ailesi ve port tarama"
 msgstr "Share of windows alarmed: DoS family and port scan"
 
-#: core/templates/core/panel.html:847
+#: core/templates/core/panel.html:862
 msgid ""
 "DoS ailesi ve port taramada kurallar, XGBoost, bağlantı sayısı eşiği ve "
 "Autoencoder alarm oranı"
@@ -679,42 +727,42 @@ msgstr ""
 "Rules, XGBoost, connection-count threshold and Autoencoder alarm rate on DoS "
 "family and port scan"
 
-#: core/templates/core/panel.html:850
+#: core/templates/core/panel.html:865
 msgid "Tüm saldırı türleri (hücre rengi alarm oranını gösterir)"
 msgstr "All attack types (cell color shows alarm rate)"
 
-#: core/templates/core/panel.html:851
+#: core/templates/core/panel.html:866
 msgid "Saldırı türüne göre alarm oranları"
 msgstr "Alarm rates by attack type"
 
-#: core/templates/core/panel.html:854
+#: core/templates/core/panel.html:869
 msgid "Laboratuvar doğrulaması (kendi ağımızda nmap ve Hydra)"
 msgstr "Lab validation (nmap and Hydra on our own network)"
 
-#: core/templates/core/panel.html:858
+#: core/templates/core/panel.html:873
 msgid "Doğru sınıfı bulunan pencere sayısı / ölçülen pencere"
 msgstr "Windows with correct class found / measured windows"
 
-#: core/templates/core/panel.html:859
+#: core/templates/core/panel.html:874
 msgid "Laboratuvarda yöntem ve sınıfa göre doğru bulunan pencere sayısı"
 msgstr "Correctly found window count by method and class, in the lab"
 
-#: core/templates/core/panel.html:862
+#: core/templates/core/panel.html:877
 msgid "Eşit yanlış alarmda karşılaştırma (H1)"
 msgstr "Comparison at equal false-alarm rate (H1)"
 
-#: core/templates/core/panel.html:866
+#: core/templates/core/panel.html:881
 #, python-format
 msgid ""
 "Yakalanan saldırı oranı [%%95 güven aralığı], normal pencerelerin hepsiyle"
 msgstr ""
 "Caught attack rate [95%% confidence interval], across all normal windows"
 
-#: core/templates/core/panel.html:867
+#: core/templates/core/panel.html:882
 msgid "Eşit yanlış alarm oranında kurallar ve XGBoost’un yakalama oranı"
 msgstr "Rules' and XGBoost’s catch rate at equal false-alarm rate"
 
-#: core/templates/core/panel.html:872
+#: core/templates/core/panel.html:887
 msgid ""
 "Aynı karşılaştırma, saldırgan adresinden gelen “benign” etiketli şüpheli "
 "pencereler hariç"
@@ -722,51 +770,51 @@ msgstr ""
 "Same comparison, excluding suspect windows labeled “benign” from the "
 "attacker address"
 
-#: core/templates/core/panel.html:873
+#: core/templates/core/panel.html:888
 msgid "Şüpheli pencereler hariç eşit yanlış alarm karşılaştırması"
 msgstr "Equal false-alarm comparison excluding suspect windows"
 
-#: core/templates/core/panel.html:876
+#: core/templates/core/panel.html:891
 msgid "Etiket gürültüsü: saldırgan adresinden gelen “benign” pencereler"
 msgstr "Label noise: windows labeled “benign” from the attacker address"
 
-#: core/templates/core/panel.html:880
+#: core/templates/core/panel.html:895
 msgid "Yöntem ve değerlendirme kümesine göre yanlış alarmlar"
 msgstr "False alarms by method and evaluation set"
 
-#: core/templates/core/panel.html:881
+#: core/templates/core/panel.html:896
 msgid "Şüpheli pencereler dahil ve hariç sonuçlar"
 msgstr "Results with and without suspect windows"
 
-#: core/templates/core/panel.html:884
+#: core/templates/core/panel.html:899
 msgid "Panel geri bildirimiyle yeniden eğitim: eski vs yeni model"
 msgstr "Retraining with panel feedback: old vs new model"
 
-#: core/templates/core/panel.html:889
+#: core/templates/core/panel.html:904
 msgid "Eski model — panel geri bildirimi (eski model bunu hiç görmedi)"
 msgstr "Old model — panel feedback (the old model never saw this)"
 
-#: core/templates/core/panel.html:890
+#: core/templates/core/panel.html:905
 msgid "Eski modelin panel geri bildirimindeki karışıklık matrisi"
 msgstr "Confusion matrix of the old model on the panel feedback"
 
-#: core/templates/core/panel.html:893
+#: core/templates/core/panel.html:908
 msgid "Yeni model (orijinal + geri bildirim) — orijinal test"
 msgstr "New model (original + feedback) — original test"
 
-#: core/templates/core/panel.html:894
+#: core/templates/core/panel.html:909
 msgid "Yeni modelin orijinal test setindeki karışıklık matrisi"
 msgstr "Confusion matrix of the new model on the original test set"
 
-#: core/templates/core/panel.html:897
+#: core/templates/core/panel.html:912
 msgid "Okurken dikkat"
 msgstr "Notes on reading this"
 
-#: core/templates/core/panel.html:904
+#: core/templates/core/panel.html:919
 msgid "Varlık Yönetimi"
 msgstr "Asset Management"
 
-#: core/templates/core/panel.html:906
+#: core/templates/core/panel.html:921
 msgid ""
 "Elle kaydedilmiş cihaz envanteri ve bilinen CVE'ler (bkz. Yönetim → Device/"
 "Finding). CVE'nin ne kadar tehlikeli olduğu her açılışta CISA KEV/EPSS'ten "
@@ -776,39 +824,39 @@ msgstr ""
 "Finding). How dangerous a CVE is gets queried live from CISA KEV/EPSS on "
 "every page load, and is not stored here."
 
-#: core/templates/core/panel.html:911
+#: core/templates/core/panel.html:926
 msgid "Varlık envanteri"
 msgstr "Asset inventory"
 
-#: core/templates/core/panel.html:912 core/templates/core/panel.html:1063
+#: core/templates/core/panel.html:927 core/templates/core/panel.html:1100
 msgid "Cihaz"
 msgstr "Device"
 
-#: core/templates/core/panel.html:912
+#: core/templates/core/panel.html:927
 msgid "Kritiklik"
 msgstr "Criticality"
 
-#: core/templates/core/panel.html:912
+#: core/templates/core/panel.html:927
 msgid "İşletim sistemi"
 msgstr "Operating system"
 
-#: core/templates/core/panel.html:912
+#: core/templates/core/panel.html:927
 msgid "Açık bulgu"
 msgstr "Open finding"
 
-#: core/templates/core/panel.html:912
+#: core/templates/core/panel.html:927
 msgid "Aktif istismar (KEV)"
 msgstr "Active exploit (KEV)"
 
-#: core/templates/core/panel.html:915
+#: core/templates/core/panel.html:930
 msgid "Kayıtlı cihaz yok."
 msgstr "No devices recorded."
 
-#: core/templates/core/panel.html:922
+#: core/templates/core/panel.html:937
 msgid "MITRE ATT&CK Matrisi"
 msgstr "MITRE ATT&CK Matrix"
 
-#: core/templates/core/panel.html:924
+#: core/templates/core/panel.html:939
 msgid ""
 "Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm "
 "zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise "
@@ -822,27 +870,27 @@ msgstr ""
 "recognizes — an honest ratio that does not overstate our coverage. Empty "
 "tactics plainly show that the sensor cannot yet detect that stage."
 
-#: core/templates/core/panel.html:929
+#: core/templates/core/panel.html:944
 msgid "MITRE ATT&CK taktik kapsaması"
 msgstr "MITRE ATT&CK tactic coverage"
 
-#: core/templates/core/panel.html:930
+#: core/templates/core/panel.html:945
 msgid "Taktik"
 msgstr "Tactic"
 
-#: core/templates/core/panel.html:930
+#: core/templates/core/panel.html:945
 msgid "Teknik"
 msgstr "Technique"
 
-#: core/templates/core/panel.html:930
+#: core/templates/core/panel.html:945
 msgid "Tetiklenme"
 msgstr "Triggers"
 
-#: core/templates/core/panel.html:939
+#: core/templates/core/panel.html:954
 msgid "Saldırı Tekrarı (Attack Replay)"
 msgstr "Attack Replay"
 
-#: core/templates/core/panel.html:941
+#: core/templates/core/panel.html:956
 msgid ""
 "Kaydedilmiş bir Zeek <code class=\"mono\">conn.log</code> dosyasını, canlı "
 "trafikmiş gibi gerçek tespit hattından\n"
@@ -858,13 +906,13 @@ msgstr ""
 "      run any command: the command below is run by hand on the lab machine "
 "where the Zeek logs are."
 
-#: core/templates/core/panel.html:945
+#: core/templates/core/panel.html:960
 msgid ""
 "Dosyayı canlı akıyormuş gibi sürekli izlemek için (Ctrl+C ile durdurulur):"
 msgstr ""
 "To watch the file continuously as if streaming live (stopped with Ctrl+C):"
 
-#: core/templates/core/panel.html:947
+#: core/templates/core/panel.html:962
 msgid ""
 "<code class=\"mono\">--send</code> için backend'dekiyle aynı <code "
 "class=\"mono\">SENSOR_API_TOKEN</code> gerekir;\n"
@@ -880,11 +928,11 @@ msgstr ""
 "      since events already go in real time in live mode). See <code "
 "class=\"mono\">sensor/README.md</code> for details."
 
-#: core/templates/core/panel.html:954
+#: core/templates/core/panel.html:969
 msgid "Zeek Log Analizi"
 msgstr "Zeek Log Analyzer"
 
-#: core/templates/core/panel.html:956
+#: core/templates/core/panel.html:971
 msgid ""
 "Kaydedilmiş bir <code class=\"mono\">conn.log</code> dosyasını (isteğe bağlı "
 "<code class=\"mono\">ssh.log</code> ile\n"
@@ -900,71 +948,119 @@ msgstr ""
 "READ-ONLY feature — it writes no Incident/Event, it only shows a report. ML "
 "models are out of scope in this first version (rules only)."
 
-#: core/templates/core/panel.html:960
+#: core/templates/core/panel.html:975
+msgid "Laboratuvar kayıtlarıyla dene"
+msgstr "Try it with lab logs"
+
+#: core/templates/core/panel.html:977
+msgid "Ya da kendi kaydını yükle"
+msgstr "Or upload your own log"
+
+#: core/templates/core/panel.html:978
 msgid "Zeek log yükle"
 msgstr "Upload Zeek log"
 
-#: core/templates/core/panel.html:962
+#: core/templates/core/panel.html:982 core/templates/core/panel.html:987
+msgid "Dosya seç"
+msgstr "Choose file"
+
+#: core/templates/core/panel.html:982 core/templates/core/panel.html:987
+msgid "ya da buraya sürükle"
+msgstr "or drag it here"
+
+#: core/templates/core/panel.html:985
 msgid "isteğe bağlı"
 msgstr "optional"
 
-#: core/templates/core/panel.html:963
+#: core/templates/core/panel.html:989
 msgid "Analiz et"
 msgstr "Analyze"
 
-#: core/templates/core/panel.html:969
+#: core/templates/core/panel.html:996
+msgid "Laboratuvarda yapılan ve kuralların bulduğu"
+msgstr "What was run in the lab and what the rules found"
+
+#: core/templates/core/panel.html:998
+msgid "Laboratuvar koşuları ve tespit sonucu"
+msgstr "Lab runs and detection result"
+
+#: core/templates/core/panel.html:999
+msgid "Koşu"
+msgstr "Run"
+
+#: core/templates/core/panel.html:999
+msgid "Kaynak → hedef"
+msgstr "Source → target"
+
+#: core/templates/core/panel.html:999
+msgid "Başlangıç"
+msgstr "Start"
+
+#: core/templates/core/panel.html:999
+msgid "Süre"
+msgstr "Duration"
+
+#: core/templates/core/panel.html:999
+msgid "Sonuç"
+msgstr "Result"
+
+#: core/templates/core/panel.html:1003
+msgid "Tetiklenen pencereler"
+msgstr "Triggered windows"
+
+#: core/templates/core/panel.html:1006
 msgid "Zeek log analiz sonuçları"
 msgstr "Zeek log analysis results"
 
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:1007
 msgid "Pencere"
 msgstr "Window"
 
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:1007
 msgid "Skor"
 msgstr "Score"
 
-#: core/templates/core/panel.html:970
+#: core/templates/core/panel.html:1007
 msgid "Nedenler"
 msgstr "Reasons"
 
-#: core/templates/core/panel.html:973
+#: core/templates/core/panel.html:1010
 msgid "Hiçbir kural tetiklenmedi."
 msgstr "No rule was triggered."
 
-#: core/templates/core/panel.html:981
+#: core/templates/core/panel.html:1018
 msgid "Geri"
 msgstr "Back"
 
-#: core/templates/core/panel.html:986
+#: core/templates/core/panel.html:1023
 msgid "İlk görülme"
 msgstr "First seen"
 
-#: core/templates/core/panel.html:992
+#: core/templates/core/panel.html:1029
 msgid "Zamana göre risk (kesikli çizgiler eşikler)"
 msgstr "Risk over time (dashed lines are thresholds)"
 
-#: core/templates/core/panel.html:993
+#: core/templates/core/panel.html:1030
 msgid "Kaynağın zamana göre risk skoru"
 msgstr "Source's risk score over time"
 
-#: core/templates/core/panel.html:993
+#: core/templates/core/panel.html:1030
 msgid "Bu kaynak için olay yok"
 msgstr "No events for this source"
 
-#: core/templates/core/panel.html:1003
+#: core/templates/core/panel.html:1040
 msgid "Bu kaynakla ilgili eylemler"
 msgstr "Actions related to this source"
 
-#: core/templates/core/panel.html:1010
+#: core/templates/core/panel.html:1047
 msgid "Bu kaynak için eylem yok."
 msgstr "No actions for this source."
 
-#: core/templates/core/panel.html:1016
+#: core/templates/core/panel.html:1053
 msgid "Güvenlik Operasyonları / Simülasyon"
 msgstr "Security Operations / Simulation"
 
-#: core/templates/core/panel.html:1018
+#: core/templates/core/panel.html:1055
 msgid ""
 "Güvenlik kararlarını devreye almadan önce değerlendirin. Sistemde HİÇBİR "
 "DEĞİŞİKLİK yapılmaz."
@@ -972,27 +1068,27 @@ msgstr ""
 "Evaluate security decisions before putting them into effect. NO CHANGE is "
 "made to the system."
 
-#: core/templates/core/panel.html:1020
+#: core/templates/core/panel.html:1057
 msgid "Sandbox"
 msgstr "Sandbox"
 
-#: core/templates/core/panel.html:1024
+#: core/templates/core/panel.html:1061
 msgid "Ağ varlıkları"
 msgstr "Network assets"
 
-#: core/templates/core/panel.html:1025 core/templates/core/panel.html:1188
+#: core/templates/core/panel.html:1062 core/templates/core/panel.html:1225
 msgid "Bağımlılıklar"
 msgstr "Dependencies"
 
-#: core/templates/core/panel.html:1026
+#: core/templates/core/panel.html:1063
 msgid "Kayıtlı senaryolar"
 msgstr "Saved scenarios"
 
-#: core/templates/core/panel.html:1027
+#: core/templates/core/panel.html:1064
 msgid "Yüksek riskli senaryolar"
 msgstr "High-risk scenarios"
 
-#: core/templates/core/panel.html:1029
+#: core/templates/core/panel.html:1066
 msgid ""
 "Sandbox modu: aşağıdaki her şey örnek (demo) veridir — gerçek cihaz/"
 "bağımlılık verisine hiç dokunulmaz, kaydedilmez."
@@ -1000,219 +1096,219 @@ msgstr ""
 "Sandbox mode: everything below is sample (demo) data — real device/"
 "dependency data is never touched or saved."
 
-#: core/templates/core/panel.html:1033
+#: core/templates/core/panel.html:1070
 msgid "Ağ haritası"
 msgstr "Network map"
 
-#: core/templates/core/panel.html:1033
+#: core/templates/core/panel.html:1070
 msgid "tüm cihaz ve bağımlılıklar, hiçbir senaryo çalıştırılmadan"
 msgstr "all devices and dependencies, before running any scenario"
 
-#: core/templates/core/panel.html:1034
+#: core/templates/core/panel.html:1071
 msgid "Yenile"
 msgstr "Refresh"
 
-#: core/templates/core/panel.html:1037
+#: core/templates/core/panel.html:1074
 msgid "Yükleniyor…"
 msgstr "Loading…"
 
-#: core/templates/core/panel.html:1041 core/templates/core/panel.html:1176
+#: core/templates/core/panel.html:1078 core/templates/core/panel.html:1213
 msgid "Düşük"
 msgstr "Low"
 
-#: core/templates/core/panel.html:1042 core/templates/core/panel.html:1177
+#: core/templates/core/panel.html:1079 core/templates/core/panel.html:1214
 msgid "Orta"
 msgstr "Medium"
 
-#: core/templates/core/panel.html:1043 core/templates/core/panel.html:1178
+#: core/templates/core/panel.html:1080 core/templates/core/panel.html:1215
 msgid "Yüksek"
 msgstr "High"
 
-#: core/templates/core/panel.html:1044 core/templates/core/panel.html:1179
+#: core/templates/core/panel.html:1081 core/templates/core/panel.html:1216
 msgid "Kritik"
 msgstr "Critical"
 
-#: core/templates/core/panel.html:1050
+#: core/templates/core/panel.html:1087
 msgid "Senaryo yapılandırma"
 msgstr "Scenario configuration"
 
-#: core/templates/core/panel.html:1051
+#: core/templates/core/panel.html:1088
 msgid "What-If senaryo seçimi"
 msgstr "What-If scenario selection"
 
-#: core/templates/core/panel.html:1052 core/templates/core/panel.html:1062
+#: core/templates/core/panel.html:1089 core/templates/core/panel.html:1099
 msgid "Senaryo"
 msgstr "Scenario"
 
-#: core/templates/core/panel.html:1054
+#: core/templates/core/panel.html:1091
 msgid "Bir portu kapatırsam?"
 msgstr "What if I close a port?"
 
-#: core/templates/core/panel.html:1055
+#: core/templates/core/panel.html:1092
 msgid "Bir cihazı izole edersem?"
 msgstr "What if I isolate a device?"
 
-#: core/templates/core/panel.html:1056
+#: core/templates/core/panel.html:1093
 msgid "Bir firewall kuralını değiştirirsem?"
 msgstr "What if I change a firewall rule?"
 
-#: core/templates/core/panel.html:1057
+#: core/templates/core/panel.html:1094
 msgid "Bir güvenlik açığını gidermezsem?"
 msgstr "What if I do not remediate a vulnerability?"
 
-#: core/templates/core/panel.html:1058
+#: core/templates/core/panel.html:1095
 msgid "Bir alarmı yanlış pozitif işaretlersem?"
 msgstr "What if I mark an alert as a false positive?"
 
-#: core/templates/core/panel.html:1059
+#: core/templates/core/panel.html:1096
 msgid "Bu cihaz ele geçirilirse nereye sıçrar?"
 msgstr "Where would it spread if this device were compromised?"
 
-#: core/templates/core/panel.html:1064
+#: core/templates/core/panel.html:1101
 msgid "cihaz seç"
 msgstr "select device"
 
-#: core/templates/core/panel.html:1066 core/templates/core/panel.html:1124
+#: core/templates/core/panel.html:1103 core/templates/core/panel.html:1161
 msgid "Servis"
 msgstr "Service"
 
-#: core/templates/core/panel.html:1067
+#: core/templates/core/panel.html:1104
 msgid "önce cihaz seç"
 msgstr "select a device first"
 
-#: core/templates/core/panel.html:1069
+#: core/templates/core/panel.html:1106
 msgid "Port"
 msgstr "Port"
 
-#: core/templates/core/panel.html:1070
+#: core/templates/core/panel.html:1107
 msgid "örn. 5432"
 msgstr "e.g. 5432"
 
-#: core/templates/core/panel.html:1072
+#: core/templates/core/panel.html:1109
 msgid "Protokol"
 msgstr "Protocol"
 
-#: core/templates/core/panel.html:1075
+#: core/templates/core/panel.html:1112
 msgid "Firewall kuralı"
 msgstr "Firewall rule"
 
-#: core/templates/core/panel.html:1076
+#: core/templates/core/panel.html:1113
 msgid "kural seç"
 msgstr "select rule"
 
-#: core/templates/core/panel.html:1078
+#: core/templates/core/panel.html:1115
 msgid "Değişiklik"
 msgstr "Change"
 
-#: core/templates/core/panel.html:1080
+#: core/templates/core/panel.html:1117
 msgid "\"Engelle\" olarak değiştir"
 msgstr "Change to \"Deny\""
 
-#: core/templates/core/panel.html:1081
+#: core/templates/core/panel.html:1118
 msgid "\"İzin ver\" olarak değiştir"
 msgstr "Change to \"Allow\""
 
-#: core/templates/core/panel.html:1082
+#: core/templates/core/panel.html:1119
 msgid "Devre dışı bırak"
 msgstr "Disable"
 
-#: core/templates/core/panel.html:1085
+#: core/templates/core/panel.html:1122
 msgid "CVE kimliği"
 msgstr "CVE ID"
 
-#: core/templates/core/panel.html:1088
+#: core/templates/core/panel.html:1125
 msgid "Olay numarası (#)"
 msgstr "Event number (#)"
 
-#: core/templates/core/panel.html:1089
+#: core/templates/core/panel.html:1126
 msgid "örn. 128"
 msgstr "e.g. 128"
 
-#: core/templates/core/panel.html:1091
+#: core/templates/core/panel.html:1128
 msgid "Simülasyonu çalıştır"
 msgstr "Run simulation"
 
-#: core/templates/core/panel.html:1092
+#: core/templates/core/panel.html:1129
 msgid "Salt okunur analiz — sistemde hiçbir şey değiştirilmez"
 msgstr "Read-only analysis — nothing in the system is changed"
 
-#: core/templates/core/panel.html:1097
+#: core/templates/core/panel.html:1134
 msgid "Ağ etkisi"
 msgstr "Network impact"
 
-#: core/templates/core/panel.html:1099
+#: core/templates/core/panel.html:1136
 msgid "Bir senaryo çalıştırın."
 msgstr "Run a scenario."
 
-#: core/templates/core/panel.html:1103
+#: core/templates/core/panel.html:1140
 msgid "Etkilenmiyor"
 msgstr "Unaffected"
 
-#: core/templates/core/panel.html:1104
+#: core/templates/core/panel.html:1141
 msgid "Dolaylı"
 msgstr "Indirect"
 
-#: core/templates/core/panel.html:1105
+#: core/templates/core/panel.html:1142
 msgid "Etkileniyor"
 msgstr "Affected"
 
-#: core/templates/core/panel.html:1114
+#: core/templates/core/panel.html:1151
 msgid "Simülasyon sonuçları"
 msgstr "Simulation results"
 
-#: core/templates/core/panel.html:1116
+#: core/templates/core/panel.html:1153
 msgid "Operasyonel risk"
 msgstr "Operational risk"
 
-#: core/templates/core/panel.html:1117
+#: core/templates/core/panel.html:1154
 msgid "Etkilenen servis"
 msgstr "Affected services"
 
-#: core/templates/core/panel.html:1118
+#: core/templates/core/panel.html:1155
 msgid "Güvenlik kazancı"
 msgstr "Security benefit"
 
-#: core/templates/core/panel.html:1124
+#: core/templates/core/panel.html:1161
 msgid "Bağımlılık"
 msgstr "Dependency"
 
-#: core/templates/core/panel.html:1124
+#: core/templates/core/panel.html:1161
 msgid "Etki"
 msgstr "Impact"
 
-#: core/templates/core/panel.html:1128
+#: core/templates/core/panel.html:1165
 msgid "Yapılandırılmış bağımlılık yok."
 msgstr "No dependencies configured."
 
-#: core/templates/core/panel.html:1130
+#: core/templates/core/panel.html:1167
 msgid "Senaryoyu kaydet"
 msgstr "Save scenario"
 
-#: core/templates/core/panel.html:1131
+#: core/templates/core/panel.html:1168
 msgid "Karşılaştırmaya ekle"
 msgstr "Add to comparison"
 
-#: core/templates/core/panel.html:1132
+#: core/templates/core/panel.html:1169
 msgid "CyberGuard ile analiz et"
 msgstr "Analyze with CyberGuard"
 
-#: core/templates/core/panel.html:1137
+#: core/templates/core/panel.html:1174
 msgid "Son simülasyonlar"
 msgstr "Recent simulations"
 
-#: core/templates/core/panel.html:1139
+#: core/templates/core/panel.html:1176
 msgid "Henüz kaydedilmiş senaryo yok."
 msgstr "No scenarios saved yet."
 
-#: core/templates/core/panel.html:1143
+#: core/templates/core/panel.html:1180
 msgid "Karşılaştırma"
 msgstr "Comparison"
 
-#: core/templates/core/panel.html:1143 core/templates/core/panel.html:1256
+#: core/templates/core/panel.html:1180 core/templates/core/panel.html:1293
 msgid "Temizle"
 msgstr "Clear"
 
-#: core/templates/core/panel.html:1148
+#: core/templates/core/panel.html:1185
 msgid ""
 "Ağ envanteri yönetimi (cihaz, servis, bağımlılık, firewall kuralı) — Django "
 "Admin'e gitmeden"
@@ -1220,231 +1316,231 @@ msgstr ""
 "Manage network inventory (device, service, dependency, firewall rule) — "
 "without going to Django Admin"
 
-#: core/templates/core/panel.html:1151
+#: core/templates/core/panel.html:1188
 msgid "Cihazlar"
 msgstr "Devices"
 
-#: core/templates/core/panel.html:1153
+#: core/templates/core/panel.html:1190
 msgid "ad (ör. web-sunucu-02)"
 msgstr "name (e.g. web-server-02)"
 
-#: core/templates/core/panel.html:1154
+#: core/templates/core/panel.html:1191
 msgid "IP adresi"
 msgstr "IP address"
 
-#: core/templates/core/panel.html:1156
+#: core/templates/core/panel.html:1193
 msgid "rol (opsiyonel)"
 msgstr "role (optional)"
 
-#: core/templates/core/panel.html:1157
+#: core/templates/core/panel.html:1194
 msgid "web sunucu"
 msgstr "web server"
 
-#: core/templates/core/panel.html:1158
+#: core/templates/core/panel.html:1195
 msgid "API sunucu"
 msgstr "API server"
 
-#: core/templates/core/panel.html:1159
+#: core/templates/core/panel.html:1196
 msgid "veritabanı sunucu"
 msgstr "database server"
 
-#: core/templates/core/panel.html:1160
+#: core/templates/core/panel.html:1197
 msgid "dosya sunucu"
 msgstr "file server"
 
-#: core/templates/core/panel.html:1161
+#: core/templates/core/panel.html:1198
 msgid "DNS sunucu"
 msgstr "DNS server"
 
-#: core/templates/core/panel.html:1162
+#: core/templates/core/panel.html:1199
 msgid "mail sunucu"
 msgstr "mail server"
 
-#: core/templates/core/panel.html:1163
+#: core/templates/core/panel.html:1200
 msgid "güvenlik duvarı (firewall)"
 msgstr "firewall"
 
-#: core/templates/core/panel.html:1164
+#: core/templates/core/panel.html:1201
 msgid "yük dengeleyici"
 msgstr "load balancer"
 
-#: core/templates/core/panel.html:1165
+#: core/templates/core/panel.html:1202
 msgid "izleme / loglama sunucu"
 msgstr "monitoring / logging server"
 
-#: core/templates/core/panel.html:1166
+#: core/templates/core/panel.html:1203
 msgid "yedekleme sunucu"
 msgstr "backup server"
 
-#: core/templates/core/panel.html:1167
+#: core/templates/core/panel.html:1204
 msgid "proxy sunucu"
 msgstr "proxy server"
 
-#: core/templates/core/panel.html:1168
+#: core/templates/core/panel.html:1205
 msgid "VPN ağ geçidi"
 msgstr "VPN gateway"
 
-#: core/templates/core/panel.html:1169
+#: core/templates/core/panel.html:1206
 msgid "kimlik doğrulama sunucu"
 msgstr "authentication server"
 
-#: core/templates/core/panel.html:1170
+#: core/templates/core/panel.html:1207
 msgid "sensör"
 msgstr "sensor"
 
-#: core/templates/core/panel.html:1171
+#: core/templates/core/panel.html:1208
 msgid "istemci / iş istasyonu"
 msgstr "client / workstation"
 
-#: core/templates/core/panel.html:1172
+#: core/templates/core/panel.html:1209
 msgid "Diğer (elle yaz)…"
 msgstr "Other (type manually)…"
 
-#: core/templates/core/panel.html:1174
+#: core/templates/core/panel.html:1211
 msgid "rol yaz…"
 msgstr "type a role…"
 
-#: core/templates/core/panel.html:1181
+#: core/templates/core/panel.html:1218
 msgid "Cihaz ekle"
 msgstr "Add device"
 
-#: core/templates/core/panel.html:1184
+#: core/templates/core/panel.html:1221
 msgid "Henüz cihaz yok."
 msgstr "No devices yet."
 
-#: core/templates/core/panel.html:1190
+#: core/templates/core/panel.html:1227
 msgid "kaynak cihaz"
 msgstr "source device"
 
-#: core/templates/core/panel.html:1191
+#: core/templates/core/panel.html:1228
 msgid "hedef cihaz"
 msgstr "target device"
 
-#: core/templates/core/panel.html:1192 core/templates/core/panel.html:1207
+#: core/templates/core/panel.html:1229 core/templates/core/panel.html:1244
 msgid "port (ops.)"
 msgstr "port (opt.)"
 
-#: core/templates/core/panel.html:1194
+#: core/templates/core/panel.html:1231
 msgid "Zorunlu"
 msgstr "Required"
 
-#: core/templates/core/panel.html:1194
+#: core/templates/core/panel.html:1231
 msgid "Esnek"
 msgstr "Flexible"
 
-#: core/templates/core/panel.html:1195
+#: core/templates/core/panel.html:1232
 msgid "Bağımlılık ekle"
 msgstr "Add dependency"
 
-#: core/templates/core/panel.html:1198
+#: core/templates/core/panel.html:1235
 msgid "Henüz bağımlılık yok."
 msgstr "No dependencies yet."
 
-#: core/templates/core/panel.html:1202
+#: core/templates/core/panel.html:1239
 msgid "Firewall kuralları"
 msgstr "Firewall rules"
 
-#: core/templates/core/panel.html:1204
+#: core/templates/core/panel.html:1241
 msgid "ad"
 msgstr "name"
 
-#: core/templates/core/panel.html:1205
+#: core/templates/core/panel.html:1242
 msgid "kaynak (IP/CIDR/any)"
 msgstr "source (IP/CIDR/any)"
 
-#: core/templates/core/panel.html:1206
+#: core/templates/core/panel.html:1243
 msgid "hedef (IP/CIDR/any)"
 msgstr "destination (IP/CIDR/any)"
 
-#: core/templates/core/panel.html:1209
+#: core/templates/core/panel.html:1246
 msgid "İzin ver"
 msgstr "Allow"
 
-#: core/templates/core/panel.html:1209
+#: core/templates/core/panel.html:1246
 msgid "Engelle"
 msgstr "Deny"
 
-#: core/templates/core/panel.html:1210
+#: core/templates/core/panel.html:1247
 msgid "öncelik"
 msgstr "priority"
 
-#: core/templates/core/panel.html:1211
+#: core/templates/core/panel.html:1248
 msgid "Kural ekle"
 msgstr "Add rule"
 
-#: core/templates/core/panel.html:1214
+#: core/templates/core/panel.html:1251
 msgid "Henüz firewall kuralı yok."
 msgstr "No firewall rules yet."
 
-#: core/templates/core/panel.html:1224
+#: core/templates/core/panel.html:1261
 msgid "Kalan süre"
 msgstr "Time remaining"
 
-#: core/templates/core/panel.html:1228
+#: core/templates/core/panel.html:1265
 msgid "Henüz eylem yok."
 msgstr "No actions yet."
 
-#: core/templates/core/panel.html:1233
+#: core/templates/core/panel.html:1270
 msgid "Olay filtreleri"
 msgstr "Event filters"
 
-#: core/templates/core/panel.html:1234
+#: core/templates/core/panel.html:1271
 msgid "Kaynak IP (önek)"
 msgstr "Source IP (prefix)"
 
-#: core/templates/core/panel.html:1238
+#: core/templates/core/panel.html:1275
 msgid "tümü"
 msgstr "all"
 
-#: core/templates/core/panel.html:1241
+#: core/templates/core/panel.html:1278
 msgid "En az düzey"
 msgstr "Minimum level"
 
-#: core/templates/core/panel.html:1244
+#: core/templates/core/panel.html:1281
 msgid "Orta ve üstü"
 msgstr "Medium and above"
 
-#: core/templates/core/panel.html:1245
+#: core/templates/core/panel.html:1282
 msgid "Yalnız yüksek"
 msgstr "High only"
 
-#: core/templates/core/panel.html:1251
+#: core/templates/core/panel.html:1288
 msgid "Son 1 saat"
 msgstr "Last 1 hour"
 
-#: core/templates/core/panel.html:1252
+#: core/templates/core/panel.html:1289
 msgid "Son 24 saat"
 msgstr "Last 24 hours"
 
-#: core/templates/core/panel.html:1253
+#: core/templates/core/panel.html:1290
 msgid "Son 7 gün"
 msgstr "Last 7 days"
 
-#: core/templates/core/panel.html:1265
+#: core/templates/core/panel.html:1302
 msgid "Henüz olay yok."
 msgstr "No events yet."
 
-#: core/templates/core/panel.html:1269
+#: core/templates/core/panel.html:1306
 msgid "OLAY AYRINTISI"
 msgstr "EVENT DETAIL"
 
-#: core/templates/core/panel.html:1269
+#: core/templates/core/panel.html:1306
 msgid "Bağlantı ayrıntısı"
 msgstr "Connection detail"
 
-#: core/templates/core/panel.html:1269
+#: core/templates/core/panel.html:1306
 msgid "Olay ayrıntısını kapat"
 msgstr "Close event detail"
 
-#: core/templates/core/panel.html:1270
+#: core/templates/core/panel.html:1307
 msgid "OLAY / AJAN ÖZETİ"
 msgstr "EVENT / AGENT SUMMARY"
 
-#: core/templates/core/panel.html:1270
+#: core/templates/core/panel.html:1307
 msgid "AYNI KAYNAK VE HEDEFİN SON OLAYLARI"
 msgstr "RECENT EVENTS FOR THE SAME SOURCE AND TARGET"
 
-#: core/templates/core/panel.html:1270
+#: core/templates/core/panel.html:1307
 msgid ""
 "Ayrıntılar yüklenen olay kayıtlarından alınır. Hareketli çizgi, saldırının "
 "halen sürdüğü anlamına gelmez."
@@ -1452,11 +1548,11 @@ msgstr ""
 "Details come from the loaded event records. A moving line does not mean the "
 "attack is still ongoing."
 
-#: core/templates/core/panel.html:1273
+#: core/templates/core/panel.html:1310
 msgid "GÖRÜNÜM AYARLARI"
 msgstr "DISPLAY SETTINGS"
 
-#: core/templates/core/panel.html:1274
+#: core/templates/core/panel.html:1311
 msgid ""
 "IP veya hedef adına bir etiket ekleyin. Örneğin: 10.77.0.10 → Web sunucusu. "
 "Etiketler bu tarayıcıda, bu kullanıcı için saklanır; sunucudaki olay "
@@ -1466,31 +1562,31 @@ msgstr ""
 "Labels are stored in this browser, for this user only; the event records on "
 "the server are not changed."
 
-#: core/templates/core/panel.html:1275
+#: core/templates/core/panel.html:1312
 msgid "IP / hedef adı"
 msgstr "IP / target name"
 
-#: core/templates/core/panel.html:1275
+#: core/templates/core/panel.html:1312
 msgid "Görünen isim"
 msgstr "Display name"
 
-#: core/templates/core/panel.html:1275
+#: core/templates/core/panel.html:1312
 msgid "Web sunucusu"
 msgstr "Web server"
 
-#: core/templates/core/panel.html:1275
+#: core/templates/core/panel.html:1312
 msgid "Kaydet"
 msgstr "Save"
 
-#: core/templates/core/panel.html:1279
+#: core/templates/core/panel.html:1316
 msgid "OTOMATİK MÜDAHALE"
 msgstr "AUTOMATIC RESPONSE"
 
-#: core/templates/core/panel.html:1279
+#: core/templates/core/panel.html:1316
 msgid "Müdahale kademesi"
 msgstr "Response mode"
 
-#: core/templates/core/panel.html:1281
+#: core/templates/core/panel.html:1318
 msgid ""
 "Kademe, ajanın önerdiği eylemlerin insan onayı olmadan uygulanıp "
 "uygulanmayacağını belirler. CyberGuard sohbetinden gelen öneriler ve "
@@ -1502,29 +1598,29 @@ msgstr ""
 "stay the same in every mode: proposals wait for approval, protected targets "
 "are never blocked."
 
-#: core/templates/core/panel.html:1283
+#: core/templates/core/panel.html:1320
 msgid "Kademe seçin"
 msgstr "Choose a mode"
 
-#: core/templates/core/panel.html:1284
+#: core/templates/core/panel.html:1321
 msgid "Öneri"
 msgstr "Advise"
 
-#: core/templates/core/panel.html:1284 core/templates/core/panel.html:1285
-#: core/templates/core/panel.html:1286
+#: core/templates/core/panel.html:1321 core/templates/core/panel.html:1322
+#: core/templates/core/panel.html:1323
 msgid "şu an"
 msgstr "current"
 
-#: core/templates/core/panel.html:1284
+#: core/templates/core/panel.html:1321
 msgid "Hiçbir eylem kendiliğinden uygulanmaz; her öneri insan onayı bekler."
 msgstr ""
 "Nothing is applied on its own; every proposal waits for human approval."
 
-#: core/templates/core/panel.html:1285
+#: core/templates/core/panel.html:1322
 msgid "Kuru çalıştırma"
 msgstr "Dry run"
 
-#: core/templates/core/panel.html:1285
+#: core/templates/core/panel.html:1322
 msgid ""
 "Kısa IP engelleri onaysız işlenir ama firewall'a dokunulmaz, yalnızca "
 "kaydedilir. Onaylanan eylemler de yalnızca kaydedilir. Uygulamaya geçmeden "
@@ -1534,11 +1630,11 @@ msgstr ""
 "touched; they are only recorded. Approved actions are only recorded too. For "
 "trying things out before Enforce."
 
-#: core/templates/core/panel.html:1286
+#: core/templates/core/panel.html:1323
 msgid "Uygulama"
 msgstr "Enforce"
 
-#: core/templates/core/panel.html:1286
+#: core/templates/core/panel.html:1323
 #, python-format
 msgid ""
 "En fazla %(minutes)s dakikalık IP engelleri onay beklemeden firewall'a "
@@ -1548,98 +1644,98 @@ msgstr ""
 "waiting for approval; other actions wait for approval. Switching it on asks "
 "for your password."
 
-#: core/templates/core/panel.html:1289
+#: core/templates/core/panel.html:1326
 msgid "Şifreniz (Uygulama kademesine geçmek için)"
 msgstr "Your password (to switch to Enforce)"
 
-#: core/templates/core/panel.html:1290
+#: core/templates/core/panel.html:1327
 msgid "Neden (isteğe bağlı, denetim kaydına yazılır)"
 msgstr "Reason (optional, written to the audit log)"
 
-#: core/templates/core/panel.html:1292
+#: core/templates/core/panel.html:1329
 msgid "Kademeyi değiştir"
 msgstr "Change mode"
 
-#: core/templates/core/panel.html:1302
+#: core/templates/core/panel.html:1339
 msgid "Başa dön"
 msgstr "Back to top"
 
-#: core/templates/core/panel.html:1303
+#: core/templates/core/panel.html:1340
 msgid "CyberGuard güvenlik asistanı"
 msgstr "CyberGuard security assistant"
 
-#: core/templates/core/panel.html:1309
+#: core/templates/core/panel.html:1346
 msgid "Görünüm modu"
 msgstr "View mode"
 
-#: core/templates/core/panel.html:1310
+#: core/templates/core/panel.html:1347
 msgid "Küçük pencere"
 msgstr "Small window"
 
-#: core/templates/core/panel.html:1313
+#: core/templates/core/panel.html:1350
 msgid "Dock modu"
 msgstr "Dock mode"
 
-#: core/templates/core/panel.html:1316
+#: core/templates/core/panel.html:1353
 msgid "Tam ekran"
 msgstr "Full screen"
 
-#: core/templates/core/panel.html:1320
+#: core/templates/core/panel.html:1357
 msgid "CyberGuard'ı kapat"
 msgstr "Close CyberGuard"
 
-#: core/templates/core/panel.html:1323
+#: core/templates/core/panel.html:1360
 msgid "Çalışma modu"
 msgstr "Working mode"
 
-#: core/templates/core/panel.html:1324
+#: core/templates/core/panel.html:1361
 msgid "Genel güvenlik bilgisi/tavsiye; canlı veriye erişimi yok"
 msgstr "General security knowledge/advice; no access to live data"
 
-#: core/templates/core/panel.html:1324
+#: core/templates/core/panel.html:1361
 msgid "Danışman"
 msgstr "Advisor"
 
-#: core/templates/core/panel.html:1325
+#: core/templates/core/panel.html:1362
 msgid "Panel verisini sorgular; eylem öneremez"
 msgstr "Queries panel data; cannot propose actions"
 
-#: core/templates/core/panel.html:1326
+#: core/templates/core/panel.html:1363
 msgid ""
 "Panel verisini sorgular ve eylem önerebilir; her öneri insan onayı bekler"
 msgstr ""
 "Queries panel data and may propose actions; every proposal waits for human "
 "approval"
 
-#: core/templates/core/panel.html:1326
+#: core/templates/core/panel.html:1363
 msgid "Müdahale"
 msgstr "Response"
 
-#: core/templates/core/panel.html:1329 core/templates/core/panel.html:1331
+#: core/templates/core/panel.html:1366 core/templates/core/panel.html:1368
 msgid "Hazır sorular"
 msgstr "Suggested questions"
 
-#: core/templates/core/panel.html:1334
+#: core/templates/core/panel.html:1371
 msgid "Sohbetler"
 msgstr "Conversations"
 
-#: core/templates/core/panel.html:1336
+#: core/templates/core/panel.html:1373
 msgid "Kayıtlı sohbetler"
 msgstr "Saved conversations"
 
-#: core/templates/core/panel.html:1338
+#: core/templates/core/panel.html:1375
 msgid "Yeni sohbet"
 msgstr "New conversation"
 
-#: core/templates/core/panel.html:1341
+#: core/templates/core/panel.html:1378
 msgid "Henüz kayıtlı sohbet yok."
 msgstr "No saved conversations yet."
 
-#: core/templates/core/panel.html:1343
+#: core/templates/core/panel.html:1380
 msgid "Canlı güvenlik bağlamı"
 msgstr "Live security context"
 
-#: core/templates/core/panel.html:1345
+#: core/templates/core/panel.html:1382
 msgid ""
 "Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist "
 "(panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı "
@@ -1651,50 +1747,50 @@ msgstr ""
 "for human approval). I'm in Analyst mode right now — ask me about open "
 "events, incidents, a source IP's history or a CVE."
 
-#: core/templates/core/panel.html:1349
+#: core/templates/core/panel.html:1386
 msgid "Örn: Şu anda sistemime saldırı var mı?"
 msgstr "E.g. Is my system under attack right now?"
 
-#: core/templates/core/panel.html:1350
+#: core/templates/core/panel.html:1387
 msgid "Gönder"
 msgstr "Send"
 
-#: core/templates/core/panel.html:1353
+#: core/templates/core/panel.html:1390
 msgid "Sağlayıcı"
 msgstr "Provider"
 
-#: core/templates/core/panel.html:1355
+#: core/templates/core/panel.html:1392
 msgid "Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider"
 msgstr ""
 "Short questions go to the small model, detailed requests to the large one"
 
-#: core/templates/core/panel.html:1355
+#: core/templates/core/panel.html:1392
 msgid "Otomatik"
 msgstr "Automatic"
 
-#: core/templates/core/panel.html:1359
+#: core/templates/core/panel.html:1396
 msgid "Model"
 msgstr "Model"
 
-#: core/views_panel.py:717
+#: core/views_panel.py:723
 msgid "mesaj boş olamaz"
 msgstr "the message cannot be empty"
 
-#: core/views_panel.py:720
+#: core/views_panel.py:726
 #, python-format
 msgid "mesaj en fazla %(n)s karakter olabilir"
 msgstr "the message can be at most %(n)s characters"
 
-#: core/views_panel.py:733
+#: core/views_panel.py:739
 #, python-format
 msgid "%(provider)s için API anahtarı tanımlı değil"
 msgstr "no API key is set for %(provider)s"
 
-#: core/views_panel.py:741
+#: core/views_panel.py:747
 msgid "Müdahale modunu kullanma yetkin yok"
 msgstr "You are not allowed to use Response mode"
 
-#: core/views_panel.py:791
+#: core/views_panel.py:797
 msgid "asistan şu anda yanıt veremedi, az sonra tekrar dene"
 msgstr "the assistant could not answer right now, try again shortly"
 

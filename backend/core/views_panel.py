@@ -192,6 +192,7 @@ def panel(request):
             "assetsUrl": "/panel/api/assets/",
             "attckMatrixUrl": "/panel/api/attck-matrix/",
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
+            "logSamples": log_analysis.sample_list(),
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
             "topologyUrl": "/panel/api/topology/",
@@ -295,13 +296,18 @@ def log_analyzer_view(request):
     """Zeek Log Analizi sekmesi: yüklenen bir conn.log'u (+ isteğe bağlı ssh.log) sensörün
     CANLI kullandığı aynı kural mantığıyla analiz eder (bkz. core/log_analysis.py). SALT-OKUNUR:
     hiçbir Incident/Event yazmaz, yalnızca "bu trafik canlıda ne tetiklerdi" raporu döner."""
+    sample = request.POST.get("sample")
     try:
-        result = log_analysis.analyze(
-            request.FILES.get("conn_log"), request.FILES.get("ssh_log"),
-        )
+        if sample:
+            # Laboratuvarda koşturulmuş saldırıların kayıtları (bkz. log_analysis.SAMPLES); yükleme gerekmez.
+            result = log_analysis.analyze_sample(sample)
+        else:
+            result = log_analysis.analyze(
+                request.FILES.get("conn_log"), request.FILES.get("ssh_log"),
+            )
     except log_analysis.LogAnalysisError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
-    audit.record(f"user:{request.user.pk}", "log_analysis", "upload", "ok",
+    audit.record(f"user:{request.user.pk}", "log_analysis", sample or "upload", "ok",
                  windows_examined=result["windows_examined"], detections=len(result["detections"]))
     response = JsonResponse(result)
     response["Cache-Control"] = "no-store"

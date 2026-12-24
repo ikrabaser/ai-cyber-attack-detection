@@ -1610,3 +1610,37 @@ msgstr "Automatic"
 
 msgid "Kısa sorular küçük modele, ayrıntılı istekler büyük modele gider"
 msgstr "Short questions go to the small model, detailed requests to the large one"
+
+msgid "Yüklenen kayıt"
+msgstr "Uploaded log"
+
+msgid "Laboratuvar kaydı"
+msgstr "Lab log"
+
+msgid "SSH kaba kuvvet"
+msgstr "SSH brute force"
+
+msgid "Normal trafik"
+msgstr "Normal traffic"
+
+msgid "Port taraması"
+msgstr "Port scan"
+
+msgid "%(m)s dk %(s)s sn"
+msgstr "%(m)s min %(s)s s"
+
+msgid "Kaçırıldı"
+msgstr "Missed"
+
+msgid "Yanlış alarm yok"
+msgstr "No false alarm"
+
+msgid "%(n)s yanlış alarm"
+msgid_plural "%(n)s yanlış alarm"
+msgstr[0] "%(n)s false alarm"
+msgstr[1] "%(n)s false alarms"
+
+msgid "Tespit edildi · %(n)s pencere"
+msgid_plural "Tespit edildi · %(n)s pencere"
+msgstr[0] "Detected · %(n)s window"
+msgstr[1] "Detected · %(n)s windows"

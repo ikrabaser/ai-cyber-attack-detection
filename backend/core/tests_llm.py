@@ -334,3 +334,42 @@ class CyberGuardLanguageTests(TestCase):
         en_prompt, tr_prompt = (c.kwargs["instructions"] for c in oa.responses.create.call_args_list)
         self.assertIn("Write every answer in English", en_prompt)
         self.assertNotIn("Write every answer in English", tr_prompt)
+
+
+class LogAnalyzerSampleTests(TestCase):
+    def test_lab_sample_reports_detections_against_what_was_run(self):
+        from . import log_analysis
+
+        result = log_analysis.analyze_sample("lab-2026-11-17")
+        runs = {r["label"]: r for r in result["lab_runs"]}
+        self.assertEqual(set(runs), {"port_scan", "brute_force", "normal"})
+        self.assertTrue(all(r["ok"] for r in runs.values()))
+        self.assertEqual(runs["normal"]["windows"], 0)
+        self.assertGreaterEqual(runs["brute_force"]["windows"], 1)
+        # Birikimli runs.jsonl'dan yalnızca kaydın kapsadığı koşu gelir.
+        self.assertEqual([r["label"] for r in log_analysis.analyze_sample("lab-2026-12-24")["lab_runs"]], ["brute_force"])
+
+    def test_reasons_follow_the_interface_language(self):
+        from django.utils import translation
+
+        from . import log_analysis
+
+        with translation.override("en"):
+            self.assertEqual(log_analysis.localize_reason("bağlantıların %100'i başarısız"), "100% of connections failed")
+            self.assertEqual(log_analysis.localize_reason("1024 bağlantıyla 1024 farklı porta dokundu"),
+                             "touched 1024 different ports in 1024 connections")
+            self.assertEqual(log_analysis.localize_reason("bilinmeyen neden"), "bilinmeyen neden")
+        with translation.override("tr"):
+            self.assertEqual(log_analysis.localize_reason("bağlantıların %100'i başarısız"), "bağlantıların %100'i başarısız")
+
+    def test_view_runs_a_sample_and_refuses_unknown(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        ok = self.client.post("/panel/api/log-analyzer/", {"sample": "lab-2026-12-24"})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["sample"]["id"], "lab-2026-12-24")
+        self.assertEqual(self.client.post("/panel/api/log-analyzer/", {"sample": "../../etc"}).status_code, 400)
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('"logSamples": [{"id": "lab-2026-11-17"', html)
+        self.assertIn('id="loganalyzer-samples"', html)
