@@ -23,6 +23,7 @@ urlpatterns = [
     path("panel/api/events/", views_panel.events_view),
     path("panel/api/source/", views_panel.source_view),
     path("panel/api/incident/", views_panel.incident_view),
+    path("panel/api/incident/notes/", views_panel.incident_note_view),
     path("panel/api/explain/", views_panel.explain_view),
     path("panel/api/copilot/", views_panel.copilot_view),
     path("panel/api/copilot/conversations/", views_panel.copilot_conversations_view),

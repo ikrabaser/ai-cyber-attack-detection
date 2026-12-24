@@ -41,6 +41,11 @@ td.sum { color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; }
 footer { margin-top: 22px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; }
+ol.notes { list-style: none; margin: 0; padding: 0; }
+ol.notes li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+ol.notes li:last-child { border-bottom: 0; }
+ol.notes b { color: var(--text); font-weight: 600; }
+ol.notes p { margin: 2px 0 0; white-space: normal; overflow-wrap: anywhere; }
 section { break-inside: avoid; }
 h2 { break-after: avoid; }
 tr { break-inside: avoid; }
@@ -123,6 +128,15 @@ tr { break-inside: avoid; }
     </table>
     {% else %}<p class="muted">{% trans "Bu incident için eylem önerilmedi." %}</p>{% endif %}
   </section>
+
+  {% if r.notes %}
+  <section>
+    <h2>{% trans "Analist notları" %}</h2>
+    <ol class="notes">
+      {% for n in r.notes %}<li><span class="muted num">{{ n.at|date:"j E, H:i" }} · <b>{{ n.author }}</b></span><p>{{ n.text|linebreaksbr }}</p></li>{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
 
   <section>
     <h2>{% trans "İlişkili incident'ler" %} <small>{% trans "aynı hedef, farklı kaynak IP, yakın zaman" %}</small></h2>

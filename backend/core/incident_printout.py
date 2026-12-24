@@ -127,6 +127,7 @@ def build_report(raw_id, user):
              "at": _dt(a.decided_at or a.created_at)}
             for a in actions
         ],
+        "notes": [{"author": n["author"], "text": n["text"], "at": _dt(n["at"])} for n in data["notes"]],
         "related": [
             {"id": r["incident_id"], "source_ip": r["source_ip"], "attack": attack(r["attack_type"]),
              "chain": r.get("chain"), "at": _dt(r["first_seen"])}

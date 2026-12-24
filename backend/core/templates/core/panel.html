@@ -195,6 +195,19 @@ td.wrap-cell .linkbtn { display: block; width: 100%; text-align: left; white-spa
 #source-title { outline: none; }
 .src-kpis { padding: 12px 12px 0; margin-bottom: 0; }
 .charts.one { grid-template-columns: 1fr; }
+.notes { padding: 4px 14px 14px; }
+.notes-list { list-style: none; margin: 0; padding: 0; }
+.notes-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.notes-list li:first-child { padding-top: 4px; }
+.note-meta { font-size: 12px; color: var(--muted); }
+.note-meta b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.note-text { margin: 3px 0 0; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes-empty { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.notes-list:not(:empty) + .notes-empty { display: none; }
+.note-form { margin-top: 12px; }
+.note-form textarea { display: block; width: 100%; resize: vertical; min-height: 56px; font: inherit; font-size: 13.5px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.note-form textarea:focus { outline: 0; border-color: color-mix(in srgb, var(--muted) 55%, var(--line)); }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; }
 .rt { margin: 4px 0 28px; }
 .rt-title { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
 .rt-title small { font-weight: 400; color: var(--muted); margin-left: 6px; }
@@ -998,6 +1011,16 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     <ul id="incd-triage" class="flow"></ul>
     <h3 class="sub">{% trans "Saldırı yaşam döngüsü" %} <span class="muted">{% trans "MITRE ATT&CK taktikleri, bu saldırı ve ilişkili saldırılar sırasıyla" %}</span></h3>
     <div id="incd-life" class="life"></div>
+    <h3 class="sub">{% trans "Analist notları" %} <span class="muted">{% trans "yazanıyla denetim kaydına düşer, PDF rapora girer; düzenlenmez" %}</span></h3>
+    <div class="notes">
+      <ol id="incd-notes" class="notes-list"></ol>
+      <p id="incd-notes-empty" class="notes-empty">{% trans "Henüz not yok." %}</p>
+      <form id="incd-note-form" class="note-form" hidden>
+        <label class="cg-sr" for="incd-note-text">{% trans "Yeni not" %}</label>
+        <textarea id="incd-note-text" rows="2" maxlength="1000" placeholder="{% trans 'Örn: Lab saldırısı, sunucu sahibine haber verildi.' %}"></textarea>
+        <div class="note-foot"><span id="incd-note-hint" class="muted">{% trans "Ctrl+Enter ile ekle" %}</span><button type="submit" class="btn small" id="incd-note-add">{% trans "Not ekle" %}</button></div>
+      </form>
+    </div>
     <h3 class="sub">{% trans "İlişkili incident'ler" %} <span class="muted">{% trans "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil" %}</span></h3>
     <div class="table-wrap">
       <table>
@@ -3966,6 +3989,45 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     socSyncHash();
   }
 
+  // Analist notları (bkz. core/incident_notes.py): liste + yazma yetkisi olana form.
+  function renderNotes(notes) {
+    $('incd-notes').replaceChildren(...notes.map((n) => el('li', {},
+      el('div', { cls: 'note-meta' }, el('b', { text: n.author }), el('span', { text: fmtDateTime(n.at) })),
+      el('p', { cls: 'note-text', text: n.text }))));
+    $('incd-note-form').hidden = !(cfg.can && cfg.can.triageIncident);
+  }
+  async function addIncidentNote() {
+    const box = $('incd-note-text');
+    const text = box.value.trim();
+    if (!text || !incidentId) return;
+    const id = incidentId;
+    $('incd-note-add').disabled = true;
+    try {
+      const r = await fetch(cfg.incidentNotesUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        body: JSON.stringify({ incident_id: id, text }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      if (incidentId === id) {
+        box.value = '';
+        if (incidentData) incidentData.notes = d.notes;
+        renderNotes(d.notes);
+      }
+    } catch (err) {
+      toast(interpolate(gettext('Not eklenemedi: %(msg)s'), { msg: err.message }, true), 'bad');
+    } finally {
+      $('incd-note-add').disabled = false;
+    }
+  }
+  function initIncidentNotes() {
+    $('incd-note-form').addEventListener('submit', (e) => { e.preventDefault(); addIncidentNote(); });
+    $('incd-note-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addIncidentNote(); }
+    });
+  }
+
   function closeIncident() {
     incidentId = 0;
     incidentData = null;
@@ -5878,6 +5940,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     renderTriage(d.triage);
 
     renderLifecycle(d.lifecycle);
+    renderNotes(d.notes || []);
     $('incd-related-empty').hidden = d.related_incidents.length > 0;
     $('incd-related-body').replaceChildren(...d.related_incidents.map((r) => {
       const btn = el('button', { cls: 'btn small', text: gettext('Aç'), attrs: { type: 'button', 'aria-label': interpolate(gettext('Incident %(id)s ayrıntısı'), { id: r.incident_id }, true) } });
@@ -5939,6 +6002,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     $('inc-pending').addEventListener('click', () => setMode('pending'));
     $('inc-all').addEventListener('click', () => setMode('all'));
     $('incd-close').addEventListener('click', closeIncident);
+    initIncidentNotes();
     renderIncidents();
   }
 

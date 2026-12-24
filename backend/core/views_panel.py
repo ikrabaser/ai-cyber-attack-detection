@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
 from . import ai_overview, llm, login_throttle, rbac, remediation_mode, replay, site_pages
+from . import incident_notes
 from . import incident_printout as incident_printout_data
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
@@ -95,6 +96,8 @@ _scenario_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.SAVE_SCENARIOS)
 # verebilen role (Müdahale sorumlusu, Yönetici) açıktır, çünkü tekrar müdahale hattını tetikler.
 _replay_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.DECIDE_ACTION)
 _mode_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.CHANGE_REMEDIATION_MODE)
+# Incident notu: okumak panel rolüne, yazmak incident kararı verebilen role açık (bkz. core/incident_notes.py).
+_notes_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.TRIAGE_INCIDENT)
 
 
 def _ws_url(request):
@@ -198,6 +201,7 @@ def panel(request):
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
             "aiOverviewUrl": "/panel/api/ai/",
             "aiShiftUrl": "/panel/api/ai/shift/",
+            "incidentNotesUrl": "/panel/api/incident/notes/",
             "replayUrl": "/panel/api/replay/",
             # Olayları bir yapay zekâ ajanı mı inceliyor (menüdeki CyberFocus AI işaretinin canlı noktası için).
             "aiInvestigates": ai_overview.BACKENDS.get(settings.AGENT_BACKEND) in ("team", "single"),
@@ -431,6 +435,28 @@ def incident_view(request):
     response = JsonResponse(data)
     response["Cache-Control"] = "no-store"
     return response
+
+
+@require_POST
+@_notes_json
+def incident_note_view(request):
+    """Incident'e analist notu ekler. Gövde: {"incident_id": 4, "text": "..."}; yanıt: eklenen not ve
+    incident'in tüm notları."""
+    payload, err = _json_body(request)
+    if err:
+        return err
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+    try:
+        incident_id = int(payload.get("incident_id"))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "geçersiz ya da eksik incident_id"}, status=400)
+    try:
+        note = incident_notes.add(incident_id, request.user, payload.get("text"))
+    except incident_notes.NoteError as exc:
+        return JsonResponse({"error": str(exc)}, status=exc.status)
+    return JsonResponse({"note": incident_notes.as_json(note),
+                         "notes": incident_notes.for_incident(note.incident)}, status=201)
 
 
 @require_GET

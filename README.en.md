@@ -512,6 +512,12 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   tactic, technique, who (this attack or a link to the related incident), first seen. Tactics come from the
   attack types of the incident's events, not its summary type; if one IP scanned and then tried passwords,
   both stages show. Unknown types are not invented.
+- **Analyst notes** (in the incident detail, `core/incident_notes.py`): short notes such as "Lab attack, the
+  server owner has been told" (up to 1000 characters, Ctrl+Enter adds one). Writing is open to roles that can
+  decide incidents, reading to everyone with a panel role. Notes are not editable and cannot be deleted from the
+  panel; each lands in the audit log (`incident_note_added`) with its author and text and goes into the PDF
+  report. Only an admin can delete a note written by mistake (e.g. with personal data) from Admin → Incident
+  notes, and the deletion is logged too. Note text is never sent to the AI agents or CyberFocus AI.
 - **Incident report (PDF)** ("Save report as PDF" in the incident detail, `core/incident_printout.py`,
   `/panel/incident/<id>/report/`): opens an A4-ready report in a new tab and brings up the browser's print
   dialog; choose "Save as PDF". The report holds status and times, the AI assessment (or says plainly there
@@ -1179,7 +1185,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1086 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1090 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -503,6 +503,12 @@ olarak servis edilse de kaynakta ayrılar:
   sıralanır: taktik, teknik, kim (bu saldırı ya da ilişkili incident'e bağlantı), ilk görülme. Taktikler
   incident'in özet türünden değil olaylarının saldırı türlerinden çıkar; aynı IP önce tarayıp sonra parola
   denediyse iki aşama da görünür. Tanınmayan türler uydurulmaz.
+- **Analist notları** (incident ayrıntısında, `core/incident_notes.py`): kısa notlar yazılır, ör. "Lab
+  saldırısı, sunucu sahibine haber verildi" (en fazla 1000 karakter, Ctrl+Enter ile eklenir). Yazmak incident
+  kararı verebilen rollere açık, okumak panel rolü olan herkese. Notlar düzenlenmez ve panelden silinmez; her
+  biri yazanı ve metniyle denetim kaydına (`incident_note_added`) düşer ve PDF rapora girer. Yanlışlıkla
+  yazılmış bir notu (ör. kişisel veri) yalnızca yönetici Admin → Incident notes'tan silebilir, silme de
+  denetim kaydına yazılır. Not metni yapay zekâ ajanlarına ve CyberFocus AI'a gönderilmez.
 - **Incident raporu (PDF)** (incident ayrıntısında "Raporu PDF olarak kaydet", `core/incident_printout.py`,
   `/panel/incident/<id>/report/`): yeni sekmede A4'e göre düzenlenmiş bir rapor açılır ve tarayıcının
   yazdırma penceresi gelir; "PDF olarak kaydet" seçilir. Raporda durum ve zamanlar, yapay zekâ
@@ -1130,7 +1136,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1086 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1090 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

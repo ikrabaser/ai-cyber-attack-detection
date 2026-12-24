@@ -7,7 +7,7 @@ sayıları ve sabit metinleri döndürür.
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext as _
 
-from . import attck, correlation, realtime, triage
+from . import attck, correlation, incident_notes, realtime, triage
 from .models import Action, AnalysisRun, Incident
 from .protection import is_protected_ip
 
@@ -102,4 +102,6 @@ def build_incident(raw_id):
         "related_incidents": correlation.as_json(related),
         # Saldırı yaşam döngüsü: bu saldırının ve ilişkili saldırıların MITRE taktikleri, sırayla.
         "lifecycle": attck.lifecycle(incident, related),
+        # Analist notları (bkz. core/incident_notes.py): eskiden yeniye.
+        "notes": incident_notes.for_incident(incident),
     }

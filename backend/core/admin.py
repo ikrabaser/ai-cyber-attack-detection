@@ -20,6 +20,7 @@ from .models import (
     Finding,
     FirewallRule,
     Incident,
+    IncidentNote,
     Invitation,
     KnownExploitedVulnerability,
     MaliciousIp,
@@ -80,6 +81,31 @@ class IncidentAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(IncidentNote)
+class IncidentNoteAdmin(admin.ModelAdmin):
+    """Notlar panelden düzenlenmez ve silinmez. Yönetici yanlışlıkla yazılmış (ör. kişisel veri içeren)
+    bir notu buradan silebilir; ekleme ve düzenleme yok."""
+
+    list_display = ("created_at", "incident", "author_name", "text")
+    search_fields = ("author_name", "text")
+    readonly_fields = [f.name for f in IncidentNote._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        audit.record(f"user:{request.user.pk}", "incident_note_deleted", str(obj.incident_id), "ok", note_id=obj.pk)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset:
+            audit.record(f"user:{request.user.pk}", "incident_note_deleted", str(obj.incident_id), "ok", note_id=obj.pk)
+        super().delete_queryset(request, queryset)
 
 
 @admin.register(AnalysisRun)

@@ -2280,3 +2280,6 @@ msgstr "decision %(t)s"
 
 msgid "Saldırı tekrarlarında (ayrı sayılır, medyan): %(parts)s"
 msgstr "In attack replays (counted separately, median): %(parts)s"
+
+msgid "Not eklenemedi: %(msg)s"
+msgstr "Could not add the note: %(msg)s"

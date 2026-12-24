@@ -107,6 +107,25 @@ class Incident(models.Model):
         return f"incident #{self.pk} {self.source_ip} [{self.status}]"
 
 
+class IncidentNote(models.Model):
+    """Analistin incident'e yazdığı kısa not (ör. "Lab saldırısı, sunucu sahibine haber verildi").
+
+    Notlar düzenlenmez ve panelden silinmez: bir olay kaydının parçasıdırlar ve her biri yazanıyla
+    denetim kaydına da düşer (bkz. core/incident_notes.py). Hesap silinse bile yazanın adı kalır."""
+
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    author_name = models.CharField(max_length=150)
+    text = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"#{self.incident_id} · {self.author_name}"
+
+
 class AnalysisRun(models.Model):
     """Ajanın bir incident (ve olay) üzerindeki tek bir inceleme çalışması."""
 
