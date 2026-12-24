@@ -67,6 +67,32 @@ class ThreatIntelBadIpsChecksTests(SimpleTestCase):
             self.assertIn("not-an-ip", out[0].msg)
 
 
+class FirewallBackendChecksTests(SimpleTestCase):
+    def issues(self, **overrides):
+        with override_settings(**overrides):
+            return checks.check_firewall_backend_config(None)
+
+    def test_log_only_backend_never_flagged(self):
+        for strict in (True, False):
+            out = self.issues(FIREWALL_BACKEND="core.firewall.LogOnlyBackend", FIREWALL_EXECUTOR_TOKEN="",
+                              SECRETS_STRICT=strict)
+            self.assertEqual(out, [], strict)
+
+    def test_real_backend_with_token_is_clean(self):
+        out = self.issues(FIREWALL_BACKEND="core.firewall.RealFirewallBackend", FIREWALL_EXECUTOR_TOKEN=STRONG)
+        self.assertEqual(out, [])
+
+    @override_settings(SECRETS_STRICT=False)
+    def test_real_backend_without_token_warns_when_not_strict(self):
+        out = self.issues(FIREWALL_BACKEND="core.firewall.RealFirewallBackend", FIREWALL_EXECUTOR_TOKEN="")
+        self.assertEqual([(i.id, i.level) for i in out], [("core.W005", 30)])
+
+    @override_settings(SECRETS_STRICT=True)
+    def test_real_backend_without_token_is_an_error_when_strict(self):
+        out = self.issues(FIREWALL_BACKEND="core.firewall.RealFirewallBackend", FIREWALL_EXECUTOR_TOKEN="")
+        self.assertEqual([(i.id, i.level) for i in out], [("core.E005", 40)])
+
+
 class SecretChecksTests(SimpleTestCase):
     def issues(self, **overrides):
         base = dict(SENSOR_API_TOKEN=STRONG, RT_PROXY_SECRET=STRONG, RT_API_KEY=STRONG, SECRET_KEY=STRONG)

@@ -95,6 +95,24 @@ def check_agent_backend_key(app_configs, **kwargs):
 
 
 @register()
+def check_firewall_backend_config(app_configs, **kwargs):
+    """FIREWALL_BACKEND RealFirewallBackend'e ayarlıysa FIREWALL_EXECUTOR_TOKEN boş kalmamalı,
+    yoksa her engel/kaldır çağrısı firewall_executor'dan 401 alıp applied:False döner — sessizce,
+    fark edilmeden (bkz. core.firewall.RealFirewallBackend)."""
+    backend = getattr(settings, "FIREWALL_BACKEND", "")
+    token = getattr(settings, "FIREWALL_EXECUTOR_TOKEN", "") or ""
+    if backend == "core.firewall.RealFirewallBackend" and not token:
+        strict = getattr(settings, "SECRETS_STRICT", True)
+        return [(Error if strict else Warning)(
+            "FIREWALL_BACKEND=core.firewall.RealFirewallBackend iken FIREWALL_EXECUTOR_TOKEN boş.",
+            hint=".env içinde FIREWALL_EXECUTOR_TOKEN'ı tanımla (firewall_executor servisiyle aynı "
+                 "değer), yoksa her engelleme/kaldırma isteği reddedilir.",
+            id=f"core.{'E' if strict else 'W'}005",
+        )]
+    return []
+
+
+@register()
 def check_threat_intel_bad_ips(app_configs, **kwargs):
     """Bilinen kötü IP listesi yalnızca ipucu gösterir (bkz. threat_intel.py): hatalı girdi hiçbir eylemi
     engellemez ya da otomatik onaylamaz, bu yüzden her zaman uyarıdır (Error değil)."""

@@ -181,6 +181,13 @@ ALLOWED_CONFIG_FIXES = env_list("ALLOWED_CONFIG_FIXES", "ssh_disable_password_au
 FIREWALL_BACKEND = env("FIREWALL_BACKEND", "core.firewall.LogOnlyBackend")
 AGENT_BACKEND = env("AGENT_BACKEND", "core.agent.RuleAgent")
 
+# --- Gerçek güvenlik duvarı arka ucu (core.firewall.RealFirewallBackend) --
+# FIREWALL_BACKEND bu sınıfa ayarlıyken kullanılır; dar yetkili firewall_executor servisine
+# (bkz. firewall_executor/README.md) HTTP ile komut gönderir. Varsayılan LogOnlyBackend bunlara
+# ihtiyaç duymaz.
+FIREWALL_EXECUTOR_URL = env("FIREWALL_EXECUTOR_URL", "http://firewall-executor:8181")
+FIREWALL_EXECUTOR_TOKEN = env("FIREWALL_EXECUTOR_TOKEN", "")
+
 # --- Claude ajanı (olay inceleme) ------------------------------------------
 # AGENT_BACKEND=core.agent.ClaudeAgent iken kullanılır; RuleAgent (varsayılan) bunlara ihtiyaç duymaz.
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")

@@ -52,6 +52,21 @@ services:
       backend:
         condition: service_healthy
 
+  # Gerçek güvenlik duvarı arka ucu (Faz E, bkz. firewall_executor/README.md): dar yetkili, tek
+  # amaçlı bir servis — docker.sock'u SADECE bu konteyner görür, Django/celery görmez. Varsayılan
+  # `docker compose up` ile BAŞLAMAZ (profiles); yalnızca FIREWALL_BACKEND=core.firewall.RealFirewallBackend
+  # kullanılacaksa açıkça başlatılır: docker compose --profile lab-firewall up -d firewall-executor
+  firewall-executor:
+    build: ./firewall_executor
+    profiles: ["lab-firewall"]
+    environment:
+      FIREWALL_EXECUTOR_TOKEN: ${FIREWALL_EXECUTOR_TOKEN:?FIREWALL_EXECUTOR_TOKEN .env dosyasında tanımlı olmalı}
+      FIREWALL_TARGET_CONTAINER: ${FIREWALL_TARGET_CONTAINER:-siber-lab-zeek-1}
+    volumes:
+      # docker.sock: bu servise HOST üzerinde geniş yetki verir (bkz. firewall_executor/app.py
+      # başındaki güvenlik notları) — bilinçli bir ödünleşim, Django/celery'ye verilmesindense.
+      - /var/run/docker.sock:/var/run/docker.sock
+
   centrifugo:
     image: centrifugo/centrifugo:v6
     command: centrifugo --config=/centrifugo/config.json

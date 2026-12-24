@@ -737,12 +737,19 @@ saldırgan kontrollü metinlerin (HTML/script) etkisiz kalması.
 
 Henüz denenmeyenler:
 
-1. **Gerçek güvenlik duvarı arka ucu:** onaylanan eylemler şu an yalnızca loglanıyor (`core/firewall.py`'deki
-   `LogOnlyBackend`); gerçek bir cihaza (örn. lab ağ geçidinde iptables/nftables) uygulanmıyor. Gerçek ağ trafiği
-   ve modeller tarafı artık denendi: laboratuvar (`lab/`: izole ağ, hedef, nmap/Hydra saldırganı, normal trafik,
-   Zeek) çalıştırıldı, 17 Kasım 2026'da ilk ölçüm alındı, XGBoost ve autoencoder lab pencereleriyle dış doğrulandı
-   (ML-4), 25 Kasım 2026'da canlı Zeek akışında `--follow --model` ile kural+model rozetleri gerçek zamanlı
-   doğrulandı.
+1. **Gerçek güvenlik duvarı arka ucu — kod hazır, lab'da uçtan uca henüz doğrulanmadı:** varsayılan
+   hâlâ yalnızca loglayan `core/firewall.py:LogOnlyBackend`, ama artık gerçek bir uygulama da var:
+   `RealFirewallBackend` + dar yetkili `firewall_executor/` servisi (ayrıntı: o dizindeki README).
+   Zeek, target ile AYNI ağ alanını paylaştığı ve zaten NET_ADMIN/NET_RAW yetkisine sahip olduğu için,
+   `firewall_executor` oraya `docker exec` ile iptables DROP kuralı ekleyip kaldırıyor; docker.sock
+   Django/celery'ye DEĞİL, yalnızca bu tek-amaçlı servise veriliyor. Birim testleri (`backend/core/tests_firewall.py`,
+   `firewall_executor/test_app.py`) docker/iptables tamamen mock'lanarak geçiyor — ama "engelden sonra
+   trafiğin durduğu" asıl çıkış ölçütü ancak gerçek lab'da (`docker compose --profile lab-firewall up -d
+   firewall-executor`, sonra `FIREWALL_BACKEND=core.firewall.RealFirewallBackend`) saldırganın taramasını
+   tekrar çalıştırıp doğrulanabilir; bu adım henüz yapılmadı. Gerçek ağ trafiği ve modeller tarafı zaten
+   denendi: laboratuvar (`lab/`: izole ağ, hedef, nmap/Hydra saldırganı, normal trafik, Zeek) çalıştırıldı,
+   17 Kasım 2026'da ilk ölçüm alındı, XGBoost ve autoencoder lab pencereleriyle dış doğrulandı (ML-4), 25 Kasım
+   2026'da canlı Zeek akışında `--follow --model` ile kural+model rozetleri gerçek zamanlı doğrulandı.
 
 ## Sonraki adımlar
 
@@ -759,4 +766,6 @@ Henüz denenmeyenler:
    (lateral movement) senaryosu (yukarıdaki ilgili bölüm).
 4. **Tamamlandı:** Açıklanabilir Yapay Zekâ (XAI) — XGBoost Shapley değerleri, Autoencoder hata dökümü,
    LSTM pencere duyarlılığı, CyberGuard açıklama aracı ve panel görünümü (yukarıdaki ilgili bölüm).
-5. Gerçek güvenlik duvarı arka ucu (lab ağ geçidi) ve kontrollü saldırı senaryoları ile ölçüm.
+5. **Kod tamam, lab doğrulaması bekliyor:** Gerçek güvenlik duvarı arka ucu — `RealFirewallBackend` +
+   `firewall_executor/` servisi (bkz. yukarıdaki "Henüz denenmeyenler" maddesi 1) — ve kontrollü saldırı
+   senaryolarıyla ölçüm ("engelden sonra trafiğin durduğu" ölçütü).
