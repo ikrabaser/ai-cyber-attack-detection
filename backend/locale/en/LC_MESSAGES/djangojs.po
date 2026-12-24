@@ -1671,3 +1671,77 @@ msgstr "suspects excluded"
 
 msgid "Müdahale kademesi %(mode)s yapıldı"
 msgstr "Response tier set to %(mode)s"
+
+msgid "Atlandı: Triage izlemeyi önerdi, olay yüksek riskli değil."
+msgstr "Skipped: Triage suggested monitoring and the event is not high risk."
+
+msgid "Yapay zekâ ajanı"
+msgstr "AI agent"
+
+msgid "Kural ajanı"
+msgstr "Rule agent"
+
+msgid "Yapay zekâ ekibi"
+msgstr "AI team"
+
+msgid "ekipte triage"
+msgstr "team triage"
+
+msgid "ekipte araştırma"
+msgstr "team investigation"
+
+msgid "ekipte müdahale"
+msgstr "team response"
+
+msgid "ekipte rapor"
+msgstr "team report"
+
+msgid "%(agent)s ajanı atlandı (Triage izlemeyi önerdi)"
+msgstr "%(agent)s agent skipped (Triage suggested monitoring)"
+
+msgid "%(agent)s ajanı çalışamadı"
+msgstr "%(agent)s agent could not run"
+
+msgid "%(agent)s ajanı işini bitirdi"
+msgstr "%(agent)s agent finished"
+
+msgid "Bu ajan çalışamadı; ekip kalan notlarla devam etti."
+msgstr "This agent could not run; the team carried on with the remaining notes."
+
+msgid "kanıt toplar"
+msgstr "gathers evidence"
+
+msgid "Araştırmacı"
+msgstr "Investigator"
+
+msgid "Triage"
+msgstr "Triage"
+
+msgid "Raporlayıcı"
+msgstr "Reporter"
+
+msgid "karar: araştır"
+msgstr "decision: investigate"
+
+msgid "karar: izle"
+msgstr "decision: monitor"
+
+msgid "seçenekleri dijital ikizde dener, öneri yapar"
+msgstr "tries options on the digital twin, makes a proposal"
+
+msgid "analist için raporu yazar"
+msgstr "writes the report for the analyst"
+
+msgid "olayı sınıflar, araştırılmaya değer mi karar verir"
+msgstr "classifies the event, decides whether to dig deeper"
+
+msgid "yedek sağlayıcı"
+msgstr "fallback provider"
+
+msgid "Yapay zekâ ekibinin devir zinciri"
+msgstr "AI team hand-off chain"
+
+msgid "%(n)s araç çağrısı"
+msgid_plural "%(n)s araç çağrısı"
+msgstr[0] "%(n)s tool call"
+msgstr[1] "%(n)s tool calls"

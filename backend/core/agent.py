@@ -293,7 +293,7 @@ def _truncate_for_trace(value):
     return text
 
 
-def _run_tool(name, tool_input, event):
+def _run_tool(name, tool_input, event, proposed_by="claude-agent"):
     """Bir araç çağrısını çalıştırır. Geçersiz girdi/reddedilen öneri, modelin görüp
     düzeltebileceği bir hata sözlüğü olarak döner — istisna fırlatıp incelemeyi bozmaz."""
     try:
@@ -331,7 +331,7 @@ def _run_tool(name, tool_input, event):
                 params["fix_id"] = tool_input["fix_id"]
             action = actions.propose_action(
                 event, tool_input["kind"], tool_input["target"],
-                params=params, proposed_by="claude-agent",
+                params=params, proposed_by=proposed_by,
             )
             return {
                 "action_id": action.pk,

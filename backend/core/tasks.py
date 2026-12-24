@@ -59,6 +59,9 @@ def investigate_event(event_id):
         detail["trace"] = trace
     if isinstance(route, llm.Route):
         detail["model"] = route.describe()
+    team = getattr(agent, "last_team", None)  # yapay zekâ ekibi (core/ai_team.py): ajan ajan ayrıntı
+    if isinstance(team, list) and team:
+        detail["team"] = team
     if detail:
         run.detail = detail
         update_fields.append("detail")

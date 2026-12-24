@@ -63,6 +63,8 @@ def _run_item(run):
         "trace": (run.detail or {}).get("trace") or [],
         # Hangi model incelediği ve neden (küçük/büyük iş, bkz. core/llm.py); RuleAgent'ta yok.
         "model": (run.detail or {}).get("model"),
+        # Yapay zekâ ekibinin devir zinciri (bkz. core/ai_team.py); tek ajanlı koşularda yok.
+        "team": (run.detail or {}).get("team"),
     }
 
 

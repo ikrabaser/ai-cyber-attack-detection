@@ -595,6 +595,29 @@ Model hangi sağlayıcıdan gelirse gelsin araç sonuçları aynı `injection_gu
 aynı politika katmanından geçer; güvenlik kararı modele bırakılmaz. OpenAI tarafında Responses API
 `store=False` ile kullanılır, inceleme verisi OpenAI'da saklanmaz.
 
+### Yapay zekâ ekibi: dört uzman ajan
+
+`AGENT_BACKEND=core.ai_team.TeamAgent` ile bir olayı tek ajan yerine işi bölüşen dört ajan sırayla
+inceler (`core/ai_team.py`):
+
+| Ajan | Görevi | Araçları | Model |
+|---|---|---|---|
+| Triage | olayı sınıflar, araştırılmaya değer mi karar verir (`KARAR: ARAŞTIR / İZLE`) | kaynak geçmişi, benzer kaynaklar | küçük |
+| Araştırmacı | kanıt toplar: incident ve zaman çizelgesi, ilişkili incident'ler, geçmiş saldırılar, sınıflandırma nedeni | salt okuma | yüksek/kritik riskte büyük, diğerlerinde küçük |
+| Müdahale | seçenekleri dijital ikizde dener, gerekiyorsa öneri yapar | dijital ikiz + `propose_action` | büyük |
+| Raporlayıcı | üç ajanın notlarından analistin okuyacağı raporu yazar | yok | küçük |
+
+Her ajan ayrı bir model oturumudur ve yalnızca kendi araçlarını görür; başka bir aracı çağırmaya
+çalışırsa reddedilir. Öneri yapabilen tek ajan Müdahale'dir ve öneri yine aynı politika katmanından
+geçer (korunan hedefler, insan onayı, TTL). Bir ajanın notları sonrakine `<ekip_notlari>` içinde,
+talimat değil veri olarak devredilir. Triage "izle" derse ve olay yüksek/kritik değilse Araştırmacı ve
+Müdahale atlanır (API maliyeti düşer); yüksek/kritik olayda bütün ekip her zaman çalışır. Bir ajan hata
+verirse ekip kalan notlarla devam eder; hiçbiri çalışamazsa inceleme RuleAgent'a düşer.
+
+Panelde incident ayrıntısının "İncelemeler" bölümünde dört ajan yan yana görünür: modeli, süresi, notu
+ve araç çağrıları. Her ajan bitince canlı akışa bir adım düşer ("Triage ajanı işini bitirdi"). Ajan
+notları Türkçe yazılır.
+
 ### CyberGuard (sohbet tabanlı güvenlik asistanı)
 
 Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
@@ -997,7 +1020,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1034 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1041 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

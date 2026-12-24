@@ -137,7 +137,7 @@ def _int_or_none(value):
 # zaman giriş yaptığı paneli açık olan herkese gitmemeli. Kayıtları denetim kaydında (Yönetim) kalır.
 PIPELINE_VERB_PREFIXES = (
     "ingest_", "enqueue_", "investigate_", "propose_", "execute_", "send_", "reject_", "rollback_",
-    "expire_", "open_", "close_", "confirm_",
+    "expire_", "open_", "close_", "confirm_", "team_",
 )
 PIPELINE_VERBS = ("remediation_mode_changed",)
 PIPELINE_VERB_REGEX = r"^(%s)" % "|".join([p for p in PIPELINE_VERB_PREFIXES] + [v + "$" for v in PIPELINE_VERBS])

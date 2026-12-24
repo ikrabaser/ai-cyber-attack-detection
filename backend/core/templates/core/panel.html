@@ -299,6 +299,20 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-msg-user .copilot-bubble{background:var(--info);color:#fff}
 .copilot-msg-bot .copilot-bubble{border:1px solid var(--line)}
 .llm-line{margin-top:6px;font-size:11.5px;color:var(--muted);white-space:normal}
+#incd-runs{max-height:none}
+.team-chain{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0 4px;border-top:1px solid var(--line);white-space:normal}
+.team-step{padding:12px 16px 12px 0;border-right:1px solid var(--line);margin-right:16px;min-width:0}
+.team-step:last-child{border-right:0;margin-right:0}
+.team-step.skipped{opacity:.55}
+.team-head{display:flex;align-items:baseline;gap:8px}
+.team-head b{font-size:13px;font-weight:600}
+.team-n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.team-role{font-size:11.5px;color:var(--muted);margin-top:2px}
+.team-meta{font-size:11.5px;color:var(--muted);margin-top:8px}
+.team-text{font-size:12.5px;line-height:1.5;margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.team-tools{margin-top:8px;font-size:11.5px}
+.team-tools summary{cursor:pointer;color:var(--muted)}
+@media(max-width:900px){.team-chain{grid-template-columns:1fr 1fr}.team-step:nth-child(2){border-right:0;margin-right:0}}
 .copilot-bubble .soc-links{padding-top:8px}
 .copilot-status{font-size:12px;margin:0;padding:0 16px;flex:none}
 .copilot-form{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
@@ -1455,6 +1469,18 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     reject: [gettext('Karar'), 'muted'], rollback: [gettext('Karar'), 'info'], expire: [gettext('Sistem'), 'muted'],
     open: ['Incident', 'info'], close: ['Incident', 'muted'], confirm: [gettext('Karar'), 'bad'],
     remediation_mode_changed: [gettext('Kademe'), 'warn'],
+    team: [gettext('Yapay zekâ ekibi'), 'info'],
+  };
+  // Yapay zekâ ekibinin ajanları (bkz. core/ai_team.py): canlı akışta ve incident ayrıntısında.
+  const TEAM_AGENT = {
+    triage: gettext('Triage'), investigator: gettext('Araştırmacı'),
+    responder: gettext('Müdahale'), reporter: gettext('Raporlayıcı'),
+  };
+  const TEAM_AGENT_ROLE = {
+    triage: gettext('olayı sınıflar, araştırılmaya değer mi karar verir'),
+    investigator: gettext('kanıt toplar'),
+    responder: gettext('seçenekleri dijital ikizde dener, öneri yapar'),
+    reporter: gettext('analist için raporu yazar'),
   };
   // Canlı akış yalnızca tespit-müdahale hattının adımlarını gösterir (sensör → kuyruk → ajan → politika →
   // eylem → karar) ve kademe değişikliğini. Denetim kaydındaki hesap olayları (giriş, 2FA, parola, davet),
@@ -1476,7 +1502,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const i = verb.indexOf('_');
     if (i < 0) return [verb, ''];
     const head = verb.slice(0, i), rest = verb.slice(i + 1);
-    if (['send', 'ingest', 'enqueue', 'investigate', 'open', 'close', 'confirm'].includes(head)) return [head, rest];
+    if (['send', 'ingest', 'enqueue', 'investigate', 'open', 'close', 'confirm', 'team'].includes(head)) return [head, rest];
     return KIND_IDS.includes(rest) ? [head, rest] : [verb, ''];
   }
   function stepText(st) {
@@ -1510,6 +1536,11 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       },
       expire: { expired: interpolate(gettext('%(kind)s süresi doldu'), { kind }, true) },
       remediation_mode_changed: { ok: interpolate(gettext('Müdahale kademesi %(mode)s yapıldı'), { mode: st.target || '—' }, true) },
+      team: {
+        done: interpolate(gettext('%(agent)s ajanı işini bitirdi'), { agent: TEAM_AGENT[rest] || rest }, true),
+        skipped: interpolate(gettext('%(agent)s ajanı atlandı (Triage izlemeyi önerdi)'), { agent: TEAM_AGENT[rest] || rest }, true),
+        failed: interpolate(gettext('%(agent)s ajanı çalışamadı'), { agent: TEAM_AGENT[rest] || rest }, true),
+      },
     };
     return (T[head] && T[head][o]) || `${st.verb} → ${o}`;
   }
@@ -3113,7 +3144,40 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     short_question: gettext('kısa soru'),
     high_risk_event: gettext('yüksek ya da kritik riskli olay'),
     low_risk_event: gettext('düşük ya da orta riskli olay'),
+    team_triage: gettext('ekipte triage'), team_investigate: gettext('ekipte araştırma'),
+    team_respond: gettext('ekipte müdahale'), team_report: gettext('ekipte rapor'),
   };
+  // Yapay zekâ ekibinin devir zinciri: dört ajan yan yana, her birinin modeli, süresi, notu ve araçları.
+  function renderTeam(team) {
+    if (!Array.isArray(team) || !team.length) return null;
+    const steps = team.map((r, i) => {
+      const head = el('div', { cls: 'team-head' },
+        el('span', { cls: 'team-n', text: String(i + 1) }),
+        el('b', { text: TEAM_AGENT[r.agent] || r.agent }));
+      const box = el('div', { cls: 'team-step' + (r.status === 'skipped' ? ' skipped' : r.status === 'failed' ? ' failed' : '') }, head,
+        el('div', { cls: 'team-role', text: TEAM_AGENT_ROLE[r.agent] || '' }));
+      if (r.status === 'skipped') {
+        box.append(el('p', { cls: 'team-text', text: gettext('Atlandı: Triage izlemeyi önerdi, olay yüksek riskli değil.') }));
+        return box;
+      }
+      const meta = [];
+      if (r.model && r.model.model) meta.push(r.model.model + (r.model.fallback ? ' · ' + gettext('yedek sağlayıcı') : ''));
+      if (typeof r.duration_ms === 'number') meta.push(interpolate(gettext('%(s)s sn'), { s: (r.duration_ms / 1000).toFixed(1) }, true));
+      if (r.agent === 'triage' && r.decision) meta.push(r.decision === 'monitor' ? gettext('karar: izle') : gettext('karar: araştır'));
+      box.append(el('div', { cls: 'team-meta', text: meta.join(' · ') }));
+      if (r.status === 'failed') box.append(el('p', { cls: 'team-text la-bad', text: gettext('Bu ajan çalışamadı; ekip kalan notlarla devam etti.') }));
+      if (r.text) box.append(el('p', { cls: 'team-text', text: r.text.replace(/\n?KARAR:\s*\S+\s*$/i, '').trim() }));
+      if (r.tool_calls && r.tool_calls.length) {
+        box.append(el('details', { cls: 'team-tools' },
+          el('summary', { text: interpolate(ngettext('%(n)s araç çağrısı', '%(n)s araç çağrısı', r.tool_calls.length), { n: r.tool_calls.length }, true) }),
+          ...r.tool_calls.map((c) => el('div', { cls: 'note' },
+            el('span', { cls: 'mono', text: c.name + '(' + JSON.stringify(c.input) + ')' }),
+            document.createTextNode(' → '), el('span', { cls: 'muted mono', text: c.result })))));
+      }
+      return box;
+    });
+    return el('div', { cls: 'team-chain', attrs: { 'aria-label': gettext('Yapay zekâ ekibinin devir zinciri') } }, ...steps);
+  }
   function renderModelLine(m) {
     if (!m || !m.model) return null;
     const tier = m.tier === 'large' ? gettext('büyük iş') : gettext('küçük iş');
@@ -4474,13 +4538,16 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
     $('incd-runs-empty').hidden = d.runs.length > 0;
     $('incd-runs').replaceChildren(...d.runs.map((r) => {
-      const msg = el('span', { cls: 'msg' }, el('span', { cls: 'mono', text: r.agent }));
+      const AGENT_NAME = { 'ai-team': gettext('Yapay zekâ ekibi'), 'claude-agent': gettext('Yapay zekâ ajanı'), 'rule-agent': gettext('Kural ajanı') };
+      const msg = el('span', { cls: 'msg' }, el('span', { text: AGENT_NAME[r.agent] || r.agent }));
       if (typeof r.event_id === 'number') msg.append(document.createTextNode(' '), el('span', { cls: 'muted', text: '(' + gettext('olay') + ' #' + r.event_id + ')' }));
       const li = el('li', {}, el('span', { cls: 't mono', text: fmtTime(r.started_at) }), chip(RUNSTATUS[r.status], r.status), msg);
       if (r.summary) li.append(el('span', { cls: 'note', text: r.summary }));
-      const modelEl = renderModelLine(r.model);
+      const teamEl = renderTeam(r.team);
+      if (teamEl) li.append(teamEl);
+      const modelEl = teamEl ? null : renderModelLine(r.model);
       if (modelEl) li.append(modelEl);
-      const traceEl = renderRunTrace(r.trace);
+      const traceEl = teamEl ? null : renderRunTrace(r.trace);
       if (traceEl) li.append(traceEl);
       return li;
     }));

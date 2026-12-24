@@ -608,6 +608,29 @@ from, tool results go through the same `injection_guard` and action proposals th
 layer; security decisions are not left to the model. On the OpenAI side the Responses API is used with
 `store=False`, so investigation data is not stored at OpenAI.
 
+### AI team: four specialist agents
+
+With `AGENT_BACKEND=core.ai_team.TeamAgent` an event is investigated not by a single agent but by four agents that
+split the work and run in sequence (`core/ai_team.py`):
+
+| Agent | Job | Tools | Model |
+|---|---|---|---|
+| Triage | classifies the event and decides whether to dig deeper (`KARAR: ARAŞTIR / İZLE`) | source history, similar sources | small |
+| Investigator | gathers evidence: incident and timeline, related incidents, past attacks, why it was classified so | read-only | large for high/critical risk, small otherwise |
+| Response | tries options on the digital twin and proposes an action if needed | digital twin + `propose_action` | large |
+| Reporter | writes the analyst's report from the other three agents' notes | none | small |
+
+Each agent is a separate model session and sees only its own tools; a call to any other tool is refused. Only
+the Response agent can propose, and its proposal still goes through the same policy layer (protected targets,
+human approval, TTL). One agent's notes are handed to the next inside `<ekip_notlari>`, marked as data, not
+instructions. If Triage says "monitor" and the event isn't high/critical, Investigator and Response are skipped
+(fewer API calls); for high/critical events the whole team always runs. If an agent fails the team carries on
+with the remaining notes; if none can run, investigation falls back to RuleAgent.
+
+In the panel, the "Investigations" part of the incident detail shows the four agents side by side: model,
+duration, note and tool calls. Each finished agent adds a step to the live feed ("Triage agent finished"). The
+agents write their notes in Turkish.
+
 ### CyberGuard (chat-based security assistant)
 
 A floating widget in the panel's bottom-right corner (`core/copilot.py`, `POST /panel/api/copilot/`). The
@@ -1042,7 +1065,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1034 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1041 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).
