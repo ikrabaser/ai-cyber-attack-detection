@@ -660,6 +660,23 @@ olurken hareket eder: yanıt yazılırken kanat kanat döner (baloncukta da), ol
 inceliyorsa (`AGENT_BACKEND` ekip ya da tek ajan) inceleme süresince yanında yeşil bir nokta yanar. Olay
 kaydıyla başlar, `investigate_event` ya da Raporlayıcı adımıyla söner. Hareket azaltma ayarında hiçbiri oynamaz.
 
+Sohbetin kendisi (hem sayfada hem baloncukta):
+
+- **Zengin yanıtlar:** model yanıtı güvenli bir markdown alt kümesine çevrilir (başlık, liste, tablo, kod,
+  kalın). HTML ayrıştırılmaz, her parça DOM ile kurulur. Yanıtta geçen IP (kaynak sayfası), `Incident #12`
+  (incident ayrıntısı) ve CVE (NVD) tıklanabilir. Altında "Kopyala" ve son yanıt için "Yeniden üret" var;
+  yeniden üretilen yanıt sohbet kaydında eskisinin yerine geçer.
+- **Canlı düşünme adımları:** asistan bir araç çağırırken (`tool_start` olayı) ne yaptığı insan diliyle satır
+  satır görünür ("10.77.0.20 adresinin geçmişine bakıyor"); yanıt bitince "3 adımda inceledi" özetine katlanır.
+- **Sohbette onay kartı:** Müdahale modunda öneri yapılınca yanıtın içinde kart açılır: tür, hedef, kalan
+  karar süresi, engel süresi, nedenler, dijital ikizdeki öngörülen etki ve Onayla / Reddet. Kart panelin eylem
+  listesinden beslenir, onay Müdahaleler sekmesiyle aynı yoldan (RPC, politika, yetki) gider.
+- **Bağlamla sor ve takip önerileri:** incident ayrıntısında ve olay penceresinde "CyberFocus AI'a sor" sohbeti o
+  kaydın bağlamıyla açar. Her yanıtın altında, yanıtta geçen IP, incident ve CVE'lerden türetilen 2–3 takip
+  sorusu çıkar (model ek bir şey üretmez).
+- Adımlar ve öneriler asistan mesajıyla birlikte saklanır; sohbet yeniden açılınca geri gelir. Modele geri giden
+  geçmişe yalnızca rol ve metin girer.
+
 Sol listenin altındaki "Ekip ve kullanım" bağlantısı ikinci görünümü açar (`/panel/api/ai/`,
 `core/ai_overview.py`):
 
@@ -1078,7 +1095,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1067 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1073 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

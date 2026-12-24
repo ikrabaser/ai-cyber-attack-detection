@@ -2004,3 +2004,125 @@ msgstr "step %(list)s"
 
 msgid "%(n)s %(kind)s olay · %(pairs)s kaynak–hedef çifti · nokta sıklığı olay sayısını gösterir · en çok %(max)s kaynak / %(max)s hedef"
 msgstr "%(n)s %(kind)s events · %(pairs)s source–target pairs · dot frequency shows the event count · up to %(max)s sources / %(max)s targets"
+
+msgid "%(cve)s aktif olarak istismar ediliyor mu?"
+msgstr "Is %(cve)s being actively exploited?"
+
+msgid "%(cve_id)s açığını sorguluyor"
+msgstr "Looking up %(cve_id)s"
+
+msgid "%(ip)s adresini engellesem ne olur?"
+msgstr "What happens if I block %(ip)s?"
+
+msgid "%(ip)s adresinin geçmişine bakıyor"
+msgstr "Checking the history of %(ip)s"
+
+msgid "%(ip)s için geçmiş olaylar var mı?"
+msgstr "Are there past events for %(ip)s?"
+
+msgid "Açık incident’leri okuyor"
+msgstr "Reading open incidents"
+
+msgid "Açığın riskini değerlendiriyor"
+msgstr "Assessing the vulnerability's risk"
+
+msgid "Benzer davranan kaynakları arıyor"
+msgstr "Looking for sources that behave similarly"
+
+msgid "Cihazı izole etmenin etkisini dijital ikizde hesaplıyor"
+msgstr "Computing the impact of isolating the device on the digital twin"
+
+msgid "CyberFocus AI şu an başka bir soruyu yanıtlıyor."
+msgstr "CyberFocus AI is answering another question right now."
+
+msgid "CyberFocus AI’a sor"
+msgstr "Ask CyberFocus AI"
+
+msgid "Eylem önerisi hazırlıyor"
+msgstr "Preparing an action proposal"
+
+msgid "Gece saatlerindeki olayları tarıyor"
+msgstr "Scanning night-time events"
+
+msgid "Geçmiş incident’lerde arıyor"
+msgstr "Searching past incidents"
+
+msgid "Güvenlik raporu için verileri topluyor"
+msgstr "Gathering data for the security report"
+
+msgid "Incident #%(id)s (%(ip)s) hakkında: ne oldu, ne kadar ciddi ve ne yapmalıyım?"
+msgstr "About incident #%(id)s (%(ip)s): what happened, how serious is it and what should I do?"
+
+msgid "Incident #%(id)s için kısa bir rapor hazırla."
+msgstr "Write a short report for incident #%(id)s."
+
+msgid "Incident #%(incident_id)s ayrıntısına bakıyor"
+msgstr "Looking at incident #%(incident_id)s"
+
+msgid "Incident #%(incident_id)s zaman çizelgesini okuyor"
+msgstr "Reading the timeline of incident #%(incident_id)s"
+
+msgid "Karar için kalan süre"
+msgstr "Time left to decide"
+
+msgid "Kopyala"
+msgstr "Copy"
+
+msgid "Kopyalandı"
+msgstr "Copied"
+
+msgid "Kural değişikliğinin etkisini dijital ikizde hesaplıyor"
+msgstr "Computing the impact of the rule change on the digital twin"
+
+msgid "Müdahaleler’de gör"
+msgstr "See in Responses"
+
+msgid "Olay #%(event_id)s ayrıntısına bakıyor"
+msgstr "Looking at event #%(event_id)s"
+
+msgid "Olay #%(event_id)s neden böyle sınıflandırıldı, hesaplıyor"
+msgstr "Working out why event #%(event_id)s was classified this way"
+
+msgid "Olay #%(id)s (%(ip)s → %(target)s) neden bu şekilde sınıflandırıldı ve ne yapmalıyım?"
+msgstr "Why was event #%(id)s (%(ip)s → %(target)s) classified this way, and what should I do?"
+
+msgid "Panoya kopyalanamadı"
+msgstr "Could not copy to the clipboard"
+
+msgid "Port kapatmanın etkisini dijital ikizde hesaplıyor"
+msgstr "Computing the impact of closing the port on the digital twin"
+
+msgid "Trafik anomalilerine bakıyor"
+msgstr "Looking at traffic anomalies"
+
+msgid "Yanal hareket riskini hesaplıyor"
+msgstr "Computing lateral movement risk"
+
+msgid "Yanlış alarm işaretlemenin güvenli olup olmadığına bakıyor"
+msgstr "Checking whether marking it a false positive is safe"
+
+msgid "Yeniden üret"
+msgstr "Regenerate"
+
+msgid "engel süresi %(min)s dk"
+msgstr "block lasts %(min)s min"
+
+msgid "Öneri #%(id)s"
+msgstr "Proposal #%(id)s"
+
+msgid "Öneri ayrıntısı yükleniyor…"
+msgstr "Loading the proposal…"
+
+msgid "İlişkili incident’leri arıyor"
+msgstr "Looking for related incidents"
+
+msgid "İlk kez görülen kaynakları arıyor"
+msgstr "Looking for first-seen sources"
+
+msgid "Şu anda en kritik risk ne?"
+msgstr "What is the most critical risk right now?"
+
+msgid "%(n)s adımda inceledi"
+msgid_plural "%(n)s adımda inceledi"
+msgstr[0] "Looked into it in %(n)s step"
+msgstr[1] "Looked into it in %(n)s steps"

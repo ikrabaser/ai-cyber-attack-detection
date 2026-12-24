@@ -717,6 +717,17 @@ def _clean_copilot_history(raw):
     return cleaned
 
 
+def _short_json(value, limit=300):
+    """Araç girdisinin saklanacak kısa hâli (sohbet kaydında adımları yeniden göstermek için)."""
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for key, item in list(value.items())[:8]:
+        if isinstance(item, (str, int, float, bool)) or item is None:
+            out[str(key)[:40]] = item if not isinstance(item, str) else item[:120]
+    return out if len(json.dumps(out, ensure_ascii=False, default=str)) <= limit else {}
+
+
 def _sse_event(data):
     return f"data: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
 
@@ -750,6 +761,7 @@ def copilot_view(request):
         )
     history = _clean_copilot_history(payload.get("history"))
     conversation_id = payload.get("conversation_id")
+    regenerate = payload.get("regenerate") is True
 
     mode = str(payload.get("mode", copilot.DEFAULT_MODE))
     if mode not in copilot.VALID_MODES:
@@ -785,6 +797,8 @@ def copilot_view(request):
 
     def _stream_inner():
         tool_names = []
+        steps = []
+        action_ids = []
         assistant_chunks = []
         used = {}
         try:
@@ -793,6 +807,10 @@ def copilot_view(request):
                                             model=model or None, language=language):
                 if event.get("type") == "tool_call":
                     tool_names.append(event.get("name"))
+                    steps.append({"name": str(event.get("name", ""))[:64],
+                                  "input": _short_json(event.get("input"))})
+                    if event.get("action_id"):
+                        action_ids.append(event["action_id"])
                 elif event.get("type") == "delta":
                     assistant_chunks.append(event.get("text", ""))
                 elif event.get("type") == "done":
@@ -806,6 +824,7 @@ def copilot_view(request):
                             conversation_id, user_message=message,
                             assistant_text="".join(assistant_chunks),
                             mode=event.get("mode", mode), created_by=f"user:{user.pk}",
+                            steps=steps, action_ids=action_ids, replace_last=regenerate,
                         )
                         event = dict(event, conversation_id=conv.pk)
                     except Exception:  # noqa: BLE001 - kayıt hatası sohbeti kesmemeli

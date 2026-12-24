@@ -315,6 +315,37 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-msg-user .copilot-bubble{background:var(--info);color:#fff}
 .copilot-msg-bot .copilot-bubble{border:1px solid var(--line)}
 .llm-line{margin-top:6px;font-size:11.5px;color:var(--muted);white-space:normal}
+.copilot-bubble.cg-rich-bubble{white-space:normal}
+.cg-rich>:first-child{margin-top:0}.cg-rich>:last-child{margin-bottom:0}
+.cg-rich p{margin:0 0 .7em}
+.cg-rich h4{font-size:1.02em;font-weight:600;margin:1em 0 .4em}.cg-rich h5{font-size:.95em;font-weight:600;margin:.9em 0 .35em;color:var(--muted)}
+.cg-rich ul,.cg-rich ol{margin:0 0 .7em;padding-left:1.3em}.cg-rich li{margin:.2em 0}
+.cg-rich code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--panel-2);padding:1px 5px;border-radius:5px}
+.cg-rich pre{margin:0 0 .8em;padding:12px 14px;background:var(--panel-2);border-radius:10px;overflow-x:auto}.cg-rich pre code{background:none;padding:0;white-space:pre}
+.cg-table{overflow-x:auto;margin:0 0 .8em}.cg-rich table{border-collapse:collapse;font-size:.92em;width:auto}
+.cg-rich th,.cg-rich td{padding:5px 16px 5px 0;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;line-height:1.4;vertical-align:top;font-size:inherit}.cg-rich th{color:var(--muted);font-weight:500}
+.cg-ent{border:0;background:none;padding:0;font:inherit;color:var(--info);cursor:pointer;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--info) 35%,transparent)}
+.cg-ent:hover{border-bottom-color:var(--info)}
+.cg-steps-box{margin:0 0 10px}
+.cg-steps{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--muted)}
+.cg-steps li{display:flex;align-items:center;gap:9px;padding:3px 0}
+.cg-steps li i{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none;opacity:.5}
+.cg-steps li.running{color:var(--text)}.cg-steps li.running i{background:var(--text);opacity:1;animation:cg-step-pulse 1.1s ease-in-out infinite}
+.cg-steps-done summary{cursor:pointer;font-size:12px;color:var(--muted);list-style-position:inside}
+.cg-steps-done summary:hover{color:var(--text)}.cg-steps-done .cg-steps{margin:6px 0 2px}
+@keyframes cg-step-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.cg-action{margin:12px 0 2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:13px;white-space:normal}
+.cg-action-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.cg-action-head b{font-weight:600}
+.cg-action-meta,.cg-action-line{font-size:12px;color:var(--muted);margin-top:6px}.cg-action-line.alert{color:var(--warn)}
+.cg-action-btns{display:flex;gap:8px;margin-top:12px}
+.cg-msg-tools{display:flex;flex-direction:column;gap:10px;margin:-6px 0 4px}
+.cg-tool-row{display:flex;gap:14px}
+.cg-tool-btn{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}.cg-tool-btn:hover{color:var(--text)}
+.cg-follows{display:flex;flex-wrap:wrap;gap:8px}
+.cg-follow{border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:12.5px;padding:6px 12px;border-radius:16px;cursor:pointer;text-align:left}
+.cg-follow:hover{border-color:var(--muted)}
+.ai-chat-host .cg-msg-tools{width:min(760px,100%);align-self:center}
+@media(prefers-reduced-motion:reduce){.cg-steps li.running i{animation:none}}
 #incd-runs{max-height:none}
 .ai-facts{display:grid;grid-template-columns:max-content 1fr;gap:10px 28px;margin:0 0 24px;font-size:14px}
 .ai-facts dt{color:var(--muted)}
@@ -2009,6 +2040,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   function render() {
+    renderCgActionCards();
     const acts = sortedDesc(actions);
     const filterOn = filterActive();
     const evs = sortedDesc(filterOn ? filtered : events);
@@ -3096,6 +3128,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     aiPageActive = false;
     for (const m of aiMoved.reverse()) m.parent.insertBefore(m.node, m.next);
     aiMoved = [];
+    $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
     cgPromptsSetOpen($('cg-panel').dataset.mode === 'full');
   }
 
@@ -3743,13 +3776,18 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   function renderIncidentButtons() {
     const box = $('incd-btns');
-    if (!CAN.triageIncident) { box.replaceChildren(); return; }
     const inc = incidentData && incidentData.incident;
-    if (!inc || inc.id !== incidentId || !INC_OPEN.has(inc.status)) { box.replaceChildren(); return; }
+    if (!inc || inc.id !== incidentId) { box.replaceChildren(); return; }
     const kids = [];
-    if (inc.status !== 'confirmed') kids.push(incidentButton(gettext('Saldırıyı onayla'), 'approve', inc.id, INC_METHODS.confirm, false));
-    kids.push(incidentButton(gettext('Yanlış alarm'), 'reject', inc.id, INC_METHODS.false_positive, true));
-    kids.push(incidentButton(gettext('Çöz'), '', inc.id, INC_METHODS.resolve, true));
+    if (CAN.triageIncident && INC_OPEN.has(inc.status)) {
+      if (inc.status !== 'confirmed') kids.push(incidentButton(gettext('Saldırıyı onayla'), 'approve', inc.id, INC_METHODS.confirm, false));
+      kids.push(incidentButton(gettext('Yanlış alarm'), 'reject', inc.id, INC_METHODS.false_positive, true));
+      kids.push(incidentButton(gettext('Çöz'), '', inc.id, INC_METHODS.resolve, true));
+    }
+    // Herkese açık: incident'in bağlamıyla CyberFocus AI'a sor (Analist modu; yalnızca okur).
+    const ask = el('button', { cls: 'btn cg-ask', attrs: { type: 'button' } }, el('span', { text: gettext('CyberFocus AI’a sor') }));
+    ask.addEventListener('click', () => cgAskAbout(interpolate(gettext('Incident #%(id)s (%(ip)s) hakkında: ne oldu, ne kadar ciddi ve ne yapmalıyım?'), { id: inc.id, ip: inc.source_ip }, true)));
+    kids.push(ask);
     box.replaceChildren(...kids);
   }
 
@@ -3989,29 +4027,321 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     try { localStorage.setItem(CG_OPMODE_KEY, opmode); } catch {}
   }
 
-  function copilotAppend(role, text, trace) {
-    const bubble = el('div', { cls: 'copilot-bubble', text: text });
+  // ---- CyberFocus AI: zengin yanıtlar --------------------------------------------------------------
+  // Model yanıtı düz metin olarak gelir; burada güvenli bir markdown alt kümesine (başlık, liste, tablo,
+  // kod, kalın, satır içi kod) çevrilir. HTML olarak ayrıştırılmaz: her parça el()/textContent ile kurulur,
+  // modelin ya da araç sonucunun içindeki etiketler metin olarak kalır. Geçen IP, incident ve CVE
+  // numaraları tıklanabilir.
+  const CG_ENTITY_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b|\b[Ii]ncident\s*#?\d+\b|\bCVE-\d{4}-\d{4,7}\b/g;
+  function cgEntityNodes(text) {
+    const out = [];
+    let last = 0;
+    for (const m of text.matchAll(CG_ENTITY_RE)) {
+      if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+      const tok = m[0];
+      let node = null;
+      if (/^CVE-/.test(tok)) {
+        node = el('a', { cls: 'cg-ent', text: tok, attrs: { href: 'https://nvd.nist.gov/vuln/detail/' + tok, target: '_blank', rel: 'noopener noreferrer' } });
+      } else if (/^[Ii]ncident/.test(tok)) {
+        const id = Number(tok.replace(/\D+/g, ''));
+        node = el('button', { cls: 'cg-ent', text: tok, attrs: { type: 'button' } });
+        node.addEventListener('click', () => openIncident(id));
+      } else if (tok.split('.').every((p) => Number(p) <= 255)) {
+        node = el('button', { cls: 'cg-ent mono', text: tok, attrs: { type: 'button', title: gettext('Bu kaynağın zaman çizelgesini aç') } });
+        node.addEventListener('click', () => openSource(tok));
+      }
+      out.push(node || document.createTextNode(tok));
+      last = m.index + tok.length;
+    }
+    if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+    return out;
+  }
+  function cgInline(text) {
+    // **kalın** ve `kod`; geri kalan metindeki varlıklar tıklanabilir.
+    const out = [];
+    const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+    let last = 0;
+    for (const m of text.matchAll(re)) {
+      if (m.index > last) out.push(...cgEntityNodes(text.slice(last, m.index)));
+      if (m[1] != null) out.push(el('strong', {}, ...cgEntityNodes(m[1])));
+      else out.push(el('code', { text: m[2] }));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) out.push(...cgEntityNodes(text.slice(last)));
+    return out;
+  }
+  function cgRich(text) {
+    const box = el('div', { cls: 'cg-rich' });
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+    let i = 0, para = [];
+    const flush = () => { if (para.length) { box.append(el('p', {}, ...cgInline(para.join(' ')))); para = []; } };
+    const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+    const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^\s*```/.test(line)) {
+        flush();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+        i++;
+        box.append(el('pre', {}, el('code', { text: code.join('\n') })));
+        continue;
+      }
+      if (isRow(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+        flush();
+        const head = cells(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && isRow(lines[i])) rows.push(cells(lines[i++]));
+        box.append(el('div', { cls: 'cg-table' }, el('table', {},
+          el('thead', {}, el('tr', {}, ...head.map((h) => el('th', {}, ...cgInline(h))))),
+          el('tbody', {}, ...rows.map((r) => el('tr', {}, ...head.map((_, k) => el('td', {}, ...cgInline(r[k] || '')))))))));
+        continue;
+      }
+      const h = /^\s*(#{1,4})\s+(.*)$/.exec(line);
+      if (h) { flush(); box.append(el(h[1].length <= 2 ? 'h4' : 'h5', {}, ...cgInline(h[2]))); i++; continue; }
+      if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
+        flush();
+        const ordered = /^\s*\d+[.)]\s+/.test(line);
+        const list = el(ordered ? 'ol' : 'ul');
+        while (i < lines.length && /^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) {
+          list.append(el('li', {}, ...cgInline(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, ''))));
+          i++;
+        }
+        box.append(list);
+        continue;
+      }
+      if (!line.trim()) { flush(); i++; continue; }
+      para.push(line.trim());
+      i++;
+    }
+    flush();
+    return box;
+  }
+
+  // ---- CyberFocus AI: canlı düşünme adımları -----------------------------------------------------
+  // Asistan bir araç çağırırken (bkz. copilot._run_turns: tool_start / tool_call) ne yaptığı insan
+  // diliyle satır satır görünür; yanıt bitince adımlar tek satırlık bir özete katlanır.
+  const CG_TOOL_LABEL = {
+    get_open_incidents: gettext('Açık incident’leri okuyor'),
+    get_event: gettext('Olay #%(event_id)s ayrıntısına bakıyor'),
+    get_incident: gettext('Incident #%(incident_id)s ayrıntısına bakıyor'),
+    get_incident_timeline: gettext('Incident #%(incident_id)s zaman çizelgesini okuyor'),
+    get_source_history: gettext('%(ip)s adresinin geçmişine bakıyor'),
+    explain_event_classification: gettext('Olay #%(event_id)s neden böyle sınıflandırıldı, hesaplıyor'),
+    get_related_incidents: gettext('İlişkili incident’leri arıyor'),
+    lookup_cve: gettext('%(cve_id)s açığını sorguluyor'),
+    first_seen_sources: gettext('İlk kez görülen kaynakları arıyor'),
+    night_hour_events: gettext('Gece saatlerindeki olayları tarıyor'),
+    similar_sources: gettext('Benzer davranan kaynakları arıyor'),
+    get_security_report: gettext('Güvenlik raporu için verileri topluyor'),
+    get_traffic_anomalies: gettext('Trafik anomalilerine bakıyor'),
+    search_incident_history: gettext('Geçmiş incident’lerde arıyor'),
+    simulate_what_if_close_port: gettext('Port kapatmanın etkisini dijital ikizde hesaplıyor'),
+    simulate_what_if_isolate_host: gettext('Cihazı izole etmenin etkisini dijital ikizde hesaplıyor'),
+    simulate_what_if_firewall_rule_change: gettext('Kural değişikliğinin etkisini dijital ikizde hesaplıyor'),
+    assess_what_if_vulnerability_risk: gettext('Açığın riskini değerlendiriyor'),
+    assess_what_if_false_positive_safety: gettext('Yanlış alarm işaretlemenin güvenli olup olmadığına bakıyor'),
+    simulate_what_if_lateral_movement_risk: gettext('Yanal hareket riskini hesaplıyor'),
+    propose_action: gettext('Eylem önerisi hazırlıyor'),
+  };
+  function cgStepText(name, input) {
+    const tpl = CG_TOOL_LABEL[name];
+    if (!tpl) return name;
+    const vals = Object.assign({ event_id: '?', incident_id: '?', ip: '?', cve_id: '?' }, input || {});
+    if (!input || !input.ip) vals.ip = (input && (input.source_ip || input.target)) || '?';
+    return interpolate(tpl, vals, true);
+  }
+  function cgSteps() {
+    const list = el('ol', { cls: 'cg-steps' });
+    const box = el('div', { cls: 'cg-steps-box' }, list);
+    const rows = [];
+    return {
+      el: box,
+      start(name, input) {
+        const row = el('li', { cls: 'running' }, el('i'), el('span', { text: cgStepText(name, input) }));
+        row.dataset.name = name;
+        list.append(row);
+        rows.push(row);
+      },
+      done(name) {
+        const row = rows.find((r) => r.dataset.name === name && r.classList.contains('running'));
+        if (row) row.classList.replace('running', 'done');
+      },
+      finish() {
+        for (const r of rows) r.classList.replace('running', 'done');
+        if (!rows.length) { box.remove(); return; }
+        const summary = el('summary', { text: interpolate(ngettext('%(n)s adımda inceledi', '%(n)s adımda inceledi', rows.length), { n: rows.length }, true) });
+        const det = el('details', { cls: 'cg-steps-done' }, summary, list);
+        box.replaceChildren(det);
+      },
+    };
+  }
+  function cgStepsFromSaved(steps) {
+    if (!steps || !steps.length) return null;
+    const s = cgSteps();
+    for (const st of steps) { s.start(st.name, st.input); s.done(st.name); }
+    s.finish();
+    return s.el;
+  }
+
+  // ---- CyberFocus AI: sohbette onay kartı --------------------------------------------------------
+  // Müdahale modunda öneri yapılınca yanıtın içinde kart açılır; kart panelin eylem listesinden
+  // (actions) beslenir ve onay/ret Müdahaleler sekmesiyle AYNI yoldan gider (act(), RPC, politika).
+  const cgActionCards = new Map();  // action id -> kartın kabı
+  function cgActionCard(actionId) {
+    const box = el('div', { cls: 'cg-action' });
+    box.dataset.actionId = String(actionId);
+    cgActionCards.set(Number(actionId), box);
+    renderCgActionCard(box);
+    if (!actions.has(Number(actionId))) loadSnapshot();
+    return box;
+  }
+  function renderCgActionCards() {
+    for (const [id, box] of cgActionCards) {
+      if (!box.isConnected) { cgActionCards.delete(id); continue; }
+      renderCgActionCard(box);
+    }
+  }
+  function renderCgActionCard(box) {
+    const id = Number(box.dataset.actionId);
+    const a = actions.get(id);
+    if (!a) {
+      box.replaceChildren(el('div', { cls: 'cg-action-head' }, el('b', { text: interpolate(gettext('Öneri #%(id)s'), { id }, true) })),
+        el('div', { cls: 'cg-action-meta', text: gettext('Öneri ayrıntısı yükleniyor…') }));
+      return;
+    }
+    const st = STATUS[a.status] || [a.status, 'muted'];
+    const meta = [];
+    if (a.status === 'pending_approval' && a.approval_deadline) meta.push(document.createTextNode(gettext('Karar için kalan süre') + ' '), timer(a.approval_deadline));
+    if (a.ttl_seconds) meta.push(document.createTextNode((meta.length ? ' · ' : '') + interpolate(gettext('engel süresi %(min)s dk'), { min: Math.round(a.ttl_seconds / 60) }, true)));
+    const reasons = reasonLines(a).map((l) => el('div', { cls: 'cg-action-line' + (l.alert ? ' alert' : ''), text: l.text }));
+    const twin = twinLine(a);
+    if (twin) reasons.push(el('div', { cls: 'cg-action-line' + (twin.alert ? ' alert' : ''), text: twin.text }));
+    let foot;
+    if (a.status === 'pending_approval' && CAN.decideAction) {
+      foot = el('div', { cls: 'cg-action-btns' },
+        actionButton(gettext('Onayla'), 'approve', a.id, METHODS.approve, a.kind !== 'block_ip'),
+        actionButton(gettext('Reddet'), 'reject', a.id, METHODS.reject, false));
+    } else if (a.status === 'pending_approval') {
+      foot = el('div', { cls: 'cg-action-line', text: gettext('Bu karar için Müdahale sorumlusu rolü gerekir.') });
+    } else {
+      const go = el('button', { cls: 'linkbtn', text: gettext('Müdahaleler’de gör'), attrs: { type: 'button' } });
+      go.addEventListener('click', () => socShow('actions'));
+      foot = el('div', { cls: 'cg-action-btns' }, go);
+    }
+    box.replaceChildren(
+      el('div', { cls: 'cg-action-head' },
+        el('b', {}, document.createTextNode(`${KIND[a.kind] || a.kind} · `), a.kind === 'block_ip' ? ipLink(a.target) : el('span', { cls: 'mono', text: a.target })),
+        chip(st)),
+      meta.length ? el('div', { cls: 'cg-action-meta' }, ...meta) : null,
+      ...reasons,
+      foot);
+  }
+
+  // ---- CyberFocus AI: takip önerileri ------------------------------------------------------------
+  // Yanıtta geçen IP, incident ve CVE'lerden ve kullanılan araçlardan türetilir; model ek bir şey üretmez.
+  function cgFollowUps(text, lastQuestion) {
+    const ideas = [];
+    const ip = (String(text).match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/) || [])[0];
+    const inc = (String(text).match(/\b[Ii]ncident\s*#?(\d+)\b/) || [])[1];
+    const cve = (String(text).match(/\bCVE-\d{4}-\d{4,7}\b/) || [])[0];
+    if (inc) ideas.push(interpolate(gettext('Incident #%(id)s için kısa bir rapor hazırla.'), { id: inc }, true));
+    if (ip) ideas.push(interpolate(gettext('%(ip)s için geçmiş olaylar var mı?'), { ip }, true), interpolate(gettext('%(ip)s adresini engellesem ne olur?'), { ip }, true));
+    if (cve) ideas.push(interpolate(gettext('%(cve)s aktif olarak istismar ediliyor mu?'), { cve }, true));
+    ideas.push(gettext('Şu anda en kritik risk ne?'), gettext('Son 24 saatin güvenlik raporunu hazırla.'));
+    const seen = new Set([String(lastQuestion || '').trim()]);
+    return ideas.filter((q) => !seen.has(q) && seen.add(q)).slice(0, 3);
+  }
+  function cgClearFollowUps() {
+    for (const n of $('copilot-log').querySelectorAll('.cg-msg-tools')) n.remove();
+  }
+  function cgMessageTools(raw, lastQuestion, canRegenerate) {
+    const copy = el('button', { cls: 'cg-tool-btn', text: gettext('Kopyala'), attrs: { type: 'button' } });
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(raw); copy.textContent = gettext('Kopyalandı'); setTimeout(() => { copy.textContent = gettext('Kopyala'); }, 1400); }
+      catch { toast(gettext('Panoya kopyalanamadı'), 'bad'); }
+    });
+    const row = el('div', { cls: 'cg-tool-row' }, copy);
+    if (canRegenerate) {
+      const again = el('button', { cls: 'cg-tool-btn', text: gettext('Yeniden üret'), attrs: { type: 'button' } });
+      again.addEventListener('click', () => cgRegenerate());
+      row.append(again);
+    }
+    const follow = cgFollowUps(raw, lastQuestion).map((q) => {
+      const b = el('button', { cls: 'cg-follow', text: q, attrs: { type: 'button' } });
+      b.addEventListener('click', () => { if (!copilotBusy) copilotSend(q); });
+      return b;
+    });
+    return el('div', { cls: 'cg-msg-tools' }, row, follow.length ? el('div', { cls: 'cg-follows' }, ...follow) : null);
+  }
+  function cgRegenerate() {
+    if (copilotBusy || copilotHistory.length < 2) return;
+    const lastUser = copilotHistory[copilotHistory.length - 2];
+    if (!lastUser || lastUser.role !== 'user') return;
+    copilotHistory.splice(-2, 2);
+    const rows = [...$('copilot-log').querySelectorAll('.copilot-msg')];
+    const botRow = rows[rows.length - 1], userRow = rows[rows.length - 2];
+    if (botRow && botRow.classList.contains('copilot-msg-bot')) botRow.remove();
+    if (userRow && userRow.classList.contains('copilot-msg-user')) userRow.remove();
+    copilotSend(lastUser.content, { regenerate: true });
+  }
+
+  // ---- CyberFocus AI: bağlamla sor -----------------------------------------------------------------
+  // Incident ya da olay ayrıntısından: sohbet sayfası yeni bir sohbetle açılır, soru o kaydın bağlamıyla gider.
+  function cgAskAbout(question) {
+    if (copilotBusy) { toast(gettext('CyberFocus AI şu an başka bir soruyu yanıtlıyor.'), 'bad'); return; }
+    aiView = 'chat';
+    socShow('ai');
+    cgNewConversation();
+    if (cgOpMode === 'advisor') cgApplyOpMode('analyst');
+    copilotSend(question);
+  }
+
+  function copilotAppend(role, text, trace, saved) {
+    const bot = role !== 'user';
+    const bubble = el('div', { cls: 'copilot-bubble' + (bot ? ' cg-rich-bubble' : ''), text: bot ? '' : text });
+    if (bot) {
+      const steps = cgStepsFromSaved(saved && saved.steps);
+      if (steps) bubble.append(steps);
+      bubble.append(cgRich(text));
+      for (const id of (saved && saved.actions) || []) bubble.append(cgActionCard(id));
+    }
     const traceEl = renderRunTrace(trace);
     if (traceEl) bubble.append(traceEl);
     const row = el('div', { cls: 'copilot-msg ' + (role === 'user' ? 'copilot-msg-user' : 'copilot-msg-bot') }, bubble);
     $('copilot-log').append(row);
     $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+    return row;
   }
 
   // Akışla (SSE) gelen asistan yanıtı için: metni tek seferde değil, parça parça güncellenen
   // boş bir balonla başlar — cevap "Düşünüyor…" sonrası aniden değil, yazılıyormuş gibi belirir.
   function copilotAppendStreaming() {
-    const bubble = el('div', { cls: 'copilot-bubble' });
+    const bubble = el('div', { cls: 'copilot-bubble cg-rich-bubble' });
     const row = el('div', { cls: 'copilot-msg copilot-msg-bot' }, bubble);
     $('copilot-log').append(row);
-    let traceEl = null, modelEl = null;
+    let traceEl = null, modelEl = null, rich = el('div', { cls: 'cg-rich' }), queued = false, latest = '';
+    const steps = cgSteps();
+    const cards = el('div', { cls: 'cg-actions' });
+    bubble.append(steps.el, rich, cards);
+    const paint = () => {
+      queued = false;
+      const next = cgRich(latest);
+      rich.replaceWith(next);
+      rich = next;
+      $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+    };
     return {
+      row,
+      steps,
       setText(text) {
-        bubble.textContent = text;
-        if (traceEl) bubble.append(traceEl);  // textContent atamasında kaybolur, varsa yeniden ekle
-        if (modelEl) bubble.append(modelEl);
-        $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+        // Markdown her parça gelişinde yeniden kurulur; kare başına en fazla bir kez.
+        latest = text;
+        if (!queued) { queued = true; requestAnimationFrame(paint); }
       },
+      addAction(id) { cards.append(cgActionCard(id)); },
       setModel(m) {
         if (modelEl) modelEl.remove();
         modelEl = renderModelLine(m);
@@ -4032,8 +4362,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     box.hidden = !text;
   }
 
-  async function copilotSend(message) {
+  async function copilotSend(message, opts) {
     if (copilotBusy) return;
+    const regenerate = !!(opts && opts.regenerate);
+    cgClearFollowUps();
     copilotBusy = true;
     aiMarkSync();
     $('copilot-send').disabled = true;
@@ -4045,7 +4377,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'X-CSRFToken': copilotCsrfToken() },
-        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, provider: cgProvider, model: cgProvider === 'auto' ? '' : cgModel, conversation_id: cgConversationId }),
+        body: JSON.stringify({ message: message, history: copilotHistory.slice(0, -1), mode: cgOpMode, provider: cgProvider, model: cgProvider === 'auto' ? '' : cgModel, conversation_id: cgConversationId, regenerate }),
       });
       const contentType = r.headers.get('Content-Type') || '';
       if (!contentType.includes('text/event-stream')) {
@@ -4075,9 +4407,13 @@ header.top .soc-theme { position: relative; display: inline-flex; }
           if (evt.type === 'delta') {
             fullText += evt.text;
             bubble.setText(fullText);
+          } else if (evt.type === 'tool_start') {
+            copilotSetStatus('');
+            bubble.steps.start(evt.name, evt.input);
           } else if (evt.type === 'tool_call') {
             trace.push(evt);
-            bubble.setTrace(trace);
+            bubble.steps.done(evt.name);
+            if (evt.action_id) bubble.addAction(evt.action_id);
           } else if (evt.type === 'done') {
             finalMode = evt.mode;
             if (evt.model) bubble.setModel(evt.model);
@@ -4090,6 +4426,9 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       if (!fullText) bubble.setText(gettext('Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?'));
       copilotHistory.push({ role: 'assistant', content: fullText });
       if (finalMode) cgApplyOpMode(finalMode);
+      bubble.steps.finish();
+      if (fullText) bubble.row.after(cgMessageTools(fullText, message, true));
+      $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
     } catch (err) {
       copilotSetStatus('');
       copilotAppend('assistant', gettext('Üzgünüm, şu anda yanıt veremedim: ') + err.message);
@@ -4132,7 +4471,15 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       if (!r.ok) { toast(d.error || gettext('Sohbet açılamadı'), 'bad'); return; }
       copilotHistory = d.messages.map((m) => ({ role: m.role, content: m.content }));
       $('copilot-log').replaceChildren();
-      for (const m of d.messages) copilotAppend(m.role, m.content);
+      let lastBot = null, lastQ = '';
+      for (const m of d.messages) {
+        const row = copilotAppend(m.role, m.content, null, m);
+        if (m.role === 'assistant') lastBot = row; else lastQ = m.content;
+      }
+      if (lastBot && d.messages.length && d.messages[d.messages.length - 1].role === 'assistant') {
+        lastBot.after(cgMessageTools(d.messages[d.messages.length - 1].content, lastQ, true));
+        $('copilot-log').scrollTop = $('copilot-log').scrollHeight;
+      }
       cgSaveConversationId(d.id);
       cgConvListSetOpen(false);
     } catch (err) {
@@ -5670,6 +6017,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if(!demo){
       const source=el('button',{cls:'btn',text:gettext('Kaynak geçmişi'),attrs:{type:'button'}});source.addEventListener('click',()=>{$('soc-event-dialog').close();openSource(e.source_ip);});actions.push(source);
       if(e.incident_id){const incident=el('button',{cls:'btn',text:gettext('Kanıtlar ve kararlar'),attrs:{type:'button'}});incident.addEventListener('click',()=>{$('soc-event-dialog').close();openIncident(e.incident_id);});actions.push(incident);}
+      const ask=el('button',{cls:'btn cg-ask',text:gettext('CyberFocus AI’a sor'),attrs:{type:'button'}});ask.addEventListener('click',()=>{$('soc-event-dialog').close();cgAskAbout(interpolate(gettext('Olay #%(id)s (%(ip)s → %(target)s) neden bu şekilde sınıflandırıldı ve ne yapmalıyım?'),{id:e.id,ip:e.source_ip,target:e.target_host||'?'},true));});actions.push(ask);
     }
     $('soc-event-actions').replaceChildren(...actions);
     const explainBox=$('soc-event-explain');

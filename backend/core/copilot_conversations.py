@@ -37,7 +37,8 @@ def serialize_full(conv):
     return row
 
 
-def append_turn(conversation_id, *, user_message, assistant_text, mode, created_by):
+def append_turn(conversation_id, *, user_message, assistant_text, mode, created_by, steps=None,
+                action_ids=None, replace_last=False):
     """Bir CyberGuard turunu (kullanıcı mesajı + asistan yanıtı) kaydeder. `conversation_id`
     verilmemişse ya da artık bulunamıyorsa (ör. silinmiş), YENİ bir CopilotConversation açar —
     bu yüzden ilk mesajdan itibaren her sohbet otomatik saklanır, istemci tarafı bir kimlik
@@ -48,10 +49,19 @@ def append_turn(conversation_id, *, user_message, assistant_text, mode, created_
         conv = CopilotConversation.objects.filter(pk=conversation_id).first()
     if conv is None:
         conv = CopilotConversation(created_by=created_by, messages=[])
-    conv.messages = list(conv.messages) + [
-        {"role": "user", "content": user_message},
-        {"role": "assistant", "content": assistant_text},
-    ]
+    messages = list(conv.messages)
+    # "Yeniden üret": aynı soruya verilen son yanıt yenisiyle değişir, sohbete ikinci kez eklenmez.
+    if (replace_last and len(messages) >= 2 and messages[-1].get("role") == "assistant"
+            and messages[-2].get("role") == "user" and messages[-2].get("content") == user_message):
+        messages = messages[:-2]
+    assistant = {"role": "assistant", "content": assistant_text}
+    # Panelde sohbet yeniden açılınca "nasıl inceledi" adımları ve onay kartları geri gelsin diye.
+    # Modele geri giden geçmişe bunlar girmez (views_panel._clean_copilot_history yalnızca rol+metin alır).
+    if steps:
+        assistant["steps"] = steps[:20]
+    if action_ids:
+        assistant["actions"] = [int(a) for a in action_ids][:10]
+    conv.messages = messages + [{"role": "user", "content": user_message}, assistant]
     if mode:
         conv.mode = mode
     if not conv.title:

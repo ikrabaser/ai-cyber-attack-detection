@@ -675,6 +675,25 @@ and while an AI agent investigates an event (`AGENT_BACKEND` team or single agen
 it. It starts with the event record and goes out with `investigate_event` or the Reporter's step. With reduced
 motion turned on, nothing moves.
 
+The chat itself (on the page and in the bubble):
+
+- **Rich answers:** the model's answer is turned into a safe markdown subset (headings, lists, tables, code,
+  bold). No HTML is parsed; every piece is built with the DOM. IPs (source page), `Incident #12` (incident detail)
+  and CVEs (NVD) in the answer are clickable. Below it are "Copy" and, for the latest answer, "Regenerate"; a
+  regenerated answer replaces the old one in the stored conversation.
+- **Live thinking steps:** while the assistant calls a tool (`tool_start` event) what it is doing appears line by
+  line in plain words ("Checking the history of 10.77.0.20"); when the answer is done it folds into "Looked into it
+  in 3 steps".
+- **Approval card in the chat:** when a proposal is made in Response mode a card opens inside the answer: kind,
+  target, time left to decide, block duration, reasons, the predicted impact on the digital twin and Approve /
+  Reject. The card is fed by the panel's action list and approval goes the same way as on the Responses tab (RPC,
+  policy, permission).
+- **Ask with context and follow-ups:** "Ask CyberFocus AI" in the incident detail and the event drawer opens the chat
+  with that record as context. Under each answer, 2–3 follow-up questions derived from the IPs, incidents and CVEs
+  in it appear (the model generates nothing extra).
+- Steps and proposals are stored with the assistant message and come back when the conversation is reopened. Only
+  role and text go back to the model as history.
+
 The "Team and usage" link at the bottom of the list opens a second view (`/panel/api/ai/`,
 `core/ai_overview.py`):
 
@@ -1124,7 +1143,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1067 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1073 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

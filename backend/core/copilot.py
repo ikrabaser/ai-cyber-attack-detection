@@ -605,6 +605,8 @@ class CopilotAgent:
                     results = []
                     for call_id, name, tool_input in turn.tool_calls:
                         ran_tools = True
+                        # Panel, aracın bitmesini beklemeden "şu an ne yapıyor" satırını gösterir.
+                        yield {"type": "tool_start", "name": name, "input": tool_input}
                         result = self._dispatch(name, tool_input, mode, user)
                         result, injection_hit = injection_guard.secure_tool_result(result)
                         if injection_hit:
@@ -616,6 +618,9 @@ class CopilotAgent:
                             "type": "tool_call", "name": name,
                             "input": tool_input, "result": _truncate_for_trace(result),
                         }
+                        if name == "propose_action" and isinstance(result, dict) and result.get("action_id"):
+                            # Panel yanıtın içinde onay kartı açar (bkz. panel.html: cgActionCard).
+                            trace_entry["action_id"] = result["action_id"]
                         trace.append(trace_entry)
                         yield trace_entry
                         results.append((call_id, json.dumps(result, ensure_ascii=False, default=str)))
