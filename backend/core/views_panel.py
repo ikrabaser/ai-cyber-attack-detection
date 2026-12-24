@@ -193,6 +193,8 @@ def panel(request):
             "attckMatrixUrl": "/panel/api/attck-matrix/",
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
             "aiOverviewUrl": "/panel/api/ai/",
+            # Olayları bir yapay zekâ ajanı mı inceliyor (menüdeki CyberFocus AI işaretinin canlı noktası için).
+            "aiInvestigates": ai_overview.BACKENDS.get(settings.AGENT_BACKEND) in ("team", "single"),
             "logSamples": log_analysis.sample_list(),
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",

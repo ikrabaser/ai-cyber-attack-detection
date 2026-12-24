@@ -315,6 +315,13 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .soc-nav .soc-ai-tab:hover .cg-mark{transform:rotate(51.43deg)}
 .soc-nav .soc-ai-tab[aria-selected=true]{font-weight:600}
 @media(prefers-reduced-motion:reduce){.soc-nav .soc-ai-tab .cg-mark{transition:none}}
+.soc-ai-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;display:none}
+.soc-ai-tab.is-working .soc-ai-dot{display:block}
+.soc-ai-tab.is-thinking .cg-mark,.cg-fab.is-thinking .cg-mark{animation:cg-blade-step 1.6s cubic-bezier(.45,0,.2,1) infinite}
+.soc-ai-tab.is-working .soc-ai-dot{animation:cg-dot-breathe 2.4s ease-in-out infinite}
+@keyframes cg-blade-step{0%{transform:rotate(0)}45%,100%{transform:rotate(51.43deg)}}
+@keyframes cg-dot-breathe{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.soc-ai-tab.is-thinking .cg-mark,.cg-fab.is-thinking .cg-mark,.soc-ai-tab.is-working .soc-ai-dot{animation:none}}
 .ai-tab-on .cg-fab{display:none}
 .ai-chat-on #soc-heading,.ai-chat-on .soc-footer{display:none}
 .ai-app{display:grid;grid-template-columns:248px minmax(0,1fr);height:640px;min-height:480px}
@@ -770,7 +777,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 <button type="button" role="tab" data-soc-tab="tools" aria-selected="false">{% trans "Araçlar" %}</button>
 {# Asistan menünün sonunda, bir çizgiyle ayrı durur: bir bölüm değil, her bölümde yanında olan asistan. #}
 <span class="soc-nav-sep" aria-hidden="true"></span>
-<button type="button" role="tab" data-soc-tab="ai" aria-selected="false" class="soc-ai-tab">{% include "brand/mark.svg.html" %}<span>CyberFocus AI</span></button>
+<button type="button" role="tab" data-soc-tab="ai" aria-selected="false" class="soc-ai-tab" id="soc-ai-tab">{% include "brand/mark.svg.html" %}<span>CyberFocus AI</span><i class="soc-ai-dot" aria-hidden="true"></i><span class="cg-sr" id="soc-ai-state"></span></button>
 </nav>
 <nav class="soc-subnav" id="soc-tools-nav" role="tablist" aria-label="{% trans 'Araçlar' %}" hidden>
 <button type="button" role="tab" data-soc-tool="scenario" aria-selected="true">{% trans "Senaryolar" %}</button>
@@ -3707,6 +3714,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   async function copilotSend(message) {
     if (copilotBusy) return;
     copilotBusy = true;
+    aiMarkSync();
     $('copilot-send').disabled = true;
     copilotAppend('user', message);
     copilotHistory.push({ role: 'user', content: message });
@@ -3766,6 +3774,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       copilotAppend('assistant', gettext('Üzgünüm, şu anda yanıt veremedim: ') + err.message);
     } finally {
       copilotBusy = false;
+      aiMarkSync();
       $('copilot-send').disabled = false;
       if (aiPageActive) cgLoadConversationsList();
     }
@@ -4935,11 +4944,47 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   }
 
   // ---- Canlı akış ----------------------------------------------------------
+  // ---- Menüdeki CyberFocus AI işareti: yalnızca bir şey olurken hareket eder ------------------------
+  // Yanıt yazılırken işaret kanat kanat döner (menüde ve baloncukta); yapay zekâ bir olayı incelerken
+  // yanında yeşil bir nokta belirir. Olay kaydı geldiğinde başlar, ajan incelemesi bitince (ya da
+  // iki dakika ses gelmezse) söner. Boştayken hiçbir şey hareket etmez.
+  const AI_WORK_TTL = 120000;
+  const aiWorking = new Map();  // olay anahtarı → son haber zamanı
+  let aiWorkTimer = 0;
+
+  function aiTrackStep(st) {
+    const key = st.event_id != null ? 'e' + st.event_id : 't' + (st.target || '');
+    const v = st.verb;
+    const starts = (v === 'ingest_event' && st.outcome === 'created' && cfg.aiInvestigates) || (v.startsWith('team_') && v !== 'team_reporter');
+    const ends = v === 'investigate_event' || v === 'team_reporter' || (v === 'enqueue_investigation' && st.outcome !== 'created');
+    if (ends) aiWorking.delete(key);
+    else if (starts) aiWorking.set(key, Date.now());
+    else return;
+    aiMarkSync();
+  }
+
+  function aiMarkSync() {
+    const now = Date.now();
+    for (const [k, t] of aiWorking) if (now - t > AI_WORK_TTL) aiWorking.delete(k);
+    const tab = $('soc-ai-tab');
+    if (!tab) return;
+    const working = aiWorking.size > 0;
+    tab.classList.toggle('is-thinking', copilotBusy);
+    tab.classList.toggle('is-working', working);
+    $('cg-fab').classList.toggle('is-thinking', copilotBusy);
+    const state = copilotBusy ? gettext('yanıt yazıyor') : working ? gettext('bir olayı inceliyor') : '';
+    $('soc-ai-state').textContent = state ? ' · ' + state : '';
+    tab.title = state ? 'CyberFocus AI · ' + state : '';
+    clearTimeout(aiWorkTimer);
+    if (working) aiWorkTimer = setTimeout(aiMarkSync, 15000);
+  }
+
   function addStep(st, isLive) {
     if (!st || typeof st.id !== 'number' || typeof st.verb !== 'string' || typeof st.outcome !== 'string') return;
     if (steps.has(st.id)) return;
     steps.set(st.id, st);
     if (isLive) fresh.add(st.id);
+    if (isLive) aiTrackStep(st);
     if (steps.size > FLOW_KEEP) {
       const ids = [...steps.keys()].sort((a, b) => a - b);
       for (const id of ids.slice(0, steps.size - FLOW_KEEP)) { steps.delete(id); fresh.delete(id); }

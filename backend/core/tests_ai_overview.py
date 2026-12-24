@@ -68,9 +68,18 @@ class AiOverviewTests(TestCase):
             self.assertIn(marker, html)
         self.assertNotIn("{# ", html)  # şablon yorumu sayfaya sızmasın
         # Asistanın adı CyberFocus AI; ürünün adı (logo, sayfa başlığı) CyberGuard olarak kalır.
-        self.assertRegex(html, r'soc-nav-sep[^>]*></span>\s*<button[^>]*data-soc-tab="ai"[^>]*><svg class="cg-mark"[\s\S]*?<span>CyberFocus AI</span></button>')
+        self.assertRegex(html, r'soc-nav-sep[^>]*></span>\s*<button[^>]*data-soc-tab="ai"[^>]*><svg class="cg-mark"[\s\S]*?<span>CyberFocus AI</span>')
         self.assertIn('id="cg-panel-title">CyberFocus AI<', html)
         self.assertIn("cg-logo", html)  # ürün logosu (CYBERGUARD) yerinde
+
+    def test_nav_mark_knows_whether_ai_investigates(self):
+        # Menüdeki işaretin yeşil noktası yalnızca olayları bir yapay zekâ ajanı inceliyorsa yanar.
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('"aiInvestigates": true', html)
+        self.assertIn('class="soc-ai-dot"', html)
+        self.assertIn("function aiTrackStep", html)
+        with self.settings(AGENT_BACKEND="core.agent.RuleAgent"):
+            self.assertIn('"aiInvestigates": false', self.client.get("/panel/").content.decode())
 
     def test_system_prompt_uses_assistant_name(self):
         from .copilot import _system_prompt

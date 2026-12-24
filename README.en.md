@@ -644,6 +644,12 @@ storage, mode and model choice) move into the page, and they move back to the bu
 the same conversation continues in both places and the same code runs (`aiPageEnter` / `aiPageLeave`,
 `panel.html`).
 
+In the nav the tab sits at the far right, set apart by a thin line, with the logo mark in front. The mark moves
+only while something is happening: it turns blade by blade while a reply is being written (in the bubble too),
+and while an AI agent investigates an event (`AGENT_BACKEND` team or single agent) a green dot shows next to
+it. It starts with the event record and goes out with `investigate_event` or the Reporter's step. With reduced
+motion turned on, nothing moves.
+
 The "Team and usage" link at the bottom of the list opens a second view (`/panel/api/ai/`,
 `core/ai_overview.py`):
 
@@ -1093,7 +1099,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1045 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1046 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

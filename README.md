@@ -629,6 +629,11 @@ Sekme baloncuğun kopyası değildir: sekme açılınca baloncuktaki aynı panel
 kaydı, mod ve model seçimi) sayfaya taşınır, sekmeden çıkınca baloncuğa geri döner. Bu yüzden iki yerde de
 aynı sohbet sürer ve aynı kod çalışır (`aiPageEnter` / `aiPageLeave`, `panel.html`).
 
+Menüde sekme en sağda, bir çizgiyle ayrı durur ve önünde logo işareti vardır. İşaret yalnızca bir şey
+olurken hareket eder: yanıt yazılırken kanat kanat döner (baloncukta da), olayları bir yapay zekâ ajanı
+inceliyorsa (`AGENT_BACKEND` ekip ya da tek ajan) inceleme süresince yanında yeşil bir nokta yanar. Olay
+kaydıyla başlar, `investigate_event` ya da Raporlayıcı adımıyla söner. Hareket azaltma ayarında hiçbiri oynamaz.
+
 Sol listenin altındaki "Ekip ve kullanım" bağlantısı ikinci görünümü açar (`/panel/api/ai/`,
 `core/ai_overview.py`):
 
@@ -1047,7 +1052,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1045 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1046 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

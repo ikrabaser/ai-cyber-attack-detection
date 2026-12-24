@@ -1856,3 +1856,9 @@ msgstr "Previous 7 days"
 
 msgid "Yeni sohbet"
 msgstr "New conversation"
+
+msgid "yanıt yazıyor"
+msgstr "writing a reply"
+
+msgid "bir olayı inceliyor"
+msgstr "investigating an event"
