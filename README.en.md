@@ -101,7 +101,9 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   (`login_succeeded`, `login_failed`, `login_locked`); the account name is written only if it's an existing
   account. `X-Forwarded-For` is not trusted. **Known trade-off:** account lockout lets an attacker
   temporarily lock a specific account; on Docker Desktop every client may appear with the same gateway IP,
-  so there the IP limit effectively becomes a global limit. MFA and SSO are out of this project's scope.
+  so there the IP limit effectively becomes a global limit. Two-step verification (below, an admin can make it
+  required) offsets this. Signing in with an organization account (SSO via OIDC: Microsoft Entra ID, Google,
+  Keycloak) is the planned next step; it is not there yet.
   To lift a lock before it expires, delete the rows under Admin → Failed logins.
 - **Product page and sign-in are separate pages:** `/` is the product page, `/login/` holds only the
   sign-in form. There is no self sign-up: letting anyone create an account on a security console would be

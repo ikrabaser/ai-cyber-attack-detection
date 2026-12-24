@@ -10,8 +10,9 @@ Kurallar (ayarlar settings.py'de, .env ile değişir):
 - Başarılı giriş o hesabın başarısız kayıtlarını siler.
 
 Bilinen ödünleşim: hesap kilidi, bir saldırganın belirli bir hesabı geçici olarak kilitlemesine izin
-verir (hizmet engelleme). Kilit kalıcı değildir ve süre kısadır; kurumsal ortamda bunun yerine/yanında
-MFA ve SSO önerilir. Docker Desktop'ta (Windows/macOS) tüm istemciler aynı ağ geçidi IP'siyle
+verir (hizmet engelleme). Kilit kalıcı değildir ve süre kısadır; bunu dengelemek için iki adımlı doğrulama
+var (core/two_factor.py, yönetici zorunlu kılabilir). Kurum hesabıyla giriş (OIDC ile SSO) sonraki adım.
+Docker Desktop'ta (Windows/macOS) tüm istemciler aynı ağ geçidi IP'siyle
 görünebilir: IP sınırı o durumda fiilen genel bir sınıra dönüşür.
 """
 

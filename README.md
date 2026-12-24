@@ -98,8 +98,9 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   (`login_succeeded`, `login_failed`, `login_locked`) düşer; hesap adı yalnızca var olan bir hesapsa
   yazılır. `X-Forwarded-For`'a güvenilmez. **Bilinen ödünleşim:** hesap kilidi, bir saldırganın belirli
   bir hesabı geçici olarak kilitlemesine izin verir; Docker Desktop'ta tüm istemciler aynı ağ geçidi
-  IP'siyle görünebildiğinden IP sınırı orada fiilen genel bir sınıra dönüşür. MFA ve SSO bu projenin
-  kapsamı dışında.
+  IP'siyle görünebildiğinden IP sınırı orada fiilen genel bir sınıra dönüşür. Bunu dengelemek için iki
+  adımlı doğrulama var (aşağıda, yönetici zorunlu kılabilir). Kurum hesabıyla giriş (OIDC ile SSO: Microsoft
+  Entra ID, Google, Keycloak) planlanan sonraki adım; şu an yok.
   Bir kilidi süresi dolmadan açmak için Admin → Failed logins kayıtlarını silmek yeterli.
 - **Tanıtım ve giriş ayrı sayfalar:** `/` ürünü anlatan tanıtım sayfası, `/login/` yalnızca oturum açma
   formu. Kendi kendine kayıt yok: bir güvenlik paneline herkesin hesap açabilmesi açık olurdu, hesapları
