@@ -190,3 +190,17 @@ class HighRiskNotificationMarkupTests(TestCase):
         for marker in ("e.risk_level !== 'high' || e.is_replay", "document.hidden", "Notification.permission !== 'granted'",
                        "Notification.requestPermission()", "SOC_NOTIFY_QUIET_MS"):
             self.assertIn(marker, html)
+
+
+class LocationKeptOnLanguageSwitchTests(TestCase):
+    def test_panel_keeps_its_place_in_the_address_and_the_language_form(self):
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        for marker in ("function socRestoreFromHash()", "history.replaceState", "form.elements.next.value = location.pathname",
+                       "'#incidents/' + incidentId", "initSocLangKeep();"):
+            self.assertIn(marker, html)
+
+    def test_set_language_redirects_back_to_the_same_tab(self):
+        resp = self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/#incidents/4"})
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "/panel/#incidents/4")

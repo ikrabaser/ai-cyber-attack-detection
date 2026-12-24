@@ -522,6 +522,9 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   notification appears while the panel is in front (the event is already in the feed), attack replays never
   notify, and one incident notifies at most once every 2 minutes. The choice is kept per user in the browser.
   Notifications only work over HTTPS or on localhost (a browser rule).
+- **Your place stays in the address:** the current tab is written to the address (`#actions`, `#tools/replay`,
+  `#incidents/4`, `#ai/overview`). Reloading the page or switching TR/EN brings the panel back to the same tab and
+  open incident; sharing that address opens the same place. No browser history entries are added.
 - **Attack replay** (under Tools, `core/replay.py`): plays an attack recorded in the lab
   (`core/sample_logs/`: the 17 November and 24 December recordings) through the real pipeline with "Play".
   The recording goes through the sensor's own code (`sensor/`: zeek_reader → features → rules, optionally
@@ -1161,7 +1164,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1079 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1081 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -3908,6 +3908,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     card.scrollIntoView({ block: 'start', behavior: 'smooth' });
     $('incd-title').focus({ preventScroll: true });
     loadIncidentDetail();
+    socSyncHash();
   }
 
   function closeIncident() {
@@ -3917,6 +3918,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     clearTimeout(incidentTimer);
     incidentTimer = 0;
     $('incd-card').hidden = true;
+    socSyncHash();
   }
 
   function incidentButton(label, cls, id, method, needConfirm) {
@@ -6099,6 +6101,39 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (tab === 'tools' && soc.tool === 'scenario') slActivate();
     if (tab === 'tools' && soc.tool === 'replay') loadReplay(); else rpStopPolling();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
+    socSyncHash();
+  }
+  // Bulunulan yer adreste durur: #actions, #tools/replay, #incidents/4, #ai/overview. Sayfa yenilenince ya da dil
+  // değiştirilince (bkz. initSocLangKeep) panel aynı sekmeye ve açık incident'e döner. Geçmişe kayıt eklemez.
+  function socLocationHash() {
+    const tab = soc.tab === 'sources' ? (soc.prevTab || 'overview') : soc.tab;
+    if (tab === 'tools') return '#tools/' + soc.tool;
+    if (tab === 'incidents' && incidentId) return '#incidents/' + incidentId;
+    if (tab === 'ai' && aiView === 'overview') return '#ai/overview';
+    return tab === 'overview' ? '' : '#' + tab;
+  }
+  let socHashReady = false;  // açılışta adresteki konum okunmadan önce üzerine yazma
+  function socSyncHash() {
+    if (!socHashReady) return;
+    const h = socLocationHash();
+    if (h !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + h);
+  }
+  function socRestoreFromHash() {
+    const [tab, arg] = location.hash.slice(1).split('/');
+    if (!tab || !document.querySelector(`[data-soc-tab="${CSS.escape(tab)}"]`)) return;
+    if (tab === 'tools') { socShow('tools', SOC_TOOLS.includes(arg) ? arg : undefined); return; }
+    if (tab === 'incidents' && /^[0-9]+$/.test(arg || '')) { openIncident(Number(arg)); return; }
+    if (tab === 'ai') aiView = arg === 'overview' ? 'overview' : 'chat';
+    socShow(tab);
+  }
+  function initSocLangKeep() {
+    // set_language'a giden "next" sunucuda yalnızca yolu bilir; gönderirken bulunulan konumu (#…) da ekle.
+    const form = document.querySelector('form.soc-lang');
+    if (form) form.addEventListener('submit', () => { form.elements.next.value = location.pathname + location.search + location.hash; });
+    addEventListener('hashchange', () => { if (location.hash !== socLocationHash()) socRestoreFromHash(); });
+    socRestoreFromHash();
+    socHashReady = true;
+    socSyncHash();
   }
   function socRefresh() {
     const real = sortedDesc(events);
@@ -6516,6 +6551,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   initSocV2();
   initSoc();
   start();
+  initSocLangKeep();
 })();
 {% endverbatim %}
 </script>

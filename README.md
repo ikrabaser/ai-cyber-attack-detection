@@ -514,6 +514,9 @@ olarak servis edilse de kaynakta ayrılar:
   akışta zaten görünür), saldırı tekrarları bildirim üretmez, aynı incident için en fazla 2 dakikada bir
   bildirim gelir. Tercih kullanıcıya özel olarak tarayıcıda saklanır. Bildirimler yalnızca HTTPS ya da
   localhost üzerinde çalışır (tarayıcı kuralı).
+- **Konum adreste durur:** bulunulan sekme adrese yazılır (`#actions`, `#tools/replay`, `#incidents/4`,
+  `#ai/overview`). Sayfa yenilenince ya da TR/EN değiştirilince panel aynı sekmeye ve açık incident'e döner;
+  bu adres paylaşılınca da aynı yer açılır. Tarayıcı geçmişine kayıt eklenmez.
 - **Saldırı tekrarı** (Araçlar altında, `core/replay.py`): laboratuvarda kaydedilmiş bir saldırıyı
   (`core/sample_logs/`: 17 Kasım ve 24 Aralık kayıtları) panelden "Oynat" ile gerçek hattan geçirir.
   Kayıt sensörün aynı kodundan geçer (`sensor/`: zeek_reader → features → rules, isteğe bağlı XGBoost +
@@ -1114,7 +1117,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1079 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1081 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).
