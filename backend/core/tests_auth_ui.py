@@ -86,14 +86,17 @@ class LoginPageAssetsTests(TestCase):
 
     def test_assets_are_served_from_the_whitelist_only(self):
         names = [("inter-latin.woff2", "font/woff2"), ("inter-latin-ext.woff2", "font/woff2")] + [
-            (f"panel-preview-{lang}-{theme}.webp", "image/webp") for lang in ("tr", "en") for theme in ("light", "dark")
+            (f"panel-{view}-{lang}-{theme}.webp", "image/webp")
+            for view in ("live", "actions", "models")
+            for lang in ("tr", "en")
+            for theme in ("light", "dark")
         ]
         for name, ctype in names:
             resp = self.client.get(f"/site/{name}")
             self.assertEqual(resp.status_code, 200, name)
             self.assertEqual(resp["Content-Type"], ctype)
             self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
-        for bad in ("INTER-LICENSE.txt", "..%2Fviews_website.py", "panel.html", "yok.webp"):
+        for bad in ("INTER-LICENSE.txt", "..%2Fviews_website.py", "panel.html", "yok.webp", "panel-preview-tr-dark.webp"):
             self.assertEqual(self.client.get(f"/site/{bad}").status_code, 404, bad)
 
     def test_page_loads_nothing_from_other_origins(self):
@@ -102,10 +105,19 @@ class LoginPageAssetsTests(TestCase):
         self.assertIn("font-src 'self'", csp)
         self.assertIn("img-src 'self' data:", csp)
         body = resp.content.decode()
-        self.assertIn('src="/site/panel-preview-tr-dark.webp"', body)
-        self.assertIn('src="/site/panel-preview-tr-light.webp"', body)
+        for view in ("live", "actions", "models"):
+            self.assertIn(f'src="/site/panel-{view}-tr-dark.webp"', body)
+            self.assertIn(f'src="/site/panel-{view}-tr-light.webp"', body)
         self.assertNotIn("fonts.googleapis", body)
         self.assertNotIn("<canvas", body)  # eski animasyonlu sahne kaldırıldı
+
+    def test_panel_tour_has_three_views_and_only_the_first_is_shown(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertEqual(body.count('class="tour-tab'), 3)
+        self.assertEqual(body.count('aria-pressed="true"'), 1)
+        self.assertEqual(body.count('class="slide is-active"'), 1)
+        self.assertEqual(body.count('class="slide" data-slide'), 2)
+        self.assertIn('aria-controls="tour-screen"', body)
 
     def test_floating_labels_have_real_label_elements(self):
         body = self.client.get("/login/").content.decode()
@@ -122,7 +134,7 @@ class LoginCarriesPreferencesTests(TestCase):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/login/"})
         page = self.client.get("/login/").content.decode()
         self.assertIn('<html lang="en">', page)
-        self.assertIn('src="/site/panel-preview-en-dark.webp"', page)
+        self.assertIn('src="/site/panel-actions-en-dark.webp"', page)
         self.client.post("/login/", {"username": "ikra", "password": "Parola-123456"})
         panel = self.client.get("/panel/").content.decode()
         self.assertIn('lang="en"', panel)

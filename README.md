@@ -93,16 +93,18 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 - **Giriş sayfası:** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock uyarısı,
   çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), hareket azaltma
   tercihine uyan animasyon. Sayfa uzun bir ürün sayfası gibi kurgulandı: en üstte başlık, birleşik (iki
-  satırlı) kayan etiketli form ve ürün görseli; aşağı kaydırınca dört özet kartı (tespit süresi, modeller, roller, ayardan okunan engel süresi), dört adımda nasıl çalıştığı,
+  satırlı) kayan etiketli form ve CSS ile çizilmiş bir dizüstü ekranında panel turu (Canlı görünüm, Müdahale
+  merkezi, Model değerlendirmesi; 6 sn'de bir geçer, üstüne gelince ya da odaklanınca durur, bir sekmeye
+  tıklanınca kendiliğinden ilerlemeyi bırakır, hareket azaltma tercihinde hiç ilerlemez); aşağı kaydırınca dört özet kartı (tespit süresi, modeller, roller, ayardan okunan engel süresi), dört adımda nasıl çalıştığı,
   örnek bir onay kartıyla insan onayı, platform yetenekleri, güvenlik modeli, rol tablosu ve sayfanın sonunda
   forma geri dönen bir "Oturum aç" düğmesi. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da
   `soc-theme`) kullanır, yani girişte seçilen tema panelde de geçerli olur; dil de Django'nun dil çereziyle
-  panele taşınır (test: `LoginCarriesPreferencesTests`). Ürün görseli dil ve temaya göre değişir (4 sürüm). Ölçüler Apple'ın sitesinden alınan değerlere göre ayarlandı
+  panele taşınır (test: `LoginCarriesPreferencesTests`). Tur görselleri dil ve temaya göre değişir (3 görünüm × 2 dil × 2 tema = 12 dosya). Ölçüler Apple'ın sitesinden alınan değerlere göre ayarlandı
   (17 px gövde, hafif negatif harf aralığı, 44 px yarı saydam üst çubuk, hap düğmeler). Font (Inter,
   SIL OFL lisanslı, `core/website_assets/INTER-LICENSE.txt`) ve ürün görseli dış CDN'den değil
   `core/website_assets/` altından, beyaz listeli `/site/<ad>` uç noktasıyla servis edilir (CSP:
   `font-src 'self'`, `img-src 'self'`). **Giriş sayfası oturum açmadan herkese açık olduğu için ürün
-  görselleri (`panel-preview-<dil>-<tema>.webp`) gerçek lab verisi değil, yalnızca dokümantasyon IP aralıkları
+  görselleri (`panel-<görünüm>-<dil>-<tema>.webp`) gerçek lab verisi değil, yalnızca dokümantasyon IP aralıkları
   (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24) içeren yapay olaylarla çekilmiş panel ekranlarıdır.**
 - **Prompt injection:** `Event.features` ve `summary` saldırgan kontrolünde olabilir; agent'a veri
   olarak verilmeli. Serbest komut yok, `config_fix` yalnızca izin listesindeki düzeltmeleri kabul eder.

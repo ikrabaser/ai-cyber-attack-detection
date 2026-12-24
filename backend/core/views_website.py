@@ -76,14 +76,18 @@ SITE_ASSETS_DIR = Path(__file__).resolve().parent / "website_assets"
 SITE_ASSETS = {
     "inter-latin.woff2": "font/woff2",
     "inter-latin-ext.woff2": "font/woff2",
-    "panel-preview-tr-light.webp": "image/webp",
-    "panel-preview-tr-dark.webp": "image/webp",
-    "panel-preview-en-light.webp": "image/webp",
-    "panel-preview-en-dark.webp": "image/webp",
 }
+# Giriş sayfasındaki dizüstü turunun görselleri: üç panel görünümü × iki dil × iki tema.
+PANEL_TOUR_VIEWS = ("live", "actions", "models")
+SITE_ASSETS.update({
+    f"panel-{view}-{lang}-{theme}.webp": "image/webp"
+    for view in PANEL_TOUR_VIEWS
+    for lang in ("tr", "en")
+    for theme in ("light", "dark")
+})
 
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=32)
 def _site_asset_bytes(name):
     return (SITE_ASSETS_DIR / name).read_bytes()
 
