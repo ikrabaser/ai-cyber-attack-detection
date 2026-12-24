@@ -118,6 +118,9 @@ class LoginPageAssetsTests(TestCase):
         self.assertEqual(body.count('class="slide is-active"'), 1)
         self.assertEqual(body.count('class="slide" data-slide'), 2)
         self.assertIn('aria-controls="tour-screen"', body)
+        # Kendiliğinden ilerleyen içerik için açık bir duraklat/oynat düğmesi (WCAG 2.2.2).
+        self.assertIn('id="tour-play"', body)
+        self.assertIn('data-label-pause="Turu duraklat"', body)
 
     def test_floating_labels_have_real_label_elements(self):
         body = self.client.get("/login/").content.decode()

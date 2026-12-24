@@ -161,21 +161,37 @@
             </div>
             <div class="laptop-base" aria-hidden="true"><span class="laptop-notch"></span></div>
         </div>
-        <div class="tour" role="group" aria-label="{% if tr %}Panel turu{% else %}Panel tour{% endif %}">
+        <div class="tour" role="group" aria-label="{% if tr %}Panel turu: görünüm seçin{% else %}Panel tour: choose a view{% endif %}">
             <button type="button" class="tour-tab is-active" data-slide="0" aria-pressed="true" aria-controls="tour-screen">
-                <span class="tour-bar" aria-hidden="true"><i></i></span>
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg>
+                <span class="tour-text">
                 <span class="tour-name">{% if tr %}Canlı görünüm{% else %}Live view{% endif %}</span>
                 <span class="tour-desc">{% if tr %}Kaynaktan hedefe her bağlantı{% else %}Every source-to-target connection{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
             </button>
             <button type="button" class="tour-tab" data-slide="1" aria-pressed="false" aria-controls="tour-screen">
-                <span class="tour-bar" aria-hidden="true"><i></i></span>
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V5.8z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span class="tour-text">
                 <span class="tour-name">{% if tr %}Müdahale merkezi{% else %}Response center{% endif %}</span>
                 <span class="tour-desc">{% if tr %}Ajan önerir, siz onaylarsınız{% else %}The agent proposes, you approve{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
             </button>
             <button type="button" class="tour-tab" data-slide="2" aria-pressed="false" aria-controls="tour-screen">
-                <span class="tour-bar" aria-hidden="true"><i></i></span>
+                <svg class="tour-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+                <span class="tour-text">
                 <span class="tour-name">{% if tr %}Model değerlendirmesi{% else %}Model evaluation{% endif %}</span>
                 <span class="tour-desc">{% if tr %}XGBoost ve kurallar, aynı testte{% else %}XGBoost and the rules, on the same test{% endif %}</span>
+                </span>
+                <span class="tour-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button type="button" class="tour-play" id="tour-play" aria-pressed="false"
+                    data-label-pause="{% if tr %}Turu duraklat{% else %}Pause the tour{% endif %}"
+                    data-label-play="{% if tr %}Turu oynat{% else %}Play the tour{% endif %}"
+                    aria-label="{% if tr %}Turu oynat{% else %}Play the tour{% endif %}">
+                <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/></svg>
+                <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
             </button>
         </div>
         <figcaption>{% if tr %}Yapay verilerle örnek ekranlar · dokümantasyon IP aralıkları{% else %}Sample screens with synthetic data · documentation IP ranges{% endif %}</figcaption>
@@ -520,12 +536,14 @@
     // Kaydırdıkça beliren bölümler; hareket azaltma tercihinde CSS bunu zaten kapatır.
     const items = document.querySelectorAll(".reveal-on-scroll");
     // Dizüstü turu: üç panel görünümü sırayla gelir. İlerleme çubuğunun animasyonu bitince sonraki
-    // görünüme geçilir; fare üstündeyken ya da odak içerideyken durur. Bir sekmeye tıklanınca tur
-    // kendiliğinden ilerlemeyi bırakır (WCAG 2.2.2). Hareketi azalt tercihinde hiç kendiliğinden ilerlemez.
+    // görünüme geçilir; fare ekranın üstündeyken durur. Bir sekmeye tıklanınca tur
+    // kendiliğinden ilerlemeyi bırakır; oynat/duraklat düğmesi turu açıkça durdurur ya da yeniden başlatır
+    // (WCAG 2.2.2). Hareket azaltma tercihinde kendiliğinden başlamaz, ama kullanıcı oynatabilir.
     const tour = document.querySelector(".tour");
     if (tour) {
         const tabs = Array.from(tour.querySelectorAll(".tour-tab"));
         const slides = Array.from(document.querySelectorAll("#tour-screen .slide"));
+        const play = document.getElementById("tour-play");
         const still = window.matchMedia("(prefers-reduced-motion: reduce)");
         let auto = !still.matches;
         const show = (index) => {
@@ -540,7 +558,11 @@
                 if (on) slide.removeAttribute("aria-hidden"); else slide.setAttribute("aria-hidden", "true");
             });
         };
-        const sync = () => tour.classList.toggle("is-auto", auto);
+        const sync = () => {
+            tour.classList.toggle("is-auto", auto);
+            play.setAttribute("aria-pressed", auto ? "true" : "false");
+            play.setAttribute("aria-label", auto ? play.dataset.labelPause : play.dataset.labelPlay);
+        };
         sync();
         still.addEventListener("change", () => { if (still.matches) { auto = false; sync(); } });
         tabs.forEach((tab, i) => {
@@ -549,12 +571,20 @@
                 if (auto && tab.classList.contains("is-active")) show((i + 1) % tabs.length);
             });
         });
-        const product = tour.closest(".product");
-        const pause = (on) => tour.classList.toggle("is-paused", on);
-        product.addEventListener("mouseenter", () => pause(true));
-        product.addEventListener("mouseleave", () => pause(product.contains(document.activeElement)));
-        product.addEventListener("focusin", () => pause(true));
-        product.addEventListener("focusout", (e) => { if (!product.contains(e.relatedTarget)) pause(false); });
+        play.addEventListener("click", () => {
+            auto = !auto;
+            if (auto) {
+                // Oynat'a basınca bir sonraki görünüme geçip baştan sayar; böylece etkisi hemen görülür.
+                const current = tabs.findIndex((t) => t.classList.contains("is-active"));
+                show((current + 1) % tabs.length);
+            }
+            sync();
+        });
+        // Ekrana bakarken (fare dizüstünün üstündeyken) tur bekler; sekmelerin üstündeyken beklemez,
+        // yoksa oynat'a basan kişi bir şey olmadığını sanırdı. Klavye için açık duraklat düğmesi var.
+        const laptop = tour.closest(".product").querySelector(".laptop");
+        laptop.addEventListener("mouseenter", () => tour.classList.add("is-paused"));
+        laptop.addEventListener("mouseleave", () => tour.classList.remove("is-paused"));
     }
 
     if ("IntersectionObserver" in window) {

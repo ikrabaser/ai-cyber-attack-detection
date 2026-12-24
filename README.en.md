@@ -95,8 +95,9 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   warning, a loading state that prevents double submission, click targets of at least 24 px (WCAG 2.2),
   and animation that respects the reduced-motion preference. The page is built like a long product page:
   at the top the headline, a fused (two-row) floating-label form and a panel tour on a CSS-drawn laptop screen (Live view,
-  Response center, Model evaluation; it moves on every 6 s, pauses on hover or focus, stops advancing once a
-  tab is clicked, and never advances with reduced motion); scrolling down,
+  Response center, Model evaluation; picked with boxed tabs that have icons; it moves on every 6 s, waits while the
+  pointer is over the screen, stops advancing once a tab is clicked, can be paused and resumed with a
+  play/pause button, and does not start by itself with reduced motion); scrolling down,
   four summary cards (time to detect, models, roles, block time read from settings), how it works in four steps, human approval with a sample approval card, platform
   capabilities, the security model, a roles table, and at the end a "Sign in" button that returns to the
   form. The light/dark theme button uses the same setting as the panel (`soc-theme` in `localStorage`), so the
