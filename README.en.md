@@ -93,14 +93,20 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   To lift a lock before it expires, delete the rows under Admin → Failed logins.
 - **Sign-in page:** the error message is tied to the fields (`aria-describedby`/`aria-invalid`), a Caps Lock
   warning, a loading state that prevents double submission, click targets of at least 24 px (WCAG 2.2),
-  and animation that respects the reduced-motion preference. The look is a dark, single-focus layout: the
-  headline and a fused (two-row) floating-label form on the left, a product image on the right. Sizes are
+  and animation that respects the reduced-motion preference. The page is built like a long product page:
+  at the top the headline, a fused (two-row) floating-label form and the product image; scrolling down,
+  short figures, how it works in four steps, human approval with a sample approval card, platform
+  capabilities, the security model, a roles table, and at the end a "Sign in" button that returns to the
+  form. The light/dark theme button uses the same setting as the panel (`soc-theme` in `localStorage`), so the
+  theme picked on the sign-in page carries into the panel; the language carries over through Django's
+  language cookie (test: `LoginCarriesPreferencesTests`). The product image changes with language and theme
+  (4 versions). Sizes are
   tuned to values taken from Apple's site (17 px body, slightly negative letter spacing, a 44 px translucent
   top bar, pill buttons). The font (Inter, SIL OFL licensed, `core/website_assets/INTER-LICENSE.txt`) and
   the product image are served not from an outside CDN but from `core/website_assets/`, through the
   allow-listed `/site/<name>` endpoint (CSP: `font-src 'self'`, `img-src 'self'`). **Because the sign-in page
-  is public before signing in, the product image (`panel-preview.webp`) is not real lab data but a panel
-  screen captured with synthetic events that use only documentation IP ranges (203.0.113.0/24,
+  is public before signing in, the product images (`panel-preview-<lang>-<theme>.webp`) are not real lab data but panel
+  screens captured with synthetic events that use only documentation IP ranges (203.0.113.0/24,
   198.51.100.0/24, 192.0.2.0/24).**
 - **Prompt injection:** `Event.features` and `summary` may be under attacker control and must be handed to
   the agent as data. There is no free-form command execution; `config_fix` only accepts allow-listed fixes.

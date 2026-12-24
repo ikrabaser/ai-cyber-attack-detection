@@ -122,4 +122,5 @@ class WorkspaceLoginView(LoginView):
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )
+        context["tr"] = context["lang"] == "tr"
         return context

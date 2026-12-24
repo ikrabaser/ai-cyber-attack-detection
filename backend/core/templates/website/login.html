@@ -3,10 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z' fill='%23f5f5f7'/%3E%3C/svg%3E">
-<title>{% if lang == "tr" %}CyberGuard — Oturum aç{% else %}CyberGuard — Sign in{% endif %}</title>
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z' fill='%2386868b'/%3E%3C/svg%3E">
+<title>{% if tr %}CyberGuard — Oturum aç{% else %}CyberGuard — Sign in{% endif %}</title>
+<script nonce="{{ nonce }}">
+/* Tema: panelle aynı ayar ("soc-theme": dark | light | system). İlk boyamadan önce uygulanır. */
+(() => {
+    let mode = "system";
+    try { mode = localStorage.getItem("soc-theme") || "system"; } catch {}
+    if (!["dark", "light", "system"].includes(mode)) mode = "system";
+    const light = mode === "light" || (mode === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    document.documentElement.classList.add("js");
+})();
+</script>
 <link rel="preload" href="/site/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style nonce="{{ nonce }}">
 {% include "website/login.css" %}
@@ -14,135 +24,372 @@
 </head>
 
 <body>
-<div class="page">
 
-    <header class="topbar">
-        <a href="/" class="brand">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z" fill="#f5f5f7"/>
-                <path d="M8.2 12.2l2.6 2.5 5-5.2" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            CyberGuard
-        </a>
-        <nav class="topnav" aria-label="{% if lang == 'tr' %}Site{% else %}Site{% endif %}">
-            <a href="/#platform">Platform</a>
-            <a href="/#architecture">{% if lang == "tr" %}Mimari{% else %}Architecture{% endif %}</a>
-            <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+<header class="topbar">
+    <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="mark" d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z"/>
+            <path class="tick" d="M8.2 12.2l2.6 2.5 5-5.2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        CyberGuard
+    </a>
+    <nav class="topnav" aria-label="{% if tr %}Sayfa bölümleri{% else %}Page sections{% endif %}">
+        <a href="#how">{% if tr %}Nasıl çalışır{% else %}How it works{% endif %}</a>
+        <a href="#platform">Platform</a>
+        <a href="#security">{% if tr %}Güvenlik modeli{% else %}Security model{% endif %}</a>
+        <div class="tools">
             <form action="{% url 'set_language' %}" method="post" class="language">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="/login/">
-                <button name="language" value="tr"{% if lang == "tr" %} aria-current="true"{% endif %}>TR</button>
-                <button name="language" value="en"{% if lang == "en" %} aria-current="true"{% endif %}>EN</button>
+                <button name="language" value="tr"{% if tr %} aria-current="true"{% endif %}>TR</button>
+                <button name="language" value="en"{% if not tr %} aria-current="true"{% endif %}>EN</button>
             </form>
-        </nav>
-    </header>
+            <button type="button" class="theme-toggle" id="theme-toggle"
+                    aria-label="{% if tr %}Açık ya da koyu tema{% else %}Light or dark theme{% endif %}">
+                <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+    </nav>
+</header>
 
-    <main class="hero">
-        <section class="auth" aria-labelledby="login-title">
-            {% if lang == "tr" %}
-                <h1 id="login-title">Tehdidi görün.<br>Kararı siz verin.</h1>
-                <p class="lede">Trafiği izleyen üç model, kanıt toplayan bir ajan ve her eylemi onaylayan siz.</p>
-            {% else %}
-                <h1 id="login-title">See the threat.<br>Make the call.</h1>
-                <p class="lede">Three models watching the traffic, an agent gathering evidence, and you approving every action.</p>
-            {% endif %}
+<main>
 
-            {% if locked_minutes %}
-                <div class="error-message is-locked" id="login-error" role="alert">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.8"/></svg>
-                    <span>
-                    {% if lang == "tr" %}
-                        <strong>Çok fazla başarısız deneme.</strong>
-                        Güvenliğiniz için bu hesap adıyla giriş yaklaşık {{ locked_minutes }} dakika durduruldu.
-                        Sorun sürerse yöneticinize başvurun.
-                    {% else %}
-                        <strong>Too many failed attempts.</strong>
-                        For your security, sign-in with this account name is paused for about
-                        {{ locked_minutes }} minute{{ locked_minutes|pluralize }}.
-                        If the problem continues, contact your administrator.
-                    {% endif %}
-                    </span>
-                </div>
-            {% elif form.errors %}
-                <div class="error-message" id="login-error" role="alert">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                    <span>
-                    {% if lang == "tr" %}
-                        Giriş yapılamadı. Kullanıcı adınızı ve şifrenizi kontrol edin; hesabınızın bir panel rolü olmalı.
-                    {% else %}
-                        Sign-in failed. Check your username and password; your account needs a workspace role.
-                    {% endif %}
-                    </span>
-                </div>
-            {% endif %}
+<!-- 1 · Giriş ------------------------------------------------------------------ -->
+<section class="hero">
+    <div class="auth" aria-labelledby="login-title">
+        {% if tr %}
+            <h1 id="login-title">Tehdidi görün.<br>Kararı siz verin.</h1>
+            <p class="lede">Trafiği izleyen üç model, kanıt toplayan bir ajan ve her eylemi onaylayan siz.</p>
+        {% else %}
+            <h1 id="login-title">See the threat.<br>Make the call.</h1>
+            <p class="lede">Three models watching the traffic, an agent gathering evidence, and you approving every action.</p>
+        {% endif %}
 
-            <form method="post" action="{% url 'workspace-login' %}" class="login-form" novalidate>
-                {% csrf_token %}
-                <div class="fieldset">
-                    <div class="field">
-                        {{ form.username }}
-                        <label for="{{ form.username.id_for_label }}">{% if lang == "tr" %}Kullanıcı adı{% else %}Username{% endif %}</label>
-                    </div>
-                    <div class="field has-toggle">
-                        {{ form.password }}
-                        <label for="{{ form.password.id_for_label }}">{% if lang == "tr" %}Şifre{% else %}Password{% endif %}</label>
-                        <button type="button" class="reveal" id="password-toggle" aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">{% if lang == "tr" %}Göster{% else %}Show{% endif %}</button>
-                    </div>
-                </div>
-                <p class="field-hint" id="caps-warning" aria-live="polite" hidden>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l7 8h-4v5H9v-5H5l7-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-                    {% if lang == "tr" %}Caps Lock açık.{% else %}Caps Lock is on.{% endif %}
-                </p>
-                <button type="submit" class="submit" id="submit-button">
-                    <span class="spinner" aria-hidden="true"></span>
-                    <span id="submit-label">{% if lang == "tr" %}Oturum aç{% else %}Sign in{% endif %}</span>
-                </button>
-            </form>
-
-            <p class="help">
-                {% if lang == "tr" %}Hesapları ve rolleri yöneticiniz açar. Erişemiyorsanız ona başvurun.{% else %}Accounts and roles are created by your administrator. Contact them if you can't get in.{% endif %}
-            </p>
-
-            <p class="fineprint">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        {% if locked_minutes %}
+            <div class="error-message is-locked" id="login-error" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.8"/></svg>
                 <span>
-                {% if lang == "tr" %}
-                    Oturum açma denemeleri kaydedilir. Aynı hesap adıyla {{ login_max_failures }} başarısız denemeden sonra giriş {{ lockout_minutes }} dakika durdurulur.
+                {% if tr %}
+                    <strong>Çok fazla başarısız deneme.</strong>
+                    Güvenliğiniz için bu hesap adıyla giriş yaklaşık {{ locked_minutes }} dakika durduruldu.
+                    Sorun sürerse yöneticinize başvurun.
                 {% else %}
-                    Sign-in attempts are recorded. After {{ login_max_failures }} failed attempts with the same account name, sign-in is paused for {{ lockout_minutes }} minutes.
+                    <strong>Too many failed attempts.</strong>
+                    For your security, sign-in with this account name is paused for about
+                    {{ locked_minutes }} minute{{ locked_minutes|pluralize }}.
+                    If the problem continues, contact your administrator.
                 {% endif %}
                 </span>
-            </p>
-        </section>
-
-        <figure class="product">
-            <div class="product-frame">
-                <img src="/site/panel-preview.webp" width="2000" height="1250" decoding="async"
-                     alt="{% if lang == 'tr' %}CyberGuard panelinin Canlı görünüm sekmesi: özet sayaçlar ve kaynaktan hedefe bağlantı haritası{% else %}The CyberGuard panel's Live view tab: summary counters and the source-to-target connection map{% endif %}">
             </div>
-            <figcaption>{% if lang == "tr" %}Canlı görünüm · yapay verilerle örnek ekran{% else %}Live view · sample screen with synthetic data{% endif %}</figcaption>
-        </figure>
-    </main>
-
-    <section class="facts" aria-label="{% if lang == 'tr' %}Özellikler{% else %}Features{% endif %}">
-        {% if lang == "tr" %}
-            <div><h2>3 model</h2><p>XGBoost, Autoencoder ve LSTM birlikte karar verir.</p></div>
-            <div><h2>İnsan onaylı</h2><p>Ajan yalnızca önerir; yetkili rol onaylar.</p></div>
-            <div><h2>Geri alınabilir</h2><p>Her engel süreli, her karar denetim kaydında.</p></div>
-        {% else %}
-            <div><h2>3 models</h2><p>XGBoost, an autoencoder and an LSTM decide together.</p></div>
-            <div><h2>Human-approved</h2><p>The agent only proposes; an authorized role approves.</p></div>
-            <div><h2>Reversible</h2><p>Every block expires, every decision is in the audit log.</p></div>
+        {% elif form.errors %}
+            <div class="error-message" id="login-error" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>
+                {% if tr %}
+                    Giriş yapılamadı. Kullanıcı adınızı ve şifrenizi kontrol edin; hesabınızın bir panel rolü olmalı.
+                {% else %}
+                    Sign-in failed. Check your username and password; your account needs a workspace role.
+                {% endif %}
+                </span>
+            </div>
         {% endif %}
-    </section>
 
-</div>
+        <form method="post" action="{% url 'workspace-login' %}" class="login-form" novalidate>
+            {% csrf_token %}
+            <div class="fieldset">
+                <div class="field">
+                    {{ form.username }}
+                    <label for="{{ form.username.id_for_label }}">{% if tr %}Kullanıcı adı{% else %}Username{% endif %}</label>
+                </div>
+                <div class="field has-toggle">
+                    {{ form.password }}
+                    <label for="{{ form.password.id_for_label }}">{% if tr %}Şifre{% else %}Password{% endif %}</label>
+                    <button type="button" class="reveal" id="password-toggle" aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">{% if tr %}Göster{% else %}Show{% endif %}</button>
+                </div>
+            </div>
+            <p class="field-hint" id="caps-warning" aria-live="polite" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l7 8h-4v5H9v-5H5l7-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                {% if tr %}Caps Lock açık.{% else %}Caps Lock is on.{% endif %}
+            </p>
+            <button type="submit" class="cta" id="submit-button">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="submit-label">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</span>
+            </button>
+        </form>
+
+        <p class="help">{% if tr %}Hesapları ve rolleri yöneticiniz açar. Erişemiyorsanız ona başvurun.{% else %}Accounts and roles are created by your administrator. Contact them if you can't get in.{% endif %}</p>
+
+        <p class="fineprint">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>
+            {% if tr %}
+                Oturum açma denemeleri kaydedilir. Aynı hesap adıyla {{ login_max_failures }} başarısız denemeden sonra giriş {{ lockout_minutes }} dakika durdurulur.
+            {% else %}
+                Sign-in attempts are recorded. After {{ login_max_failures }} failed attempts with the same account name, sign-in is paused for {{ lockout_minutes }} minutes.
+            {% endif %}
+            </span>
+        </p>
+
+        <a class="scroll-cue" href="#how">
+            {% if tr %}Sistemi tanıyın{% else %}Discover the system{% endif %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+    </div>
+
+    <figure class="product">
+        <div class="product-frame">
+            <img class="shot-dark" src="/site/panel-preview-{{ lang }}-dark.webp" width="2000" height="1250" decoding="async"
+                 alt="{% if tr %}CyberGuard panelinin Canlı görünüm sekmesi: özet sayaçlar ve kaynaktan hedefe bağlantı haritası{% else %}The CyberGuard panel's Live view tab: summary counters and the source-to-target connection map{% endif %}">
+            <img class="shot-light" src="/site/panel-preview-{{ lang }}-light.webp" width="2000" height="1250" decoding="async" loading="lazy" alt="">
+        </div>
+        <figcaption>{% if tr %}Canlı görünüm · yapay verilerle örnek ekran{% else %}Live view · sample screen with synthetic data{% endif %}</figcaption>
+    </figure>
+</section>
+
+<!-- 2 · Sayılar ----------------------------------------------------------------- -->
+<section class="stats" aria-label="{% if tr %}Kısaca{% else %}At a glance{% endif %}">
+    {% if tr %}
+        <div class="stat"><strong>~20 sn</strong><span>Saldırıdan panele: 10 sn'lik pencere ve değerlendirme gecikmesi (lab ölçümü).</span></div>
+        <div class="stat"><strong>3 model</strong><span>XGBoost, Autoencoder ve LSTM aynı pencereye bakar.</span></div>
+        <div class="stat"><strong>5 rol</strong><span>Görüntüleyiciden yöneticiye; her karar sunucuda denetlenir.</span></div>
+        <div class="stat"><strong>Süreli engel</strong><span>Her IP engeli süreli; süresi dolunca kendiliğinden kalkar.</span></div>
+    {% else %}
+        <div class="stat"><strong>~20 s</strong><span>From attack to panel: a 10 s window plus evaluation delay (lab measurement).</span></div>
+        <div class="stat"><strong>3 models</strong><span>XGBoost, an autoencoder and an LSTM look at the same window.</span></div>
+        <div class="stat"><strong>5 roles</strong><span>From viewer to administrator; every decision is checked on the server.</span></div>
+        <div class="stat"><strong>Timed blocks</strong><span>Every IP block has a time limit and lifts itself when it expires.</span></div>
+    {% endif %}
+</section>
+
+<!-- 3 · Nasıl çalışır ----------------------------------------------------------- -->
+<section class="section" id="how">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Nasıl çalışır{% else %}How it works{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Tespitten karara,<br>dört adım.{% else %}From detection to decision,<br>in four steps.{% endif %}</h2>
+        <p class="section-lede">{% if tr %}Her adım bir öncekinin çıktısını alır; hiçbiri insanı devreden çıkarmaz.{% else %}Each step takes the output of the one before; none of them takes the human out of the loop.{% endif %}</p>
+    </div>
+    <div class="steps">
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">01</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l2-5 3 10 3-7 2 2h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            {% if tr %}<h3>Algıla</h3><p>Zeek ağ trafiğini okur; bağlantılar kaynak IP başına 10 saniyelik pencerelere bölünür.</p>{% else %}<h3>Observe</h3><p>Zeek reads the network traffic; connections are grouped into 10-second windows per source IP.</p>{% endif %}
+            <span class="mono">conn.log · ssh.log</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">02</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            {% if tr %}<h3>Puanla</h3><p>Üç model pencereyi puanlar; risk eşiği geçerse bir olay oluşur ve kuyruğa girer.</p>{% else %}<h3>Score</h3><p>Three models score each window; when risk crosses the threshold an event is created and queued.</p>{% endif %}
+            <span class="mono">XGBoost · Autoencoder · LSTM</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">03</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            {% if tr %}<h3>İncele</h3><p>Ajan salt okunur araçlarla kanıt toplar; yapabildiği tek yazma işlemi bir eylem önermektir.</p>{% else %}<h3>Investigate</h3><p>The agent gathers evidence with read-only tools; the only write it can make is to propose an action.</p>{% endif %}
+            <span class="mono">propose_action</span>
+        </article>
+        <article class="step reveal-on-scroll">
+            <span class="step-num mono">04</span>
+            <div class="step-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            {% if tr %}<h3>Karar ver</h3><p>Politika katmanı öneriyi süzer; yetkili rol onaylar, reddeder ya da geri alır.</p>{% else %}<h3>Decide</h3><p>The policy layer filters the proposal; an authorized role approves, rejects or rolls it back.</p>{% endif %}
+            <span class="mono">advise · dry_run · enforce</span>
+        </article>
+    </div>
+</section>
+
+<!-- 4 · Karar ------------------------------------------------------------------- -->
+<section class="section alt">
+    <div class="split">
+        <div class="reveal-on-scroll">
+            <p class="eyebrow">{% if tr %}İnsan onayı{% else %}Human approval{% endif %}</p>
+            <h2 class="section-title">{% if tr %}Ajan önerir.<br>Siz karar verirsiniz.{% else %}The agent proposes.<br>You decide.{% endif %}</h2>
+            <ul class="checks">
+                {% if tr %}
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Kanıt izi.</b> <em>Ajanın hangi aracı çağırıp ne gördüğü onaydan önce panelde.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Öngörülen etki.</b> <em>Eylem uygulanmadan dijital ikizde denenir: neyi etkileyeceği kartta yazar.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Korumalı hedefler.</b> <em>Listedeki IP ve sunucular hiçbir koşulda engellenmez.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Geri alınabilir.</b> <em>Her engel süreli; tek tıkla geri alınır, her adım denetim kaydında.</em></span></li>
+                {% else %}
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Evidence trail.</b> <em>Which tools the agent called and what it saw is in the panel before you approve.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Predicted impact.</b> <em>Each action is tried on the digital twin first: the card says what it would affect.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Protected targets.</b> <em>Listed IPs and hosts are never blocked, under any condition.</em></span></li>
+                    <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Reversible.</b> <em>Every block expires; one click rolls it back, every step is in the audit log.</em></span></li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <figure class="demo reveal-on-scroll">
+            <div class="demo-card" aria-label="{% if tr %}Örnek onay kartı{% else %}Sample approval card{% endif %}">
+                <div class="demo-head">
+                    <span>{% if tr %}Onay bekleyen eylem{% else %}Pending action{% endif %}</span>
+                    <span class="badge">{% if tr %}Kararınızı bekliyor{% else %}Awaiting your decision{% endif %}</span>
+                </div>
+                <div class="demo-body">
+                    <div class="demo-title">{% if tr %}IP engelle{% else %}Block IP{% endif %} · <span class="mono">203.0.113.24</span></div>
+                    <dl class="demo-rows">
+                        {% if tr %}
+                            <div><dt>Saldırı türü</dt><dd>port_scan (T1046)</dd></div>
+                            <div><dt>Risk</dt><dd>0,92 · yüksek</dd></div>
+                            <div><dt>Hedef</dt><dd>Olayın kaynak adresi</dd></div>
+                            <div><dt>Öngörülen etki</dt><dd>Bilinen hiçbir cihazımız değil</dd></div>
+                            <div><dt>Engel süresi</dt><dd>10 dakika, sonra kendiliğinden kalkar</dd></div>
+                            <div><dt>Öneren</dt><dd>claude-agent</dd></div>
+                        {% else %}
+                            <div><dt>Attack type</dt><dd>port_scan (T1046)</dd></div>
+                            <div><dt>Risk</dt><dd>0.92 · high</dd></div>
+                            <div><dt>Target</dt><dd>The event's source address</dd></div>
+                            <div><dt>Predicted impact</dt><dd>Not one of our known devices</dd></div>
+                            <div><dt>Block time</dt><dd>10 minutes, then lifts itself</dd></div>
+                            <div><dt>Proposed by</dt><dd>claude-agent</dd></div>
+                        {% endif %}
+                    </dl>
+                    <div class="demo-actions" aria-hidden="true">
+                        <span class="yes">{% if tr %}Onayla{% else %}Approve{% endif %}</span>
+                        <span class="no">{% if tr %}Reddet{% else %}Reject{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+            <figcaption class="demo-note">{% if tr %}Örnek kart · yapay veri, dokümantasyon IP aralığı{% else %}Sample card · synthetic data, documentation IP range{% endif %}</figcaption>
+        </figure>
+    </div>
+</section>
+
+<!-- 5 · Platform ---------------------------------------------------------------- -->
+<section class="section" id="platform">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">Platform</p>
+        <h2 class="section-title">{% if tr %}Tek çalışma alanı.<br>Her soruya bir yanıt.{% else %}One workspace.<br>An answer for every question.{% endif %}</h2>
+    </div>
+    <div class="bento">
+        <article class="tile wide reveal-on-scroll">
+            <span class="kicker">CyberGuard</span>
+            {% if tr %}
+                <h3>Panel verisini bilen güvenlik asistanı.</h3>
+                <p>Danışman genel soruları yanıtlar, Analist canlı olay ve incident'leri sorgular, Müdahale modu eylem önerir; öneri yine insan onayından geçer.</p>
+                <div class="chips"><span>Danışman</span><span>Analist</span><span>Müdahale</span></div>
+            {% else %}
+                <h3>A security assistant that knows your panel data.</h3>
+                <p>Advisor answers general questions, Analyst queries live events and incidents, and Response mode proposes actions, which still go through human approval.</p>
+                <div class="chips"><span>Advisor</span><span>Analyst</span><span>Response</span></div>
+            {% endif %}
+        </article>
+        <article class="tile wide reveal-on-scroll">
+            <span class="kicker">{% if tr %}Açıklanabilir yapay zekâ{% else %}Explainable AI{% endif %}</span>
+            {% if tr %}
+                <h3>"Bu olay neden böyle sınıflandırıldı?"</h3>
+                <p>Her model kendi gerekçesini gösterir: XGBoost için Shapley değerleri, Autoencoder için özellik başına yeniden kurma hatası, LSTM için pencere duyarlılığı.</p>
+                <div class="chips"><span>Shapley</span><span>Hata dökümü</span><span>Pencere duyarlılığı</span></div>
+            {% else %}
+                <h3>"Why was this event classified this way?"</h3>
+                <p>Each model shows its own reasoning: Shapley values for XGBoost, per-feature reconstruction error for the autoencoder, window sensitivity for the LSTM.</p>
+                <div class="chips"><span>Shapley</span><span>Error breakdown</span><span>Window sensitivity</span></div>
+            {% endif %}
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">MITRE ATT&amp;CK</span>
+            {% if tr %}<h3>Saldırılar tanıdık dilde.</h3><p>Her tür bir tekniğe eşlenir; matris neyi kapsadığını ve neyi henüz kapsamadığını dürüstçe gösterir.</p>{% else %}<h3>Attacks in a familiar language.</h3><p>Each type maps to a technique; the matrix shows honestly what it covers and what it doesn't yet.</p>{% endif %}
+            <div class="chips"><span>T1046</span><span>T1110</span></div>
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">{% if tr %}Dijital ikiz{% else %}Digital twin{% endif %}</span>
+            {% if tr %}<h3>Önce dene, sonra uygula.</h3><p>Port kapatma, cihaz izolasyonu ya da kural değişikliğinin etkisi gerçek ağa dokunmadan hesaplanır.</p>{% else %}<h3>Try it first, then apply it.</h3><p>The impact of closing a port, isolating a device or changing a rule is computed without touching the real network.</p>{% endif %}
+            <div class="chips"><span>{% if tr %}6 senaryo{% else %}6 scenarios{% endif %}</span><span>{% if tr %}Yanal hareket{% else %}Lateral movement{% endif %}</span></div>
+        </article>
+        <article class="tile reveal-on-scroll">
+            <span class="kicker">{% if tr %}Tehdit istihbaratı{% else %}Threat intelligence{% endif %}</span>
+            {% if tr %}<h3>Bilinen kötüleri tanır.</h3><p>Aktif istismar edilen CVE'ler, istismar olasılığı ve botnet komuta sunucuları günde bir güncellenir.</p>{% else %}<h3>Recognizes the known bad.</h3><p>Actively exploited CVEs, exploit probability and botnet command servers are refreshed once a day.</p>{% endif %}
+            <div class="chips"><span>CISA KEV</span><span>EPSS</span><span>Feodo</span></div>
+        </article>
+    </div>
+</section>
+
+<!-- 6 · Güvenlik modeli ---------------------------------------------------------- -->
+<section class="section alt" id="security">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Güvenlik modeli{% else %}Security model{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Kuralları kod koyar,<br>ajan değil.{% else %}The code sets the rules,<br>not the agent.{% endif %}</h2>
+        <p class="section-lede">{% if tr %}Bir güvenlik ürünü önce kendini korumalı. Bu sınırlar ajanın erişemediği bir katmanda.{% else %}A security product should protect itself first. These limits live in a layer the agent can't reach.{% endif %}</p>
+    </div>
+    <div class="guarantees reveal-on-scroll">
+        {% if tr %}
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><div><h3>Engel yalnızca kaynağa</h3><p>Ajan, olayın kaynak IP'si dışında bir adres engelleyemez; log metnine gömülü bir IP reddedilir.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Kademeli otomasyon</h3><p>Öneri, kuru çalıştırma, uygulama. İzolasyon ve yapılandırma değişikliği her kademede insan onayı ister.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 5.5a3 3 0 010 5.5M18 15c1.6.7 2.6 2.4 3 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Rol tabanlı erişim</h3><p>Beş rol; kuralı yazan güvenlik mühendisi, müdahaleyi onaylayamaz.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Denetim kaydı</h3><p>Kim, neyi, ne zaman yaptı. Reddedilen ve yetkisiz denemeler de kayda geçer.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10l2.5 2L8 14M13 14h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Komut enjeksiyonuna karşı</h3><p>Saldırganın yazabildiği alanlar ajana veri olarak gider; gömülü komutlar işaretlenir.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg><div><h3>Sıkı sayfa güvenliği</h3><p>Dış CDN yok, katı içerik güvenlik politikası, giriş denemelerine sınır.</p></div></div>
+        {% else %}
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><div><h3>Blocks only at the source</h3><p>The agent can't block any address but the event's source IP; an IP embedded in log text is refused.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Staged automation</h3><p>Advise, dry run, enforce. Isolation and configuration changes need human approval at every stage.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 5.5a3 3 0 010 5.5M18 15c1.6.7 2.6 2.4 3 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Role-based access</h3><p>Five roles; the security engineer who writes the rules can't approve a response.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><div><h3>Audit log</h3><p>Who did what, and when. Refused and unauthorized attempts are recorded too.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10l2.5 2L8 14M13 14h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Against prompt injection</h3><p>Fields an attacker can write reach the agent as data; embedded commands are flagged.</p></div></div>
+            <div class="guarantee"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg><div><h3>Strict page security</h3><p>No outside CDN, a strict content security policy, and a limit on sign-in attempts.</p></div></div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 7 · Roller ------------------------------------------------------------------ -->
+<section class="section">
+    <div class="section-head reveal-on-scroll">
+        <p class="eyebrow">{% if tr %}Roller{% else %}Roles{% endif %}</p>
+        <h2 class="section-title">{% if tr %}Herkes yalnızca<br>işine yetecek kadar.{% else %}Everyone gets<br>just what their job needs.{% endif %}</h2>
+    </div>
+    <div class="roles-wrap reveal-on-scroll">
+        <table class="roles">
+            {% if tr %}
+                <thead><tr><th scope="col">Rol</th><th scope="col">Görüntüleme</th><th scope="col">Incident kararı</th><th scope="col">Eylem kararı</th><th scope="col">Envanter</th><th scope="col">Kullanıcılar</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Görüntüleyici</th><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Analist</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Müdahale sorumlusu</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Güvenlik mühendisi</th><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td><td class="no"><span class="sr">yok</span></td><td class="yes"><span class="sr">var</span></td><td class="no"><span class="sr">yok</span></td></tr>
+                    <tr><th scope="row">Yönetici</th><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td><td class="yes"><span class="sr">var</span></td></tr>
+                </tbody>
+            {% else %}
+                <thead><tr><th scope="col">Role</th><th scope="col">View</th><th scope="col">Incident decision</th><th scope="col">Action decision</th><th scope="col">Inventory</th><th scope="col">Users</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Viewer</th><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Analyst</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Responder</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Security engineer</th><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td><td class="no"><span class="sr">no</span></td><td class="yes"><span class="sr">yes</span></td><td class="no"><span class="sr">no</span></td></tr>
+                    <tr><th scope="row">Administrator</th><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td><td class="yes"><span class="sr">yes</span></td></tr>
+                </tbody>
+            {% endif %}
+        </table>
+    </div>
+</section>
+
+<!-- 8 · Kapanış ----------------------------------------------------------------- -->
+<section class="closing section alt">
+    <h2 class="section-title reveal-on-scroll">{% if tr %}Çalışma alanınız hazır.{% else %}Your workspace is ready.{% endif %}</h2>
+    <p class="section-lede reveal-on-scroll">{% if tr %}Oturum açın; panel bıraktığınız dilde ve temada açılır.{% else %}Sign in; the panel opens in the language and theme you chose here.{% endif %}</p>
+    <a class="cta reveal-on-scroll" href="#login-title" id="back-to-login">{% if tr %}Oturum aç{% else %}Sign in{% endif %}</a>
+</section>
+
+</main>
+
+<footer class="footer">
+    <span>{% if tr %}CyberGuard · Yapay zekâ destekli saldırı tespit ve müdahale sistemi · Bitirme projesi{% else %}CyberGuard · AI-supported attack detection and response system · Graduation project{% endif %}</span>
+    <nav aria-label="{% if tr %}Alt bağlantılar{% else %}Footer links{% endif %}">
+        <a href="/">{% if tr %}Ana sayfa{% else %}Home{% endif %}</a>
+        <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+    </nav>
+</footer>
 
 <script nonce="{{ nonce }}">
 (() => {
-    const tr = document.documentElement.lang === "tr";
+    const root = document.documentElement;
+    const tr = root.lang === "tr";
     const username = document.getElementById("{{ form.username.id_for_label }}");
     const password = document.getElementById("{{ form.password.id_for_label }}");
+
+    // Tema: panelle aynı ayar. Düğme açık/koyu arasında geçer ve seçimi kaydeder.
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const next = root.dataset.theme === "light" ? "dark" : "light";
+        root.dataset.theme = next;
+        try { localStorage.setItem("soc-theme", next); } catch {}
+    });
 
     // Şifreyi göster/gizle
     const toggle = document.getElementById("password-toggle");
@@ -184,6 +431,26 @@
         submit.setAttribute("aria-busy", "true");
         document.getElementById("submit-label").textContent = tr ? "Oturum açılıyor…" : "Signing in…";
     });
+
+    // Sayfanın sonundaki "Oturum aç": forma dön ve kullanıcı adına odaklan.
+    document.getElementById("back-to-login").addEventListener("click", (event) => {
+        event.preventDefault();
+        document.getElementById("login-title").scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => username.focus({ preventScroll: true }), 450);
+    });
+
+    // Kaydırdıkça beliren bölümler; hareket azaltma tercihinde CSS bunu zaten kapatır.
+    const items = document.querySelectorAll(".reveal-on-scroll");
+    if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) { entry.target.classList.add("is-visible"); io.unobserve(entry.target); }
+            }
+        }, { rootMargin: "0px 0px -8% 0px" });
+        items.forEach((el) => io.observe(el));
+    } else {
+        items.forEach((el) => el.classList.add("is-visible"));
+    }
 })();
 </script>
 </body>

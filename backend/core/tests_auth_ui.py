@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
@@ -83,8 +85,10 @@ class LoginPageAssetsTests(TestCase):
     """Giriş sayfası dış kaynak kullanmaz; font ve ürün görseli beyaz listeden, kendi sunucumuzdan gelir."""
 
     def test_assets_are_served_from_the_whitelist_only(self):
-        for name, ctype in (("inter-latin.woff2", "font/woff2"), ("inter-latin-ext.woff2", "font/woff2"),
-                            ("panel-preview.webp", "image/webp")):
+        names = [("inter-latin.woff2", "font/woff2"), ("inter-latin-ext.woff2", "font/woff2")] + [
+            (f"panel-preview-{lang}-{theme}.webp", "image/webp") for lang in ("tr", "en") for theme in ("light", "dark")
+        ]
+        for name, ctype in names:
             resp = self.client.get(f"/site/{name}")
             self.assertEqual(resp.status_code, 200, name)
             self.assertEqual(resp["Content-Type"], ctype)
@@ -98,7 +102,8 @@ class LoginPageAssetsTests(TestCase):
         self.assertIn("font-src 'self'", csp)
         self.assertIn("img-src 'self' data:", csp)
         body = resp.content.decode()
-        self.assertIn('src="/site/panel-preview.webp"', body)
+        self.assertIn('src="/site/panel-preview-tr-dark.webp"', body)
+        self.assertIn('src="/site/panel-preview-tr-light.webp"', body)
         self.assertNotIn("fonts.googleapis", body)
         self.assertNotIn("<canvas", body)  # eski animasyonlu sahne kaldırıldı
 
@@ -107,3 +112,24 @@ class LoginPageAssetsTests(TestCase):
         self.assertIn('<label for="id_username">', body)
         self.assertIn('<label for="id_password">', body)
         self.assertIn('placeholder=" "', body)
+
+
+class LoginCarriesPreferencesTests(TestCase):
+    """Girişte seçilen dil panele geçer; tema da panelle aynı ayarı kullanır."""
+
+    def test_language_chosen_on_sign_in_page_is_used_by_the_panel(self):
+        make_operator("ikra", password="Parola-123456")
+        self.client.post("/i18n/setlang/", {"language": "en", "next": "/login/"})
+        page = self.client.get("/login/").content.decode()
+        self.assertIn('<html lang="en">', page)
+        self.assertIn('src="/site/panel-preview-en-dark.webp"', page)
+        self.client.post("/login/", {"username": "ikra", "password": "Parola-123456"})
+        panel = self.client.get("/panel/").content.decode()
+        self.assertIn('lang="en"', panel)
+
+    def test_theme_uses_the_same_storage_key_as_the_panel(self):
+        page = self.client.get("/login/").content.decode()
+        self.assertIn('localStorage.getItem("soc-theme")', page)
+        self.assertIn('localStorage.setItem("soc-theme"', page)
+        panel_template = (Path(__file__).resolve().parent / "templates" / "core" / "panel.html").read_text()
+        self.assertIn("localStorage.getItem('soc-theme')", panel_template)

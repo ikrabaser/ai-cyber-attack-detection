@@ -76,11 +76,14 @@ SITE_ASSETS_DIR = Path(__file__).resolve().parent / "website_assets"
 SITE_ASSETS = {
     "inter-latin.woff2": "font/woff2",
     "inter-latin-ext.woff2": "font/woff2",
-    "panel-preview.webp": "image/webp",
+    "panel-preview-tr-light.webp": "image/webp",
+    "panel-preview-tr-dark.webp": "image/webp",
+    "panel-preview-en-light.webp": "image/webp",
+    "panel-preview-en-dark.webp": "image/webp",
 }
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=16)
 def _site_asset_bytes(name):
     return (SITE_ASSETS_DIR / name).read_bytes()
 
