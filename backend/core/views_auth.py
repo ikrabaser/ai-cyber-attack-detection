@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import get_language
 
 from . import audit, login_throttle, rbac
+from .views_invite import WELCOME_SESSION_KEY
 
 UNKNOWN_ACCOUNT = "(bilinmeyen hesap)"
 
@@ -87,6 +88,15 @@ class WorkspaceLoginView(LoginView):
                      ip=login_throttle.client_ip(self.request))
         return response
 
+    def get_initial(self):
+        # Davetle hesap açılınca kullanıcı adı hazır gelsin (bkz. views_invite). Yalnızca bir kez.
+        initial = super().get_initial()
+        if self.request.method == "GET":
+            self.welcome_username = self.request.session.pop(WELCOME_SESSION_KEY, "")
+            if self.welcome_username:
+                initial["username"] = self.welcome_username
+        return initial
+
     def get_success_url(self):
         # Always enter the authorized workspace.
         # Do not accept an arbitrary redirect destination.
@@ -120,6 +130,7 @@ class WorkspaceLoginView(LoginView):
         context["login_max_failures"] = settings.LOGIN_MAX_FAILURES
         context["lockout_minutes"] = math.ceil(settings.LOGIN_LOCKOUT_SECONDS / 60)
         context["landing_enabled"] = settings.SITE_LANDING_ENABLED
+        context["welcome_username"] = getattr(self, "welcome_username", "")
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )

@@ -530,3 +530,60 @@ class FailedLogin(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.ip or '-'}"
+
+
+class Invitation(models.Model):
+    """Bir kişiyi belirli bir rolle panele davet eder (bkz. core/invitations.py).
+
+    Kendi kendine kayıt yok: hesabı yönetici davetle açar, kişi tek kullanımlık bağlantıyla kendi
+    kullanıcı adını ve şifresini belirler; yönetici şifreyi hiç görmez. Bağlantıdaki belirteç açık
+    metin saklanmaz, yalnızca SHA-256 özeti tutulur: veritabanı sızsa da bekleyen davetler kullanılamaz.
+    """
+
+    email = models.EmailField("e-posta")
+    role = models.CharField("rol", max_length=40)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="davet eden",
+    )
+    created_at = models.DateTimeField("oluşturulma", auto_now_add=True)
+    expires_at = models.DateTimeField("son geçerlilik")
+    accepted_at = models.DateTimeField("kabul", null=True, blank=True)
+    accepted_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="açılan hesap",
+    )
+    revoked_at = models.DateTimeField("iptal", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "davet"
+        verbose_name_plural = "davetler"
+
+    def __str__(self):
+        return f"{self.email} ({self.role})"
+
+    def state(self, now=None):
+        from django.utils import timezone
+
+        now = now or timezone.now()
+        if self.accepted_at:
+            return "accepted"
+        if self.revoked_at:
+            return "revoked"
+        if self.expires_at <= now:
+            return "expired"
+        return "pending"
+
+    @property
+    def is_usable(self):
+        return self.state() == "pending"

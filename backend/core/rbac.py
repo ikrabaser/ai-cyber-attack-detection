@@ -53,6 +53,9 @@ _ADMIN_AUTH = [
     "view_group", "change_group",
 ]
 
+# Davetle hesap açma (bkz. core/invitations.py): yalnızca yönetici davet oluşturur ve iptal eder.
+_ADMIN_INVITE = ["view_invitation", "add_invitation", "change_invitation"]
+
 # rol (Group adı) -> (uygulama etiketi, codename) listesi
 ROLE_PERMISSIONS = {
     VIEWER: [("core", c) for c in _VIEW],
@@ -60,6 +63,7 @@ ROLE_PERMISSIONS = {
     RESPONDER: [("core", c) for c in _RESPONDER],
     SECURITY_ENGINEER: [("core", c) for c in _ENGINEER],
     ADMINISTRATOR: [("core", c) for c in sorted(set(_RESPONDER + _ENGINEER))]
+    + [("core", c) for c in _ADMIN_INVITE]
     + [("auth", c) for c in _ADMIN_AUTH],
 }
 
@@ -125,20 +129,27 @@ def capabilities(user):
     }
 
 
-def sync_roles(group_model, permission_model):
+def sync_roles(group_model, permission_model, missing_ok=False):
     """Rol gruplarını oluştur ve izinlerini ROLE_PERMISSIONS ile birebir eşitle.
 
     Hem migration'dan (geçmiş modellerle) hem `set_role` komutundan çağrılır; tekrar çalıştırmak
-    güvenlidir. Eksik bir izin (ör. auth uygulaması farklıysa) sessizce atlanmaz, hata verir.
+    güvenlidir. Eksik bir izin (ör. auth uygulaması farklıysa) sessizce atlanmaz, hata verir;
+    yalnızca geçmiş migration'lar missing_ok=True ile çağırır.
     """
     groups = {}
     for role, perms in ROLE_PERMISSIONS.items():
         group, _ = group_model.objects.get_or_create(name=role)
         wanted = []
         for app_label, codename in perms:
-            wanted.append(
-                permission_model.objects.get(content_type__app_label=app_label, codename=codename)
-            )
+            try:
+                wanted.append(
+                    permission_model.objects.get(content_type__app_label=app_label, codename=codename)
+                )
+            except permission_model.DoesNotExist:
+                # Yalnızca eski bir migration'dan çağrılırken: o adımda henüz var olmayan modellerin
+                # izinleri (ör. davetler, 0014) sonraki migration'da eklenir.
+                if not missing_ok:
+                    raise
         group.permissions.set(wanted)
         groups[role] = group
     return groups

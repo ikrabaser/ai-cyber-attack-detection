@@ -98,6 +98,20 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   reaches the sign-in address does not see the page describing the models, roles and security rules (test:
   `LandingAndSignInSplitTests`). Both pages share one template (`website/base.html`) and stylesheet
   (`website/site.css`).
+- **Accounts by invitation** (`core/invitations.py`, `/invite/<token>/`): an administrator (Administrator
+  role) picks an email and a role under Admin → Invitations → Add, or runs
+  `docker compose exec backend python manage.py invite ayse@company.com analyst`. This creates a single-use
+  link, valid for 72 hours by default (`INVITE_TTL_HOURS`); if `EMAIL_HOST` is set it is emailed, otherwise
+  it is shown to the administrator once to pass on by hand. The person opens the link and chooses their own
+  username and password, and the account is created with that role; the administrator never sees the
+  password. Only a SHA-256 hash of the token is stored. Wrong, expired, used and revoked links all get the
+  same response; acceptance runs under a database lock (a link can't be used twice); the page is served
+  with `Referrer-Policy: same-origin` (the token never leaves in a Referer to other sites; `no-referrer`
+  made the browser send `Origin: null` and the CSRF check refused the form). Invitations are revoked, not
+  deleted (Admin action "Revoke selected pending invitations" or `invite --revoke <email>`); creation,
+  acceptance and revocation are audited. Password rules: at least 12 characters, not all digits, not
+  similar to the username or email, not a commonly used password (`AUTH_PASSWORD_VALIDATORS`). Tests:
+  `core/tests_invitations.py`.
 - **Sign-in page (`/login/`):** the error message is tied to the fields (`aria-describedby`/`aria-invalid`),
   a Caps Lock warning, a loading state that prevents double submission, click targets of at least 24 px
   (WCAG 2.2), and a fused (two-row) floating-label form. The light/dark theme button uses the same setting
@@ -160,7 +174,8 @@ Attack tests are only ever run **on an isolated lab network of our own**.
 cp .env.example .env          # change every "change-me" value
 docker compose up --build
 docker compose exec backend python manage.py createsuperuser   # superuser = every role
-docker compose exec backend python manage.py set_role ayse analyst   # give other users a role
+docker compose exec backend python manage.py invite ayse@company.com analyst   # create an account by invitation
+docker compose exec backend python manage.py set_role ayse analyst   # change an existing account's role
 ```
 
 - **Live panel:** http://localhost:8000/panel/ (users with a panel role; sign in at http://localhost:8000/login/)

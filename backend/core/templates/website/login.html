@@ -23,6 +23,12 @@ bu yüzden ürünün iç yapısını (modeller, roller, güvenlik kuralları) an
         <h1 id="login-title">{% if tr %}Oturum açın{% else %}Sign in{% endif %}</h1>
         <p class="lede">{% if tr %}CyberGuard çalışma alanınıza hesabınızla girin.{% else %}Use your account to reach your CyberGuard workspace.{% endif %}</p>
 
+        {% if welcome_username and not form.errors and not locked_minutes %}
+            <div class="error-message is-ok" id="login-welcome" role="status">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 12.2l2.6 2.5 5-5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>{% if tr %}<strong>Hesabınız açıldı.</strong> Yeni şifrenizle oturum açabilirsiniz.{% else %}<strong>Your account is ready.</strong> Sign in with your new password.{% endif %}</span>
+            </div>
+        {% endif %}
         {% if locked_minutes %}
             <div class="error-message is-locked" id="login-error" role="alert">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -75,7 +81,7 @@ bu yüzden ürünün iç yapısını (modeller, roller, güvenlik kuralları) an
             </button>
         </form>
 
-        <p class="help">{% if tr %}Hesapları ve rolleri yöneticiniz açar. Erişemiyorsanız ona başvurun.{% else %}Accounts and roles are created by your administrator. Contact them if you can't get in.{% endif %}</p>
+        <p class="help">{% if tr %}Hesabınızı yöneticiniz davetle açar; davet e-postasındaki bağlantıyla şifrenizi kendiniz belirlersiniz. Erişemiyorsanız yöneticinize başvurun.{% else %}Your administrator creates your account with an invitation; you set your own password through the link in the invitation email. If you can't get in, contact your administrator.{% endif %}</p>
 
         <p class="fineprint">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>

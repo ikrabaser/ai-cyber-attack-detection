@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from core import audit, rbac
+from core import audit, invitations, rbac
 
 ROLE_ALIASES = {
     "viewer": rbac.VIEWER,
@@ -53,11 +53,7 @@ class Command(BaseCommand):
             raise CommandError(f"Kullanıcı bulunamadı: {username}")
 
         with transaction.atomic():
-            user.groups.remove(*[g for name, g in groups.items() if name != role])
-            user.groups.add(groups[role])
-            if not user.is_superuser:
-                user.is_staff = role == rbac.ADMINISTRATOR
-                user.save(update_fields=["is_staff"])
+            invitations.assign_role(user, role)
             audit.record("cli:set_role", "set_role", user.get_username(), "ok", role=role)
 
         self.stdout.write(self.style.SUCCESS(f"{user.get_username()} -> {role}"))

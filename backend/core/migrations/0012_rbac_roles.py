@@ -20,7 +20,8 @@ def seed_roles(apps, schema_editor):
 
     Group = apps.get_model("auth", "Group")
     Permission = apps.get_model("auth", "Permission")
-    groups = rbac.sync_roles(Group, Permission)
+    # missing_ok: rbac'a sonradan eklenen izinler (ör. 0014'teki davetler) bu adımda henüz yok.
+    groups = rbac.sync_roles(Group, Permission, missing_ok=True)
 
     # Güncellemeden önce paneli yalnızca is_staff açıyordu: mevcut staff kullanıcılar (süper
     # kullanıcı olmayan ve henüz rolü olmayan) aynı panel yetkilerini korusun diye rollere eklenir.

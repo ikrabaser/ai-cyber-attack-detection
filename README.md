@@ -96,6 +96,20 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   önerilir: `/` doğrudan `/login/`'e gider ve giriş adresine ulaşan biri modelleri, rolleri ve güvenlik
   kurallarını anlatan sayfayı görmez (test: `LandingAndSignInSplitTests`). İki sayfa aynı şablonu
   (`website/base.html`) ve stil dosyasını (`website/site.css`) paylaşır.
+- **Davetle hesap açma** (`core/invitations.py`, `/invite/<belirteç>/`): yönetici (Administrator rolü)
+  Admin → Davetler → Ekle'den e-posta ve rol seçer ya da
+  `docker compose exec backend python manage.py invite ayse@sirket.com analyst` çalıştırır. Tek
+  kullanımlık, varsayılan 72 saat geçerli bir bağlantı oluşur (`INVITE_TTL_HOURS`); `EMAIL_HOST`
+  ayarlıysa e-postayla gider, değilse yöneticiye bir kez gösterilir ve elle iletilir. Kişi bağlantıyı
+  açıp kullanıcı adını ve şifresini kendisi belirler, hesap o rolle açılır; yönetici şifreyi hiç görmez.
+  Veritabanında belirtecin yalnızca SHA-256 özeti durur. Hatalı, süresi dolmuş, kullanılmış ve iptal
+  edilmiş bağlantılar aynı yanıtı verir; kabul veritabanı kilidiyle yapılır (bağlantı iki kez
+  kullanılamaz); sayfa `Referrer-Policy: same-origin` ile gelir (belirteç dış sitelere Referer'la
+  gitmez; `no-referrer` tarayıcının Origin'i "null" göndermesine ve CSRF reddine yol açıyordu).
+  Davetler silinmez, iptal edilir (Admin'de "Seçili bekleyen davetleri iptal et" ya da
+  `invite --revoke <e-posta>`); oluşturma, kabul ve iptal denetim kaydına düşer. Şifre kuralları: en az
+  12 karakter, yalnızca rakam olamaz, kullanıcı adına/e-postaya benzeyemez, çok bilinen şifrelerden
+  olamaz (`AUTH_PASSWORD_VALIDATORS`). Testler: `core/tests_invitations.py`.
 - **Giriş sayfası (`/login/`):** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock
   uyarısı, çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), birleşik
   (iki satırlı) kayan etiketli form. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da
@@ -156,7 +170,8 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 cp .env.example .env          # tüm "degistir-beni" değerlerini değiştir
 docker compose up --build
 docker compose exec backend python manage.py createsuperuser   # süper kullanıcı = tüm roller
-docker compose exec backend python manage.py set_role ayse analyst   # diğer kullanıcılara rol ver
+docker compose exec backend python manage.py invite ayse@sirket.com analyst   # davetle hesap aç
+docker compose exec backend python manage.py set_role ayse analyst   # var olan bir hesabın rolünü değiştir
 ```
 
 - **Canlı panel:** http://localhost:8000/panel/ (panel rolü olan kullanıcılar; giriş http://localhost:8000/login/)

@@ -1,4 +1,10 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
+from django.db.models import Q
+from django.utils import timezone
+
+from . import invitations, rbac
 
 from .models import (
     Action,
@@ -14,6 +20,7 @@ from .models import (
     Finding,
     FirewallRule,
     Incident,
+    Invitation,
     KnownExploitedVulnerability,
     MaliciousIp,
     ScenarioRun,
@@ -228,3 +235,104 @@ class FailedLoginAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class InvitationAddForm(forms.ModelForm):
+    """Yeni davet: yalnızca e-posta ve rol. Belirteç ve süre sunucuda üretilir."""
+
+    role = forms.ChoiceField(label="Rol")
+
+    class Meta:
+        model = Invitation
+        fields = ("email", "role")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        labels = rbac.role_labels()
+        self.fields["role"].choices = [(role, labels[role]) for role in reversed(rbac.ROLE_ORDER)]
+        self.fields["role"].initial = rbac.ANALYST
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if get_user_model().objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Bu e-posta adresiyle zaten bir hesap var.")
+        if Invitation.objects.filter(
+            email__iexact=email, accepted_at__isnull=True, revoked_at__isnull=True,
+            expires_at__gt=timezone.now(),
+        ).exists():
+            raise forms.ValidationError("Bu adrese bekleyen bir davet var; yenisi için önce onu iptal edin.")
+        return email
+
+
+@admin.register(Invitation)
+class InvitationAdmin(admin.ModelAdmin):
+    """Davetle hesap açma (bkz. core/invitations.py). Davet oluşturulunca bağlantı bir kez gösterilir
+    ve e-posta sunucusu ayarlıysa gönderilir. Davetler silinmez, iptal edilir (denetim izi kalsın)."""
+
+    list_display = ("email", "role_label", "status_label", "created_by", "created_at", "expires_at", "accepted_user")
+    list_filter = ("role",)
+    search_fields = ("email",)
+    actions = ("revoke_selected",)
+    readonly_fields = (
+        "email", "role", "created_by", "created_at", "expires_at", "accepted_at", "accepted_user", "revoked_at",
+    )
+
+    STATUS_LABELS = {
+        "pending": "Bekliyor",
+        "accepted": "Kabul edildi",
+        "expired": "Süresi doldu",
+        "revoked": "İptal edildi",
+    }
+
+    @admin.display(description="rol")
+    def role_label(self, obj):
+        return rbac.role_labels().get(obj.role, obj.role)
+
+    @admin.display(description="durum")
+    def status_label(self, obj):
+        return self.STATUS_LABELS[obj.state()]
+
+    def get_form(self, request, obj=None, **kwargs):
+        if obj is None:
+            kwargs["form"] = InvitationAddForm
+        return super().get_form(request, obj, **kwargs)
+
+    def get_readonly_fields(self, request, obj=None):
+        return () if obj is None else self.readonly_fields
+
+    def get_fields(self, request, obj=None):
+        return ("email", "role") if obj is None else self.readonly_fields
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            return  # oluşturulduktan sonra değiştirilmez; yalnızca iptal edilir
+        try:
+            invitation, token = invitations.create(
+                form.cleaned_data["email"], form.cleaned_data["role"], created_by=request.user
+            )
+        except invitations.InvitationError as exc:
+            # Form zaten denetliyor; yarış durumunda buraya düşer.
+            messages.error(request, str(exc))
+            return
+        obj.pk = invitation.pk
+        obj.__dict__.update({k: v for k, v in invitation.__dict__.items() if not k.startswith("_")})
+        url = invitations.invite_url(token)
+        try:
+            sent = invitations.send(invitation, token)
+        except Exception as exc:  # SMTP hatası daveti bozmasın: bağlantı elle iletilebilir
+            sent = False
+            messages.warning(request, f"E-posta gönderilemedi ({exc.__class__.__name__}).")
+        if sent:
+            messages.success(request, f"Davet e-postası {invitation.email} adresine gönderildi.")
+        messages.info(
+            request,
+            f"Davet bağlantısı (yalnızca şimdi gösterilir, tek kullanımlık): {url}",
+        )
+
+    @admin.action(description="Seçili bekleyen davetleri iptal et")
+    def revoke_selected(self, request, queryset):
+        count = sum(invitations.revoke(inv, by=request.user) for inv in queryset)
+        messages.success(request, f"{count} davet iptal edildi.")

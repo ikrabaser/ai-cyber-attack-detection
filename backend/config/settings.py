@@ -91,9 +91,16 @@ DATABASES = {
     }
 }
 
+# Şifre kuralları: davetle hesap açarken ve şifre değiştirirken uygulanır (bir güvenlik paneli için
+# 8 karakter az: en az 12). Kullanıcı adına/e-postaya benzeyen ve yalnızca rakamdan oluşan şifreler reddedilir.
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 12},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 # Panel girişi deneme sınırı (bkz. core/login_throttle.py): pencere içinde bu kadar başarısız denemeden
@@ -106,6 +113,9 @@ LOGIN_LOCKOUT_SECONDS = int(env("LOGIN_LOCKOUT_SECONDS", "900"))
 # kapalıyken / doğrudan /login/'e yönlenir, giriş adresine ulaşan biri ürünün iç yapısını
 # (modeller, roller, güvenlik kuralları) anlatan sayfayı görmez.
 SITE_LANDING_ENABLED = env_bool("SITE_LANDING_ENABLED", True)
+
+# Davet bağlantısının geçerlilik süresi (saat). Bağlantı tek kullanımlıktır (bkz. core/invitations.py).
+INVITE_TTL_HOURS = int(env("INVITE_TTL_HOURS", "72"))
 
 LANGUAGE_CODE = "tr"
 LANGUAGES = [

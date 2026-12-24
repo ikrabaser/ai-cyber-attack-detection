@@ -346,7 +346,32 @@ button, input { font: inherit; letter-spacing: inherit; }
     background: color-mix(in srgb, var(--warn) 11%, transparent);
 }
 .error-message.is-locked svg { color: var(--warn); }
+.error-message.is-ok {
+    border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+    background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+.error-message.is-ok svg { color: var(--ok); }
 .error-message + .login-form { margin-top: 14px; }
+.error-message ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Davet sayfası */
+.signin-back { margin-top: 30px; }
+.invite-meta {
+    margin: 22px 0 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -.01em;
+}
+.invite-meta div { display: flex; justify-content: space-between; gap: 16px; }
+.invite-meta div + div { margin-top: 4px; }
+.invite-meta dt { color: var(--muted); }
+.invite-meta dd { margin: 0; font-weight: 500; text-align: right; word-break: break-all; }
+.field-rules { margin: 2px 0 0 4px; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.field-rules li::before { content: "·"; margin-right: 6px; }
 
 .field-hint { display: flex; align-items: center; gap: 6px; margin: -4px 0 0 4px; color: var(--warn); font-size: 13px; }
 .field-hint[hidden] { display: none; }

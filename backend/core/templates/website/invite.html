@@ -1,0 +1,110 @@
+{% extends "website/base.html" %}
+{% comment %}
+Davet bağlantısıyla hesap açma (bkz. core/views_invite.py). Belirteç adres çubuğunda olduğu için yanıt
+Referrer-Policy: same-origin ile gelir (dış sitelere Referer gitmez). Geçersiz/süresi dolmuş/kullanılmış/iptal edilmiş davetlerin hepsi
+aynı mesajı görür.
+{% endcomment %}
+{% block title %}{% if tr %}CyberGuard — Daveti kabul et{% else %}CyberGuard — Accept invitation{% endif %}{% endblock %}
+{% block lang_next %}{{ request.path }}{% endblock %}
+{% block body_class %}page-login{% endblock %}
+
+{% block nav %}{% endblock %}
+
+{% block content %}
+<section class="signin">
+    <div class="auth" aria-labelledby="invite-title">
+        <svg class="signin-mark" width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="mark" d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z"/>
+            <path class="tick" d="M8.2 12.2l2.6 2.5 5-5.2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+    {% if not invitation %}
+        <h1 id="invite-title">{% if tr %}Bu davet kullanılamıyor{% else %}This invitation can't be used{% endif %}</h1>
+        <p class="lede">{% if tr %}Bağlantı hatalı, süresi dolmuş, daha önce kullanılmış ya da iptal edilmiş olabilir. Yeni bir davet için yöneticinize başvurun.{% else %}The link may be wrong, expired, already used or revoked. Ask your administrator for a new invitation.{% endif %}</p>
+        <a class="cta signin-back" href="{% url 'workspace-login' %}">{% if tr %}Oturum açma sayfasına git{% else %}Go to the sign-in page{% endif %}</a>
+    {% else %}
+        <h1 id="invite-title">{% if tr %}Hesabınızı açın{% else %}Create your account{% endif %}</h1>
+        <p class="lede">{% if tr %}CyberGuard çalışma alanına davet edildiniz. Kullanıcı adınızı ve şifrenizi belirleyin.{% else %}You've been invited to the CyberGuard workspace. Choose your username and password.{% endif %}</p>
+
+        <dl class="invite-meta">
+            <div><dt>{% if tr %}E-posta{% else %}Email{% endif %}</dt><dd>{{ invitation.email }}</dd></div>
+            <div><dt>{% if tr %}Rol{% else %}Role{% endif %}</dt><dd>{{ role_label }}</dd></div>
+            {% if inviter %}<div><dt>{% if tr %}Davet eden{% else %}Invited by{% endif %}</dt><dd>{{ inviter }}</dd></div>{% endif %}
+        </dl>
+
+        {% if form.errors %}
+            <div class="error-message" id="invite-error" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>
+                    <strong>{% if tr %}Hesap açılamadı.{% else %}The account wasn't created.{% endif %}</strong>
+                    <ul>
+                    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                    {% for field in form %}{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}
+                    </ul>
+                </span>
+            </div>
+        {% endif %}
+
+        <form method="post" class="login-form" novalidate>
+            {% csrf_token %}
+            <div class="fieldset">
+                <div class="field">
+                    {{ form.username }}
+                    <label for="{{ form.username.id_for_label }}">{% if tr %}Kullanıcı adı{% else %}Username{% endif %}</label>
+                </div>
+                <div class="field">
+                    {{ form.password1 }}
+                    <label for="{{ form.password1.id_for_label }}">{% if tr %}Şifre{% else %}Password{% endif %}</label>
+                </div>
+                <div class="field">
+                    {{ form.password2 }}
+                    <label for="{{ form.password2.id_for_label }}">{% if tr %}Şifre (tekrar){% else %}Password (again){% endif %}</label>
+                </div>
+            </div>
+            <ul class="field-rules" id="password-rules">
+                {% if tr %}
+                    <li>En az {{ min_length }} karakter</li>
+                    <li>Yalnızca rakamdan oluşmasın, kullanıcı adınıza ya da e-postanıza benzemesin</li>
+                    <li>Çok bilinen şifrelerden olmasın</li>
+                {% else %}
+                    <li>At least {{ min_length }} characters</li>
+                    <li>Not all digits, and not similar to your username or email</li>
+                    <li>Not a commonly used password</li>
+                {% endif %}
+            </ul>
+            <button type="submit" class="cta" id="submit-button">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="submit-label">{% if tr %}Hesabı aç{% else %}Create account{% endif %}</span>
+            </button>
+        </form>
+
+        <p class="fineprint">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>{% if tr %}Bu bağlantı tek kullanımlıktır. Şifrenizi yöneticiniz dahil kimse görmez.{% else %}This link works once. No one, including your administrator, sees your password.{% endif %}</span>
+        </p>
+    {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block page_script %}
+{% if invitation %}
+<script nonce="{{ nonce }}">
+(() => {
+    const tr = document.documentElement.lang === "tr";
+    const form = document.querySelector(".login-form");
+    const submit = document.getElementById("submit-button");
+    const fields = ["{{ form.username.id_for_label }}", "{{ form.password1.id_for_label }}", "{{ form.password2.id_for_label }}"]
+        .map((id) => document.getElementById(id));
+    document.getElementById("{{ form.password1.id_for_label }}").setAttribute("aria-describedby", "password-rules");
+    form.addEventListener("submit", (event) => {
+        const empty = fields.find((input) => !input.value);
+        if (empty) { event.preventDefault(); empty.focus(); return; }
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+        document.getElementById("submit-label").textContent = tr ? "Hesap açılıyor…" : "Creating account…";
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}
