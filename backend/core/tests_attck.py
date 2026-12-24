@@ -148,3 +148,49 @@ class AttckMatrixViewContentTests(TestCase):
         resp = self.client.get(URL)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json(), attck.coverage_matrix())
+
+
+class LastIncidentAndLifecycleTests(TestCase):
+    """Matristeki "son incident" bağlantısı ve incident ayrıntısındaki saldırı yaşam döngüsü."""
+
+    def _send(self, ip, attack, target="db-01", replay=False):
+        from .ingest import ingest_event
+
+        return ingest_event({"source_ip": ip, "target_host": target, "risk_score": 0.9, "attack_type": attack},
+                            replay=replay)
+
+    def test_matrix_points_to_the_latest_real_incident(self):
+        self._send("203.0.113.1", "brute_force")
+        newer = self._send("203.0.113.2", "brute_force")
+        self._send("10.77.0.20", "brute_force", replay=True)  # tekrar: bağlantı olmaz
+        techs = {t["attack_type"]: t for tac in attck.coverage_matrix()["tactics"] for t in tac["techniques"]}
+        self.assertEqual(techs["brute_force"]["last_incident"], {"id": newer.incident_id, "source_ip": "203.0.113.2"})
+        self.assertIsNone(techs["port_scan"]["last_incident"])
+
+    def test_lifecycle_orders_tactics_from_events_and_related_incidents(self):
+        scan = self._send("203.0.113.1", "port_scan")           # aynı IP önce tarar,
+        self._send("203.0.113.1", "brute_force")                # sonra parola dener (aynı incident)
+        other = self._send("203.0.113.9", "brute_force")        # başka IP aynı hedefe
+        incident = Incident.objects.get(pk=scan.incident_id)
+        from . import correlation
+
+        life = attck.lifecycle(incident, correlation.related_incidents(incident))
+        self.assertEqual(len(life["tactics"]), 14)
+        steps = [(s["tactic"], s["incident_id"], s["this"]) for s in life["steps"]]
+        self.assertEqual(steps, [("Discovery", incident.pk, True), ("Credential Access", incident.pk, True),
+                                 ("Credential Access", other.incident_id, False)])
+        self.assertEqual(life["steps"][0]["technique"]["id"], "T1046")
+        self.assertEqual(life["steps"][0]["events"], 1)
+
+    def test_unknown_attack_types_are_not_invented(self):
+        e = self._send("203.0.113.1", "ssh_bruteforce")
+        self.assertEqual(attck.lifecycle(Incident.objects.get(pk=e.incident_id))["steps"], [])
+
+    def test_incident_detail_includes_the_lifecycle(self):
+        e = self._send("203.0.113.1", "port_scan")
+        self.client.force_login(make_operator("ops"))
+        d = self.client.get(f"/panel/api/incident/?id={e.incident_id}").json()
+        self.assertEqual([s["tactic"] for s in d["lifecycle"]["steps"]], ["Discovery"])
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('id="incd-life"', html)
+        self.assertIn("function renderLifecycle", html)

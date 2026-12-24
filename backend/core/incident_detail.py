@@ -7,7 +7,7 @@ sayıları ve sabit metinleri döndürür.
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext as _
 
-from . import correlation, realtime, triage
+from . import attck, correlation, realtime, triage
 from .models import Action, AnalysisRun, Incident
 from .protection import is_protected_ip
 
@@ -84,6 +84,7 @@ def build_incident(raw_id):
     events = list(incident.events.order_by("-created_at", "-id")[:MAX_EVENTS])
     runs = AnalysisRun.objects.filter(incident=incident).order_by("-started_at", "-id")[:MAX_RUNS]
     actions = list(Action.objects.filter(event__incident=incident).select_related("event").order_by("-id")[:MAX_ACTIONS])
+    related = correlation.related_incidents(incident)
 
     return {
         "incident": realtime.incident_payload(incident),
@@ -98,5 +99,7 @@ def build_incident(raw_id):
         "triage": triage.triage(incident, events, actions),
         # Aynı hedefe farklı kaynak IP'den, zaman bakımından örtüşen diğer incident'ler (bkz.
         # core/correlation.py) — kesin bir karar değil, yalnızca bilgilendirici bir sinyal.
-        "related_incidents": correlation.related_incidents_json(incident),
+        "related_incidents": correlation.as_json(related),
+        # Saldırı yaşam döngüsü: bu saldırının ve ilişkili saldırıların MITRE taktikleri, sırayla.
+        "lifecycle": attck.lifecycle(incident, related),
     }

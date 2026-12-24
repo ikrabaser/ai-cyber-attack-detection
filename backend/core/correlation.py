@@ -106,5 +106,9 @@ def related_incidents_json(incident, window_seconds=None):
     """related_incidents ile aynı, ama first_seen/last_seen ISO metne çevrilmiş (JSON'a yazılabilir
     hali). Hem CyberGuard aracı (agent_tools.get_related_incidents) hem panel (incident_detail,
     "İlişkili incident'ler" bölümü) bunu kullanır — tek kaynak."""
-    related = related_incidents(incident, window_seconds=window_seconds)
+    return as_json(related_incidents(incident, window_seconds=window_seconds))
+
+
+def as_json(related):
+    """related_incidents çıktısının JSON'a yazılabilir hâli (zamanlar ISO metin)."""
     return [dict(r, first_seen=r["first_seen"].isoformat(), last_seen=r["last_seen"].isoformat()) for r in related]

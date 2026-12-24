@@ -176,6 +176,22 @@ td.wrap-cell .linkbtn { display: block; width: 100%; text-align: left; white-spa
 .tri-head:empty { display: none; }
 .tri-head .muted { color: var(--muted); font-size: 12px; }
 #incd-triage .w { font-variant-numeric: tabular-nums; font-weight: 600; }
+.life { padding: 6px 14px 4px; }
+.life-track { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); margin: 10px 0 4px; }
+.life-track::before { content: ''; position: absolute; left: 3.5%; right: 3.5%; top: 10px; height: 1px; background: var(--line); }
+.life-t { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; min-width: 0; }
+.life-t i { display: flex; align-items: center; justify-content: center; width: 7px; height: 7px; margin: 7px 0 3px; border-radius: 50%; background: var(--line); font-style: normal; }
+.life-t.on i { width: 21px; height: 21px; margin: 0; background: var(--text); color: var(--panel); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.life-t.rel i { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+.life-t span { font-size: 11px; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; hyphens: auto; }
+.life-t.on span { color: var(--text); font-weight: 600; }
+.life-steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.life-steps li { display: grid; grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.life-steps .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.life-steps .who { color: var(--muted); }
+.life-steps .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.life-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+@media (max-width: 760px) { .life-t:not(.on) span { display: none; } .life-steps li { grid-template-columns: 24px 1fr; } .life-steps .who, .life-steps .when { grid-column: 2; } }
 #source-title { outline: none; }
 .src-kpis { padding: 12px 12px 0; margin-bottom: 0; }
 .charts.one { grid-template-columns: 1fr; }
@@ -889,6 +905,8 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     <h3 class="sub">{% trans "Triage" %} <span class="muted">{% trans "kanıtlar ve öneri; karar senin" %}</span></h3>
     <div id="incd-triage-head" class="tri-head"></div>
     <ul id="incd-triage" class="flow"></ul>
+    <h3 class="sub">{% trans "Saldırı yaşam döngüsü" %} <span class="muted">{% trans "MITRE ATT&CK taktikleri, bu saldırı ve ilişkili saldırılar sırasıyla" %}</span></h3>
+    <div id="incd-life" class="life"></div>
     <h3 class="sub">{% trans "İlişkili incident'ler" %} <span class="muted">{% trans "aynı hedef, farklı kaynak IP, yakın zaman — kesin bir karar değil" %}</span></h3>
     <div class="table-wrap">
       <table>
@@ -1133,13 +1151,13 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     <h2>
       <span><span id="attck-title">{% trans "MITRE ATT&CK Matrisi" %}</span> <small id="attck-sub"></small></span>
     </h2>
-    <p class="soc-intro">{% blocktrans %}Sensörün TANIDIĞI tekniklerin (bkz. core/attck.py) gerçek trafikte tüm zamanlardaki tetiklenme durumu. Kapsama oranı MITRE'nin tüm enterprise matrisine göre DEĞİL, yalnızca sistemin tanıdığı teknik sayısına göre hesaplanır — kapsamımızı abartmayan dürüst bir oran. Boş taktikler, sensörün henüz o aşamayı tespit edemediğini açıkça gösterir.{% endblocktrans %}</p>
+    <p class="soc-intro">{% trans "Sensörün tanıdığı tekniklerin gerçek trafikte bugüne kadar tetiklenip tetiklenmediği. Kapsama oranı MITRE'nin bütün matrisine göre değil, sistemin tanıdığı teknik sayısına göre hesaplanır. Boş taktikler, sensörün o aşamayı henüz göremediğini gösterir; saldırı tekrarları sayılmaz." %}</p>
     <div id="attck-msg" class="empty" role="status" hidden></div>
     <div id="attck-body" hidden>
       <div class="kpis" id="attck-kpis"></div>
       <div class="table-wrap">
         <table id="attck-table" aria-label="{% trans 'MITRE ATT&CK taktik kapsaması' %}">
-          <thead><tr><th>{% trans "Taktik" %}</th><th>{% trans "Teknik" %}</th><th>{% trans "Durum" %}</th><th>{% trans "Tetiklenme" %}</th><th>{% trans "Son görülme" %}</th></tr></thead>
+          <thead><tr><th>{% trans "Taktik" %}</th><th>{% trans "Teknik" %}</th><th>{% trans "Durum" %}</th><th>{% trans "Tetiklenme" %}</th><th>{% trans "Son görülme" %}</th><th>{% trans "Son incident" %}</th></tr></thead>
           <tbody id="attck-rows"></tbody>
         </table>
       </div>
@@ -3335,6 +3353,62 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
   }
 
+  // MITRE ATT&CK Enterprise taktiklerinin arayüz dilindeki adları (core/attck.py:TACTIC_ORDER ile aynı anahtarlar).
+  const TACTIC_NAME = {
+    'Reconnaissance': gettext('Ön keşif'), 'Resource Development': gettext('Kaynak geliştirme'),
+    'Initial Access': gettext('İlk erişim'), 'Execution': gettext('Çalıştırma'), 'Persistence': gettext('Kalıcılık'),
+    'Privilege Escalation': gettext('Yetki yükseltme'), 'Defense Evasion': gettext('Savunmadan kaçınma'),
+    'Credential Access': gettext('Kimlik bilgisi erişimi'), 'Discovery': gettext('Keşif'),
+    'Lateral Movement': gettext('Yanal hareket'), 'Collection': gettext('Toplama'),
+    'Command and Control': gettext('Komuta ve kontrol'), 'Exfiltration': gettext('Veri sızdırma'), 'Impact': gettext('Etki'),
+  };
+  const tacticName = (t) => TACTIC_NAME[t] || t;
+
+  // Incident ayrıntısı: saldırı yaşam döngüsü. 14 taktik bir çizgi üzerinde; bu saldırının geçtiği aşamalar
+  // dolu, ilişkili saldırılarınki boş daire, içlerinde sıra numarası. Altında adımlar zamana göre.
+  function renderLifecycle(life) {
+    const box = $('incd-life');
+    if (!life || !life.steps.length) {
+      box.replaceChildren(el('p', { cls: 'empty', text: gettext('Bu saldırının olayları bilinen bir MITRE tekniğine eşlenmedi.') }));
+      return;
+    }
+    const byTactic = new Map();
+    life.steps.forEach((st, i) => {
+      const cur = byTactic.get(st.tactic) || { nums: [], this: false };
+      cur.nums.push(i + 1);
+      cur.this = cur.this || st.this;
+      byTactic.set(st.tactic, cur);
+    });
+    const track = el('div', { cls: 'life-track', attrs: { role: 'img', 'aria-label': gettext('Saldırının MITRE ATT&CK taktikleri üzerindeki yolu') } },
+      ...life.tactics.map((t) => {
+        const hit = byTactic.get(t);
+        // Noktada aşamanın ilk sıra numarası; aynı taktiğe düşen bütün adımlar ipucunda ve listede.
+        const cell = el('div', { cls: 'life-t' + (hit ? ' on' : '') + (hit && !hit.this ? ' rel' : '') },
+          el('i', { text: hit ? String(hit.nums[0]) : '' }), el('span', { text: tacticName(t) }));
+        cell.title = tacticName(t) + (tacticName(t) !== t ? ' (' + t + ')' : '')
+          + (hit ? ' · ' + interpolate(gettext('adım %(list)s'), { list: hit.nums.join(', ') }, true) : '');
+        return cell;
+      }));
+    const steps = el('ol', { cls: 'life-steps' }, ...life.steps.map((st, i) => {
+      let who;
+      if (st.this) {
+        who = el('span', { cls: 'who', text: interpolate(ngettext('bu saldırı · %(ip)s · %(n)s olay', 'bu saldırı · %(ip)s · %(n)s olay', st.events), { ip: st.source_ip, n: st.events }, true) });
+      } else {
+        const link = el('button', { cls: 'linkbtn', attrs: { type: 'button' }, text: `#${st.incident_id} · ${st.source_ip}` });
+        link.addEventListener('click', () => openIncident(st.incident_id));
+        who = el('span', { cls: 'who' }, document.createTextNode(gettext('ilişkili') + ' '), link);
+      }
+      return el('li', {},
+        el('span', { cls: 'n', text: String(i + 1) }),
+        el('span', {}, el('b', { text: tacticName(st.tactic) }), document.createTextNode(` · ${st.technique.id} ${st.technique.name}`)),
+        who,
+        el('span', { cls: 'when', text: fmtTime(st.first_seen) }));
+    }));
+    const empty = life.tactics.length - byTactic.size;
+    const note = el('p', { cls: 'life-note', text: interpolate(gettext('%(n)s taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı oraya ulaşmadı.'), { n: empty }, true) });
+    box.replaceChildren(track, steps, note);
+  }
+
   let attckData = null;
   let attckLoaded = false;
   let attckBusy = false;
@@ -3350,19 +3424,26 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     for (const t of d.tactics) {
       if (t.techniques.length === 0) {
         rows.push(el('tr', {},
-          el('td', { text: t.tactic }),
+          el('td', { text: tacticName(t.tactic), attrs: { title: t.tactic } }),
           el('td', { cls: 'mono', text: '—' }),
           el('td', {}, chip([gettext('Henüz kapsanmıyor'), 'muted'])),
+          el('td', { cls: 'mono', text: '—' }),
           el('td', { cls: 'mono', text: '—' }),
           el('td', { cls: 'mono', text: '—' })));
       } else {
         for (const tech of t.techniques) {
+          let last = el('span', { cls: 'mono', text: '—' });
+          if (tech.last_incident) {
+            last = el('button', { cls: 'linkbtn', attrs: { type: 'button' }, text: `#${tech.last_incident.id} · ${tech.last_incident.source_ip}` });
+            last.addEventListener('click', () => openIncident(tech.last_incident.id));
+          }
           rows.push(el('tr', {},
-            el('td', { text: t.tactic }),
+            el('td', { text: tacticName(t.tactic), attrs: { title: t.tactic } }),
             el('td', { text: `${tech.id} ${tech.name}` }),
             el('td', {}, tech.covered ? chip([gettext('Kapsanıyor'), 'ok']) : chip([gettext('Hiç tetiklenmedi'), 'warn'])),
             el('td', { cls: 'mono', text: tech.incident_count }),
-            el('td', { cls: 'mono', text: tech.last_seen ? fmtTime(tech.last_seen) : '—' })));
+            el('td', { cls: 'mono', text: tech.last_seen ? fmtTime(tech.last_seen) : '—' }),
+            el('td', {}, last)));
         }
       }
     }
@@ -3625,7 +3706,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     $('incd-events').textContent = '…';
     $('incd-span').textContent = '—';
     $('incd-risk').textContent = '—';
-    for (const b of ['incd-runs', 'incd-events-body', 'incd-actions-body', 'incd-related-body', 'incd-btns', 'incd-triage', 'incd-triage-head', 'incd-decision']) $(b).replaceChildren();
+    for (const b of ['incd-runs', 'incd-events-body', 'incd-actions-body', 'incd-related-body', 'incd-btns', 'incd-triage', 'incd-triage-head', 'incd-decision', 'incd-life']) $(b).replaceChildren();
     incidentMessage(gettext('Yükleniyor…'));
     const card = $('incd-card');
     card.hidden = false;
@@ -5120,6 +5201,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     renderDecision(d);
     renderTriage(d.triage);
 
+    renderLifecycle(d.lifecycle);
     $('incd-related-empty').hidden = d.related_incidents.length > 0;
     $('incd-related-body').replaceChildren(...d.related_incidents.map((r) => {
       const btn = el('button', { cls: 'btn small', text: gettext('Aç'), attrs: { type: 'button', 'aria-label': interpolate(gettext('Incident %(id)s ayrıntısı'), { id: r.incident_id }, true) } });

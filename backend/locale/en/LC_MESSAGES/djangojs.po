@@ -1939,3 +1939,65 @@ msgstr[1] "%(n)s detections · about %(time)s at ×%(speed)s"
 
 msgid "saldırı tekrarı, eylemler uygulanmaz"
 msgstr "attack replay, actions are not applied"
+
+msgid "%(n)s taktikte iz yok: sensör bu aşamaları henüz tanımıyor ya da saldırı oraya ulaşmadı."
+msgstr "No trace in %(n)s tactics: the sensor doesn't recognize these stages yet, or the attack didn't reach them."
+
+msgid "Bu saldırının olayları bilinen bir MITRE tekniğine eşlenmedi."
+msgstr "This attack's events don't map to a known MITRE technique."
+
+msgid "Etki"
+msgstr "Impact"
+
+msgid "Kalıcılık"
+msgstr "Persistence"
+
+msgid "Kaynak geliştirme"
+msgstr "Resource Development"
+
+msgid "Keşif"
+msgstr "Discovery"
+
+msgid "Kimlik bilgisi erişimi"
+msgstr "Credential Access"
+
+msgid "Komuta ve kontrol"
+msgstr "Command and Control"
+
+msgid "Saldırının MITRE ATT&CK taktikleri üzerindeki yolu"
+msgstr "The attack's path across MITRE ATT&CK tactics"
+
+msgid "Savunmadan kaçınma"
+msgstr "Defense Evasion"
+
+msgid "Toplama"
+msgstr "Collection"
+
+msgid "Veri sızdırma"
+msgstr "Exfiltration"
+
+msgid "Yanal hareket"
+msgstr "Lateral Movement"
+
+msgid "Yetki yükseltme"
+msgstr "Privilege Escalation"
+
+msgid "ilişkili"
+msgstr "related"
+
+msgid "Çalıştırma"
+msgstr "Execution"
+
+msgid "Ön keşif"
+msgstr "Reconnaissance"
+
+msgid "İlk erişim"
+msgstr "Initial Access"
+
+msgid "bu saldırı · %(ip)s · %(n)s olay"
+msgid_plural "bu saldırı · %(ip)s · %(n)s olay"
+msgstr[0] "this attack · %(ip)s · %(n)s event"
+msgstr[1] "this attack · %(ip)s · %(n)s events"
+
+msgid "adım %(list)s"
+msgstr "step %(list)s"

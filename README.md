@@ -494,6 +494,14 @@ olarak servis edilse de kaynakta ayrılar:
   (ör. 1/2 = %50) — aksi halde ~200 teknikten 2'si gibi yanıltıcı/anlamsız bir oran çıkardı. Boş
   taktikler sensörün henüz o aşamayı tespit edemediğini dürüstçe gösterir; uydurulmuş bir teknik
   satırı yoktur.
+  Taktik adları arayüz dilinde gösterilir; her tekniğin satırında en son gerçek incident'e giden bir
+  bağlantı vardır (`last_incident`). Saldırı tekrarları sayılmaz.
+- **Saldırı yaşam döngüsü** (incident ayrıntısında, `core/attck.py:lifecycle`): 14 taktik bir çizgi
+  üzerinde soldan sağa durur; bu saldırının geçtiği aşamalar dolu, ilişkili saldırılarınki (aynı hedef,
+  başka IP, yakın zaman; `core/correlation.py`) boş daireyle işaretlenir. Altında adımlar zamana göre
+  sıralanır: taktik, teknik, kim (bu saldırı ya da ilişkili incident'e bağlantı), ilk görülme. Taktikler
+  incident'in özet türünden değil olaylarının saldırı türlerinden çıkar; aynı IP önce tarayıp sonra parola
+  denediyse iki aşama da görünür. Tanınmayan türler uydurulmaz.
 - **Saldırı tekrarı** (Araçlar altında, `core/replay.py`): laboratuvarda kaydedilmiş bir saldırıyı
   (`core/sample_logs/`: 17 Kasım ve 24 Aralık kayıtları) panelden "Oynat" ile gerçek hattan geçirir.
   Kayıt sensörün aynı kodundan geçer (`sensor/`: zeek_reader → features → rules, isteğe bağlı XGBoost +
@@ -1070,7 +1078,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1063 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1067 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

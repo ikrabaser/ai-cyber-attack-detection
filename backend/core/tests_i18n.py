@@ -311,7 +311,7 @@ class LanguageSwitchTests(TestCase):
         self.assertIn(">Tactic<", body)
         self.assertIn(">Technique<", body)
         self.assertIn(">Triggers<", body)
-        self.assertIn("the sensor RECOGNIZES", body)
+        self.assertIn("the techniques the sensor recognizes", body)
 
     def test_loganalyzer_tab_static_chrome_translates(self):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})

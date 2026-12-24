@@ -502,6 +502,14 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   recognizes (e.g. 1/2 = 50%) — otherwise it would produce a misleading/meaningless ratio like 2 out of
   ~200 techniques. Empty tactics honestly show that the sensor cannot yet detect that stage; there is no
   fabricated technique row.
+  Tactic names are shown in the interface language; each technique row links to the latest real incident
+  (`last_incident`). Attack replays are not counted.
+- **Attack lifecycle** (in the incident detail, `core/attck.py:lifecycle`): the 14 tactics sit on a line from
+  left to right; stages this attack went through are filled, those of related attacks (same target, another
+  IP, close in time; `core/correlation.py`) are hollow circles. Below, the steps are listed in time order:
+  tactic, technique, who (this attack or a link to the related incident), first seen. Tactics come from the
+  attack types of the incident's events, not its summary type; if one IP scanned and then tried passwords,
+  both stages show. Unknown types are not invented.
 - **Attack replay** (under Tools, `core/replay.py`): plays an attack recorded in the lab
   (`core/sample_logs/`: the 17 November and 24 December recordings) through the real pipeline with "Play".
   The recording goes through the sensor's own code (`sensor/`: zeek_reader → features → rules, optionally
@@ -1116,7 +1124,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1063 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1067 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).
