@@ -5516,18 +5516,22 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       }
     } else {
       $('soc-world').toggleAttribute('hidden',true);
-      const sources=counts('source_ip').slice(0,8).map(x=>x[0]);
-      const targets=counts('target_host').slice(0,8).map(x=>x[0]);
-      const positions=(list,x)=>new Map(list.map((k,i)=>[k,[x,100+(i+.5)*300/Math.max(1,list.length)]]));
-      const src=positions(sources,240),dst=positions(targets,960),pairs=new Set();
-      for(const e of rows){const target=String(e.target_host||gettext('Bilinmiyor')),key=JSON.stringify([e.source_ip,target]);if(!src.has(e.source_ip)||!dst.has(target)||pairs.has(key))continue;pairs.add(key);soc.routes.push({...e,from:src.get(e.source_ip),to:dst.get(target)});if(soc.routes.length>=24)break;}
+      const sources=counts('source_ip').slice(0,SOC_LOCAL_MAX).map(x=>x[0]);
+      const targets=counts('target_host').slice(0,SOC_LOCAL_MAX).map(x=>x[0]);
+      const positions=(list,x)=>new Map(list.map((k,i)=>[k,[x,92+(i+.5)*316/Math.max(1,list.length)]]));
+      const src=positions(sources,240),dst=positions(targets,960),pairs=new Map();
+      // Her kaynak–hedef çifti tek çizgi; çizginin kalınlığı ve üstündeki nokta sayısı o çiftin olay sayısından gelir
+      // (n), canlı gelen olay o çizgide bir kez parlak bir dalga çıkarır (ids → live).
+      for(const e of rows){const target=String(e.target_host||gettext('Bilinmiyor')),key=JSON.stringify([e.source_ip,target]);if(!src.has(e.source_ip)||!dst.has(target))continue;const route=pairs.get(key);if(route){route.n+=1;route.ids.push(e.id);continue;}if(pairs.size>=40)continue;const r={...e,from:src.get(e.source_ip),to:dst.get(target),n:1,ids:[e.id]};pairs.set(key,r);soc.routes.push(r);}
       soc.nodes=[...src].map(([label,p])=>({label,p,ip:label})).concat([...dst].map(([label,p])=>({label,p})));
-      $('soc-map-count').textContent=interpolate(gettext('%(n)s %(kind)s olay · %(pairs)s kaynak–hedef çifti · En çok 8 kaynak / 8 hedef'), { n: rows.length, kind: soc.demo?gettext('örnek'):gettext('yüklenen'), pairs: soc.routes.length }, true);
+      $('soc-map-count').textContent=interpolate(gettext('%(n)s %(kind)s olay · %(pairs)s kaynak–hedef çifti · nokta sıklığı olay sayısını gösterir · en çok %(max)s kaynak / %(max)s hedef'), { n: rows.length, kind: soc.demo?gettext('örnek'):gettext('yüklenen'), pairs: soc.routes.length, max: SOC_LOCAL_MAX }, true);
       if(!rows.length){empty.hidden=false;empty.append(el('strong',{text:gettext('Olay bekleniyor.')}),document.createTextNode(gettext('Sensör verisi geldiğinde bağlantılar burada görünecek.')));}
     }
     socV2Refresh();
     socDraw();
   }
+  const SOC_LOCAL_MAX = 12;   // yerel ağ görünümünde en çok kaç kaynak ve kaç hedef
+  const SOC_BURST_MS = 2600; // canlı yeni olayın çizgide parlak dalgası ne kadar sürer
   function socDraw() {
     if(soc.tab!=='overview')return;
     const canvas=$('soc-canvas'),rect=canvas.getBoundingClientRect();if(!rect.width)return;
@@ -5546,9 +5550,22 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     soc.routes.forEach((e,i)=>{
       const a=e.from,b=e.to,q=[(a[0]+b[0])/2,Math.max(45,Math.min(a[1],b[1])-(soc.mode==='global'?70:30+i%4*14))];
       const color={high:socPaint.high,medium:socPaint.medium,low:socPaint.low}[e.risk_level]||socPaint.low;
-      c.strokeStyle=color;c.globalAlpha=document.documentElement.dataset.theme==='light'?.68:.42;c.lineWidth=1.25;c.beginPath();c.moveTo(...a);c.quadraticCurveTo(...q,...b);c.stroke();
-      if(!reduce){const t=(phase+i*.19)%1; c.globalAlpha=.9;c.lineWidth=2;c.beginPath();for(let k=0;k<=10;k++){const p=point(a,b,q,Math.max(0,t-k*.008));if(!k)c.moveTo(...p);else c.lineTo(...p);}c.stroke();const p=point(a,b,q,t);c.fillStyle=color;c.beginPath();c.arc(...p,2.8,0,Math.PI*2);c.fill();
-      const r=5+(phase*1.7+i*.17)%1*23;c.globalAlpha=.45*(1-(r-5)/23);c.beginPath();c.arc(...b,r,0,Math.PI*2);c.stroke();}
+      // Yoğunluk: olay sayısı arttıkça çizgi biraz kalınlaşır ve üstünde daha çok nokta dolaşır (1–4, log ölçek).
+      const n=e.n||1,weight=Math.min(1.6,Math.log2(n)*.45),pulses=Math.min(4,1+Math.floor(Math.log2(n)));
+      c.strokeStyle=color;c.globalAlpha=document.documentElement.dataset.theme==='light'?.68:.42;c.lineWidth=1.15+weight;c.beginPath();c.moveTo(...a);c.quadraticCurveTo(...q,...b);c.stroke();
+      if(!reduce){
+        for(let j=0;j<pulses;j++){const t=(phase+i*.19+j/pulses)%1; c.globalAlpha=.9;c.lineWidth=2;c.beginPath();for(let k=0;k<=10;k++){const p=point(a,b,q,Math.max(0,t-k*.008));if(!k)c.moveTo(...p);else c.lineTo(...p);}c.stroke();const p=point(a,b,q,t);c.fillStyle=color;c.beginPath();c.arc(...p,2.8,0,Math.PI*2);c.fill();}
+        const r=5+(phase*1.7+i*.17)%1*23;c.globalAlpha=.45*(1-(r-5)/23);c.lineWidth=1.25;c.beginPath();c.arc(...b,r,0,Math.PI*2);c.stroke();
+        // Canlı yeni olay: kaynaktan hedefe hızlı, kalın bir dalga ve hedefte büyük bir halka.
+        let since=0;for(const id of e.ids||[]){const at=live.get('e:'+id);if(at&&at>since)since=at;}
+        const age=since?Date.now()-since:Infinity;
+        if(age<SOC_BURST_MS){
+          const bt=Math.min(1,age/1100);c.globalAlpha=1;c.lineWidth=3.2;c.strokeStyle=color;c.beginPath();
+          for(let k=0;k<=22;k++){const p=point(a,b,q,Math.max(0,bt-k*.012));if(!k)c.moveTo(...p);else c.lineTo(...p);}c.stroke();
+          const head=point(a,b,q,bt);c.fillStyle=color;c.beginPath();c.arc(...head,4.2,0,Math.PI*2);c.fill();
+          if(bt>=1){const f=(age-1100)/(SOC_BURST_MS-1100),rr=6+f*34;c.globalAlpha=.8*(1-f);c.lineWidth=2;c.beginPath();c.arc(...b,rr,0,Math.PI*2);c.stroke();}
+        }
+      }
       c.globalAlpha=1;
     });
     // Place one label per endpoint; prefer readable offsets rather than overlaps.
@@ -5556,7 +5573,9 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     for(const n of soc.nodes){const key=JSON.stringify([n.label,Math.round(n.p[0]*10),Math.round(n.p[1]*10)]);if(!seenNodes.has(key)){seenNodes.add(key);uniqueNodes.push(n);}}
     const taken=[];
     soc.labelHits=[];
-    c.font='12px '+getComputedStyle(document.body).fontFamily;c.textAlign='left';
+    // 8'den çok kaynak ya da hedef varsa etiketler biraz küçülür ki satırlar sığsın.
+    const dense=soc.mode==='local'&&uniqueNodes.length>16,lh=dense?20:24,ty=dense?14:16;
+    c.font=(dense?'11px ':'12px ')+getComputedStyle(document.body).fontFamily;c.textAlign='left';
     const overlaps=(a,b)=>a.x<b.x+b.w+6&&a.x+a.w+6>b.x&&a.y<b.y+b.h+5&&a.y+a.h+5>b.y;
     const dots=uniqueNodes.map(n=>({x:n.p[0]-7,y:n.p[1]-7,w:14,h:14}));
     uniqueNodes.forEach(n=>{
@@ -5564,9 +5583,9 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       c.beginPath();c.arc(...n.p,4.5,0,Math.PI*2);c.fill();c.stroke();
       const name=soc.demo?n.label:socName(n.label);
       const text=name.length>36?name.slice(0,33)+'…':name;
-      const width=c.measureText(text).width+16,height=24,[nx,ny]=n.p;
+      const width=c.measureText(text).width+(dense?12:16),height=lh,[nx,ny]=n.p,hh=lh/2;
       const left=soc.mode==='local'&&nx<600;
-      const offsets=left?[[-width-13,-12],[13,-12],[-width-13,-40],[13,20],[-width-13,20],[13,-40]]:[[13,-12],[13,20],[-width-13,-12],[13,-40],[-width-13,20],[-width-13,-40],[13,48],[-width-13,-68]];
+      const offsets=left?[[-width-13,-hh],[13,-hh],[-width-13,-hh-lh-4],[13,hh+4],[-width-13,hh+4],[13,-hh-lh-4]]:[[13,-hh],[13,hh+4],[-width-13,-hh],[13,-hh-lh-4],[-width-13,hh+4],[-width-13,-hh-lh-4],[13,hh+lh+8],[-width-13,-hh-2*lh-8]];
       let box=null;
       for(const [dx,dy] of offsets){const candidate={x:nx+dx,y:ny+dy,w:width,h:height};if(candidate.x<10||candidate.x+width>1190||candidate.y<40||candidate.y+height>450)continue;if(taken.some(b=>overlaps(candidate,b))||dots.some(b=>overlaps(candidate,b)))continue;box=candidate;break;}
       if(!box)return; // Endpoint and accessible connection list remain available.
@@ -5574,7 +5593,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       const anchorX=box.x>nx?box.x:box.x+box.w,anchorY=Math.max(box.y+5,Math.min(ny,box.y+box.h-5));
       c.globalAlpha=.5;c.strokeStyle=socPaint.nodeLine;c.lineWidth=.7;c.beginPath();c.moveTo(nx,ny);c.lineTo(anchorX,anchorY);c.stroke();c.globalAlpha=1;
       c.fillStyle=socPaint.labelBg;c.beginPath();c.roundRect(box.x,box.y,box.w,box.h,3);c.fill();
-      c.fillStyle=socPaint.text;c.fillText(text,box.x+8,box.y+16);
+      c.fillStyle=socPaint.text;c.fillText(text,box.x+(dense?6:8),box.y+ty);
       soc.labelHits.push({...box,node:n});
     });
   }

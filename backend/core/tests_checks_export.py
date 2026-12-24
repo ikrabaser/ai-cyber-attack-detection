@@ -257,9 +257,11 @@ class ExportDecisionsTests(TestCase):
     def test_since_accepts_a_bare_date(self):
         inc = make_incident("203.0.113.12")
         incidents.decide(inc.pk, self.user, "confirm")
-        tomorrow = (timezone.now() + timedelta(days=1)).date()
+        # --since'teki çıplak tarih yerel saat dilimine göre okunur; "yarın" da yerel takvimden hesaplanmalı
+        # (UTC'den hesaplanırsa İstanbul'da gece 00:00-03:00 arası test yanlışlıkla kırılır).
+        tomorrow = timezone.localdate() + timedelta(days=1)
         self.assertEqual(self.rows("--since", str(tomorrow)), [])
-        yesterday = (timezone.now() - timedelta(days=1)).date()
+        yesterday = timezone.localdate() - timedelta(days=1)
         self.assertEqual(len(self.rows("--since", str(yesterday))), 1)
 
     def test_since_accepts_a_full_datetime(self):

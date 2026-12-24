@@ -2001,3 +2001,6 @@ msgstr[1] "this attack · %(ip)s · %(n)s events"
 
 msgid "adım %(list)s"
 msgstr "step %(list)s"
+
+msgid "%(n)s %(kind)s olay · %(pairs)s kaynak–hedef çifti · nokta sıklığı olay sayısını gösterir · en çok %(max)s kaynak / %(max)s hedef"
+msgstr "%(n)s %(kind)s events · %(pairs)s source–target pairs · dot frequency shows the event count · up to %(max)s sources / %(max)s targets"
