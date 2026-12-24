@@ -54,3 +54,8 @@ class PanelNavigationTests(TestCase):
         body = self.client.get("/panel/").content.decode()
         for label in (">Assets<", ">Tools<", ">Scenarios<", ">Zeek log<", ">Attack replay<", 'id="source-close">Back<'):
             self.assertIn(label, body)
+
+    def test_wide_tables_use_full_width_sections(self):
+        # Olaylar, Incident'ler ve Eylemler tabloları solda boş bir sütun bırakmadan tam genişlikte.
+        self.assertEqual(self.body.count('<section class="card wide"'), 3)
+        self.assertIn('<section class="card wide" id="inc-card"', self.body)

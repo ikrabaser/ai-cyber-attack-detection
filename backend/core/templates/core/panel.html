@@ -435,6 +435,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 #soc-heading .soc-eyebrow { display: none; }
 #soc-title { margin: 0; font-size: 40px; line-height: 1.12; font-weight: 600; letter-spacing: -.035em; }
 #soc-subtitle { margin: 8px 0 0; font-size: 19px; line-height: 1.4; color: var(--muted); }
+#soc-heading { margin-bottom: 40px; }
+:root .kpis { margin-top: 0; }
+:root .kpis.src-kpis, :root section.card .kpis { margin-top: 0; }
 .soc-controls { gap: 18px; }
 :root .soc-controls .btn, :root .soc-controls .btn.active { border: 0; background: none; padding: 0; font-size: 14px; color: var(--muted); }
 :root .soc-controls .btn:hover { color: var(--text); }
@@ -535,6 +538,19 @@ section.card > h2 .btn { font-weight: 400; }
 .filters label { font-size: 12px; font-weight: 600; }
 .filters input, .filters select { border-radius: 10px; padding: 8px 12px; font-size: 14px; background: none; }
 .kpis.src-kpis, :root .src-kpis { margin: 0 0 32px; }
+/* Geniş tablolar (Olaylar, Incident'ler, Eylemler): başlık üstte, tablo tam genişlikte, satırlar sık */
+section.card.wide { display: block; }
+section.card.wide > h2 { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 6px 14px; margin-bottom: 24px; }
+section.card.wide > h2 small { display: inline; margin: 0; }
+section.card.wide > h2 > span { display: inline; }
+section.card.wide > h2 .seg { margin-left: auto; }
+:root section.card.wide td { padding-top: 9px; padding-bottom: 9px; font-size: 14px; }
+section.card.wide .bar { width: 44px; }
+.linkbtn.quiet { color: var(--muted); }
+.linkbtn.quiet:hover { color: var(--text); }
+/* Tema seçici: düz yazı, ok yok; tıklayınca seçenekler yine açılır */
+header.top .soc-theme select { appearance: none; -webkit-appearance: none; background: none; }
+header.top .soc-theme select:hover { color: var(--text); }
 /* Araçlar: Senaryolar, Zeek log, Saldırı tekrarı */
 #scenario-card { display: block; }
 #scenario-card .sl-head { padding: 0 0 0; }
@@ -650,7 +666,7 @@ section.card > h2 .btn { font-weight: 400; }
     <div id="flow-empty" class="empty" hidden>{% trans "Henüz adım yok. Sensör bir olay gönderdiğinde akış burada belirir." %}</div>
   </section>
 
-  <section class="card" id="inc-card" aria-labelledby="inc-title">
+  <section class="card wide" id="inc-card" aria-labelledby="inc-title">
     <h2>
       <span id="inc-title">{% trans "Incident'ler" %} <small id="inc-sub">{% trans "aynı kaynağın olayları tek saldırı olarak" %}</small></span>
       <span class="seg" role="group" aria-label="{% trans 'Incident listesi' %}">
@@ -1154,7 +1170,7 @@ section.card > h2 .btn { font-weight: 400; }
     </details>
   </section>
 
-  <section class="card">
+  <section class="card wide">
     <h2>{% trans "Eylemler" %} <small id="actions-count"></small></h2>
     <div class="table-wrap">
       <table>
@@ -1165,7 +1181,7 @@ section.card > h2 .btn { font-weight: 400; }
     <div id="actions-empty" class="empty" hidden>{% trans "Henüz eylem yok." %}</div>
   </section>
 
-  <section class="card">
+  <section class="card wide">
     <h2>{% trans "Olaylar" %} <small id="events-count"></small></h2>
     <form id="filters" class="filters" autocomplete="off" aria-label="{% trans 'Olay filtreleri' %}">
       <label>{% trans "Kaynak IP (önek)" %}
@@ -1734,7 +1750,8 @@ section.card > h2 .btn { font-weight: 400; }
 
   // Tıklanabilir özet: olay ayrıntısını (model/otomatik kodlayıcı görüşleri dahil) açan aynı pencereyi tetikler.
   function summaryButton(e) {
-    const b = el('button', { cls: 'linkbtn', text: e.summary || '—', title: (e.summary || '') + ' · ' + gettext('Olay ayrıntısını aç'), attrs: { type: 'button' } });
+    // Özet yoksa (ajan henüz bakmadı ya da sensör neden yazmadı) boş çizgi yerine ayrıntıya giden sade bir bağlantı.
+    const b = el('button', { cls: e.summary ? 'linkbtn' : 'linkbtn quiet', text: e.summary || gettext('Ayrıntı'), title: (e.summary || '') + ' · ' + gettext('Olay ayrıntısını aç'), attrs: { type: 'button' } });
     b.addEventListener('click', () => socPickEvent(e, b));
     return b;
   }
