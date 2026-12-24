@@ -363,6 +363,7 @@ class ClaudeAgent:
         # (eşzamanlı incelemeler arası karışma) riski yok.
         self.last_trace = None
         self.last_route = None
+        self.last_usage = None
         self._ran_tools = False
 
     def _route(self, event):
@@ -435,6 +436,7 @@ class ClaudeAgent:
                 results.append((call_id, json.dumps(result, ensure_ascii=False, default=str)))
             session.add_tool_results(results)
         self.last_trace = trace
+        self.last_usage = dict(session.usage)
         return final_text or "Ajan bir özet üretmedi (araç turu sınırına ulaşıldı)."
 
 

@@ -585,6 +585,7 @@ class CopilotAgent:
         streamed_any = False
         ran_tools = False
         attempt_routes = [route]
+        usage = {"input": 0, "output": 0}
         while attempt_routes:
             route = attempt_routes.pop(0)
             session = llm.open_session(route, _system_prompt(mode) + _language_note(language), tools, messages,
@@ -619,6 +620,7 @@ class CopilotAgent:
                         yield trace_entry
                         results.append((call_id, json.dumps(result, ensure_ascii=False, default=str)))
                     session.add_tool_results(results)
+                usage = dict(session.usage)
             except Exception:
                 # Kullanıcı henüz hiçbir şey görmediyse ve hiçbir araç çalışmadıysa (çift öneri
                 # olmasın) aynı soruyu diğer sağlayıcıyla bir kez daha dene.
@@ -637,6 +639,7 @@ class CopilotAgent:
             "text": final_text or "Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?",
             "trace": trace,
             "model": route.describe(),
+            "usage": usage,
         }
 
     def reply(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None, model=None):
@@ -664,7 +667,7 @@ class CopilotAgent:
         kullanıcının paneldeki seçimi; model: o sağlayıcıda seçilen model (bkz. core.llm.chosen_route)."""
         for event in self._run_turns(history, user_message, mode, user, provider, model, language):
             if event["type"] == "done":
-                yield {"type": "done", "mode": event["mode"], "model": event.get("model")}
+                yield {"type": "done", "mode": event["mode"], "model": event.get("model"), "usage": event.get("usage")}
             else:
                 yield event
 

@@ -618,6 +618,24 @@ Panelde incident ayrıntısının "İncelemeler" bölümünde dört ajan yan yan
 ve araç çağrıları. Her ajan bitince canlı akışa bir adım düşer ("Triage ajanı işini bitirdi"). Ajan
 notları Türkçe yazılır.
 
+### Yapay zekâ sekmesi
+
+Panelin "Yapay zekâ" sekmesi (`/panel/api/ai/`, `core/ai_overview.py`) sistemin yapay zekâ tarafını tek
+sayfada toplar:
+
+- **Durum:** olayları hangi ajanın incelediği (ekip, tek ajan ya da kural tabanlı), küçük ve büyük işlerin
+  o an hangi sağlayıcı ve modele gittiği, hangi API anahtarlarının tanımlı olduğu; son 24 saat ya da 7 gün
+  içinde kaç ekip, tek ajan ve kural ajanı incelemesi ile kaç CyberGuard sohbeti yapıldığı.
+- **Ekip:** dört ajanın görevi, model sınıfı, araçları ve seçilen aralıkta kaç kez çalıştığı, atlandığı ya da
+  hata verdiği, ortalama süresi.
+- **Son ekip koşuları:** kaynak, düzey, triage kararı, öneri yapılıp yapılmadığı, toplam süre ve raporun
+  ilk satırları; satırdan ilgili incident'e geçilir.
+- **Kullanım:** model başına çağrı sayısı ile girdi ve çıktı jetonları. Jetonlar sağlayıcının yanıtta
+  bildirdiği kullanımdır; olay incelemeleri (`AnalysisRun.detail["usage"]`, ekipte ajan başına) ve
+  CyberGuard sohbetleri (denetim kaydındaki `used_model`, `tokens_in`, `tokens_out`) birlikte sayılır.
+  Ücret hesaplanmaz.
+- **CyberGuard:** asistanı tam ekran açan düğme.
+
 ### CyberGuard (sohbet tabanlı güvenlik asistanı)
 
 Panelin sağ alt köşesindeki yüzen widget (`core/copilot.py`, `POST /panel/api/copilot/`). Yanıt
@@ -1020,7 +1038,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1041 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1044 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

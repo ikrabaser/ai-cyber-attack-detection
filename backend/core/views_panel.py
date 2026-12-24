@@ -28,7 +28,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
-from . import llm, login_throttle, rbac, remediation_mode, site_pages
+from . import ai_overview, llm, login_throttle, rbac, remediation_mode, site_pages
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -192,6 +192,7 @@ def panel(request):
             "assetsUrl": "/panel/api/assets/",
             "attckMatrixUrl": "/panel/api/attck-matrix/",
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
+            "aiOverviewUrl": "/panel/api/ai/",
             "logSamples": log_analysis.sample_list(),
             "copilotUrl": "/panel/api/copilot/",
             "copilotConversationsUrl": "/panel/api/copilot/conversations/",
@@ -312,6 +313,20 @@ def log_analyzer_view(request):
     audit.record(f"user:{request.user.pk}", "log_analysis", sample or "upload", "ok",
                  windows_examined=result["windows_examined"], detections=len(result["detections"]))
     response = JsonResponse(result)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_view_json
+def ai_overview_view(request):
+    """Yapay zekâ sekmesi: yapılandırma, ekip istatistikleri, son ekip koşuları, model kullanımı
+    (bkz. core/ai_overview.py). ?hours=24 ya da 168."""
+    try:
+        hours = int(request.GET.get("hours", 24))
+    except ValueError:
+        hours = 24
+    response = JsonResponse(ai_overview.overview(hours))
     response["Cache-Control"] = "no-store"
     return response
 
@@ -765,6 +780,7 @@ def copilot_view(request):
     def _stream_inner():
         tool_names = []
         assistant_chunks = []
+        used = {}
         try:
             for event in agent.reply_stream(history, message, mode=mode, user=user,
                                             provider=None if provider == "auto" else provider,
@@ -774,6 +790,7 @@ def copilot_view(request):
                 elif event.get("type") == "delta":
                     assistant_chunks.append(event.get("text", ""))
                 elif event.get("type") == "done":
+                    used = {"model": event.get("model") or {}, "usage": event.get("usage") or {}}
                     # Sohbeti otomatik sakla (bkz. core.copilot_conversations) — elle "kaydet" yok;
                     # bu adım başarısız olursa kullanıcıya görünen sohbet akışını BOZMAZ, yalnızca
                     # loglanır (bkz. module docstring: "sohbetler kaybolmasın" ile "sohbet akışı
@@ -788,8 +805,13 @@ def copilot_view(request):
                     except Exception:  # noqa: BLE001 - kayıt hatası sohbeti kesmemeli
                         log.exception("CyberGuard sohbeti kaydedilemedi")
                 yield _sse_event(event)
+            # Yanıtı fiilen veren model ve jeton kullanımı: Yapay zekâ sekmesindeki kullanım tablosu buradan okur.
             audit.record(f"user:{user.pk}", "cyberguard_chat", "", "ok",
-                         mode=mode, tool_calls=tool_names, provider=provider, model=model or "auto")
+                         mode=mode, tool_calls=tool_names, provider=provider, model=model or "auto",
+                         used_provider=used.get("model", {}).get("provider", ""),
+                         used_model=used.get("model", {}).get("model", ""),
+                         tokens_in=used.get("usage", {}).get("input", 0),
+                         tokens_out=used.get("usage", {}).get("output", 0))
         except Exception as exc:  # noqa: BLE001 - model API hatası akışı çökertmemeli
             log.exception("CyberGuard yanıt üretemedi")
             # Hata türünün adı (ör. NotFoundError: yanlış model adı, AuthenticationError: anahtar)

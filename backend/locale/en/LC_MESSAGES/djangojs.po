@@ -1745,3 +1745,99 @@ msgid "%(n)s araç çağrısı"
 msgid_plural "%(n)s araç çağrısı"
 msgstr[0] "%(n)s tool call"
 msgstr[1] "%(n)s tool calls"
+
+msgid "API anahtarları"
+msgstr "API keys"
+
+msgid "Büyük işler"
+msgstr "Large tasks"
+
+msgid "CyberGuard sohbeti"
+msgstr "CyberGuard chats"
+
+msgid "Ekip incelemesi"
+msgstr "Team investigations"
+
+msgid "Kural ajanı incelemesi"
+msgstr "Rule agent investigations"
+
+msgid "Kural tabanlı ajan (yapay zekâ kapalı)"
+msgstr "Rule-based agent (AI off)"
+
+msgid "Küçük işler"
+msgstr "Small tasks"
+
+msgid "Olay incelemesi"
+msgstr "Event investigation"
+
+msgid "Olayları inceleyen ekip, kullanılan modeller ve kullanım"
+msgstr "The team that investigates events, the models in use and usage"
+
+msgid "Tek ajan incelemesi"
+msgstr "Single-agent investigations"
+
+msgid "Tek yapay zekâ ajanı"
+msgstr "Single AI agent"
+
+msgid "Yapay zekâ"
+msgstr "AI"
+
+msgid "Yapay zekâ ekibi (dört ajan)"
+msgstr "AI team (four agents)"
+
+msgid "Yapay zekâ özeti yüklenemedi: %(msg)s"
+msgstr "Could not load the AI overview: %(msg)s"
+
+msgid "anahtar yok"
+msgstr "no key"
+
+msgid "araç yok, yalnızca notları okur"
+msgstr "no tools, reads the notes only"
+
+msgid "araştır"
+msgstr "investigate"
+
+msgid "büyük model"
+msgstr "large model"
+
+msgid "en yeni %(n)s koşu"
+msgstr "latest %(n)s runs"
+
+msgid "izle"
+msgstr "monitor"
+
+msgid "küçük model"
+msgstr "small model"
+
+msgid "ortalama %(s)s sn"
+msgstr "average %(s)s s"
+
+msgid "tanımlı"
+msgstr "set"
+
+msgid "var"
+msgstr "yes"
+
+msgid "yok"
+msgstr "no"
+
+msgid "yüksek riskte büyük, diğerlerinde küçük model"
+msgstr "large model for high risk, small otherwise"
+
+msgid "Özel ajan"
+msgstr "Custom agent"
+
+msgid "%(n)s kez çalıştı"
+msgid_plural "%(n)s kez çalıştı"
+msgstr[0] "ran %(n)s time"
+msgstr[1] "ran %(n)s times"
+
+msgid "%(n)s kez atlandı"
+msgid_plural "%(n)s kez atlandı"
+msgstr[0] "skipped %(n)s time"
+msgstr[1] "skipped %(n)s times"
+
+msgid "%(n)s kez çalışamadı"
+msgid_plural "%(n)s kez çalışamadı"
+msgstr[0] "failed %(n)s time"
+msgstr[1] "failed %(n)s times"

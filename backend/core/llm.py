@@ -186,6 +186,22 @@ def classify_event(event):
 
 # ---- oturumlar -----------------------------------------------------------------
 
+def _count(usage, *names):
+    """Yanıtın kullanım bilgisinden jeton sayısı (yoksa ya da sayı değilse 0)."""
+    for name in names:
+        value = getattr(usage, name, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return 0
+
+
+def add_usage(total, response):
+    """Bir yanıtın girdi/çıktı jetonlarını toplama ekler (Yapay zekâ sekmesindeki kullanım tablosu için)."""
+    usage = getattr(response, "usage", None)
+    total["input"] += _count(usage, "input_tokens", "prompt_tokens")
+    total["output"] += _count(usage, "output_tokens", "completion_tokens")
+
+
 @dataclass
 class Turn:
     text: str = ""
@@ -217,6 +233,7 @@ class AnthropicSession:
         self.client, self.model, self.system, self.tools = client, model, system, tools
         self.messages = list(messages)
         self.max_tokens = max_tokens
+        self.usage = {"input": 0, "output": 0}
 
     def _kwargs(self):
         return dict(model=self.model, max_tokens=self.max_tokens, system=self.system,
@@ -234,6 +251,7 @@ class AnthropicSession:
         yield "turn", self._finish(response)
 
     def _finish(self, response):
+        add_usage(self.usage, response)
         # Her turda YENİ liste (eski çağrıların gördüğü geçmiş değişmesin).
         self.messages = self.messages + [{"role": "assistant", "content": response.content}]
         text = "".join(b.text for b in response.content if b.type == "text")
@@ -283,6 +301,7 @@ class OpenAISession:
         # Akıl yürüten modellerde düşünme jetonları da bu sınırdan yer; 1024 yetmez.
         self.max_tokens = max(max_tokens, settings.AI_OPENAI_MAX_OUTPUT_TOKENS)
         self.effort = effort
+        self.usage = {"input": 0, "output": 0}
 
     def _kwargs(self):
         kwargs = dict(model=self.model, instructions=self.system, input=self.input,
@@ -314,6 +333,7 @@ class OpenAISession:
         yield "turn", self._finish(response)
 
     def _finish(self, response):
+        add_usage(self.usage, response)
         text, calls = "", []
         new_items = []
         for item in response.output or []:

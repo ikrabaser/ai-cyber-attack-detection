@@ -193,6 +193,7 @@ class TeamAgent:
                     session.add_tool_results(results)
                 record["text"] = text.strip()
                 record["model"] = attempt.describe()
+                record["usage"] = dict(session.usage)
                 break
             except Exception:
                 log.exception("Ekip ajanı başarısız (%s, %s/%s, event #%s)", agent, attempt.provider,

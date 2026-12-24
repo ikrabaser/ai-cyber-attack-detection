@@ -9,6 +9,7 @@ urlpatterns = [
     path("panel/api/remediation-mode/", views_panel.remediation_mode_view),
     path("panel/api/stats/", views_panel.stats_view),
     path("panel/api/ml/", views_panel.ml_report_view),
+    path("panel/api/ai/", views_panel.ai_overview_view),
     path("panel/api/assets/", views_panel.assets_view),
     path("panel/api/attck-matrix/", views_panel.attck_matrix_view),
     path("panel/api/log-analyzer/", views_panel.log_analyzer_view),

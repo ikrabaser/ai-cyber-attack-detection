@@ -631,6 +631,22 @@ In the panel, the "Investigations" part of the incident detail shows the four ag
 duration, note and tool calls. Each finished agent adds a step to the live feed ("Triage agent finished"). The
 agents write their notes in Turkish.
 
+### AI tab
+
+The panel's "AI" tab (`/panel/api/ai/`, `core/ai_overview.py`) brings the AI side of the system onto one page:
+
+- **Status:** which agent investigates events (team, single agent or rule-based), which provider and model small
+  and large tasks currently go to, which API keys are set; how many team, single-agent and rule-agent
+  investigations and CyberGuard chats there were in the last 24 hours or 7 days.
+- **Team:** each of the four agents' job, model class and tools, and how many times it ran, was skipped or failed
+  in the chosen period, with its average duration.
+- **Recent team runs:** source, level, triage decision, whether a proposal was made, total duration and the first
+  lines of the report; each row links to its incident.
+- **Usage:** calls and input/output tokens per model. Tokens are the usage the provider reports in its response;
+  event investigations (`AnalysisRun.detail["usage"]`, per agent for the team) and CyberGuard chats (the audit
+  log's `used_model`, `tokens_in`, `tokens_out`) are counted together. No cost is calculated.
+- **CyberGuard:** a button that opens the assistant full screen.
+
 ### CyberGuard (chat-based security assistant)
 
 A floating widget in the panel's bottom-right corner (`core/copilot.py`, `POST /panel/api/copilot/`). The
@@ -1065,7 +1081,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1041 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1044 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -19,11 +19,11 @@ class PanelNavigationTests(TestCase):
         self.client.force_login(make_operator("nav"))
         self.body = self.client.get("/panel/").content.decode()
 
-    def test_main_nav_has_eight_tabs_in_order(self):
+    def test_main_nav_has_nine_tabs_in_order(self):
         tabs = re.findall(r'data-soc-tab="([a-z]+)"', self.body)
         self.assertEqual(
             tabs,
-            ["overview", "events", "incidents", "actions", "analytics", "ml", "assets", "tools"],
+            ["overview", "events", "incidents", "actions", "analytics", "ml", "ai", "assets", "tools"],
         )
 
     def test_removed_tabs_are_not_in_the_nav(self):

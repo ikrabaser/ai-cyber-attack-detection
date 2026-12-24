@@ -300,6 +300,17 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .copilot-msg-bot .copilot-bubble{border:1px solid var(--line)}
 .llm-line{margin-top:6px;font-size:11.5px;color:var(--muted);white-space:normal}
 #incd-runs{max-height:none}
+.ai-facts{display:grid;grid-template-columns:max-content 1fr;gap:10px 28px;margin:0 0 24px;font-size:14px}
+.ai-facts dt{color:var(--muted)}
+.ai-facts dd{margin:0}
+.ai-facts .off{color:var(--muted)}
+.ai-agents{margin-top:0}
+.ai-agents .team-stats{font-size:12.5px;margin-top:10px;line-height:1.55}
+.ai-agents .team-tools-list{font-size:11.5px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+#ai-runs td.wrap{white-space:normal;min-width:280px;max-width:520px}
+#ai-usage-card th.num,#ai-usage td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ai-note,.ai-lead{font-size:13px;color:var(--muted);max-width:80ch;margin:12px 0 0}
+.ai-lead{font-size:14px;color:var(--text);margin:0 0 16px}
 .team-chain{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:12px 0 4px;border-top:1px solid var(--line);white-space:normal}
 .team-step{padding:12px 16px 12px 0;border-right:1px solid var(--line);margin-right:16px;min-width:0}
 .team-step:last-child{border-right:0;margin-right:0}
@@ -696,6 +707,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 <button type="button" role="tab" data-soc-tab="actions" aria-selected="false">{% trans "Müdahaleler" %}</button>
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">{% trans "Analizler" %}</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">{% trans "Model değerlendirmesi" %}</button>
+<button type="button" role="tab" data-soc-tab="ai" aria-selected="false">{% trans "Yapay zekâ" %}</button>
 <button type="button" role="tab" data-soc-tab="assets" aria-selected="false">{% trans "Varlıklar" %}</button>
 <button type="button" role="tab" data-soc-tab="tools" aria-selected="false">{% trans "Araçlar" %}</button>
 </nav>
@@ -938,6 +950,50 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       <h3 class="sub">{% trans "Okurken dikkat" %}</h3>
       <ul class="ml-notes" id="ml-notes"></ul>
     </div>
+  </section>
+
+  {# ---- Yapay zekâ sekmesi: yapılandırma, ekip, son ekip koşuları, kullanım (bkz. core/ai_overview.py) ---- #}
+  <section class="card ai-sec" id="ai-status-card" aria-labelledby="ai-status-title">
+    <h2>
+      <span><span id="ai-status-title">{% trans "Durum" %}</span> <small>{% trans "olay incelemesi ve modeller" %}</small></span>
+      <span class="seg" role="group" aria-label="{% trans 'Zaman aralığı' %}">
+        <button type="button" class="btn small active" id="ai-h24" aria-pressed="true">{% trans "Son 24 saat" %}</button>
+        <button type="button" class="btn small" id="ai-h168" aria-pressed="false">{% trans "Son 7 gün" %}</button>
+      </span>
+    </h2>
+    <div id="ai-msg" class="empty" role="status" hidden></div>
+    <dl class="ai-facts" id="ai-facts"></dl>
+    <div class="kpis" id="ai-kpis"></div>
+  </section>
+  <section class="card ai-sec" id="ai-team-card" aria-labelledby="ai-team-title">
+    <h2><span><span id="ai-team-title">{% trans "Ekip" %}</span> <small>{% trans "dört uzman ajan, sırayla" %}</small></span></h2>
+    <div class="team-chain ai-agents" id="ai-agents"></div>
+  </section>
+  <section class="card ai-sec" id="ai-runs-card" aria-labelledby="ai-runs-title">
+    <h2><span><span id="ai-runs-title">{% trans "Son ekip koşuları" %}</span> <small id="ai-runs-sub"></small></span></h2>
+    <div class="table-wrap">
+      <table aria-label="{% trans 'Yapay zekâ ekibinin son koşuları' %}">
+        <thead><tr><th>{% trans "Zaman" %}</th><th>{% trans "Kaynak" %}</th><th>{% trans "Düzey" %}</th><th>{% trans "Triage" %}</th><th>{% trans "Öneri" context "yapay zekâ koşusu sütunu" %}</th><th>{% trans "Süre" %}</th><th>{% trans "Rapor" %}</th><th></th></tr></thead>
+        <tbody id="ai-runs"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="ai-runs-empty" hidden>{% trans "Bu aralıkta yapay zekâ ekibi çalışmadı. Ekip, AGENT_BACKEND=core.ai_team.TeamAgent iken sensörden gelen her olayda devreye girer." %}</p>
+  </section>
+  <section class="card ai-sec" id="ai-usage-card" aria-labelledby="ai-usage-title">
+    <h2><span><span id="ai-usage-title">{% trans "Kullanım" %}</span> <small>{% trans "model başına çağrı ve jeton" %}</small></span></h2>
+    <div class="table-wrap">
+      <table aria-label="{% trans 'Model kullanımı' %}">
+        <thead><tr><th>{% trans "Model" %}</th><th>{% trans "Sağlayıcı" %}</th><th class="num">{% trans "Çağrı" %}</th><th class="num">{% trans "Girdi jetonu" %}</th><th class="num">{% trans "Çıktı jetonu" %}</th></tr></thead>
+        <tbody id="ai-usage"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="ai-usage-empty" hidden>{% trans "Bu aralıkta model çağrısı yok." %}</p>
+    <p class="ai-note">{% trans "Jetonlar sağlayıcının yanıtta bildirdiği kullanımdır; olay incelemeleri ve CyberGuard sohbetleri birlikte sayılır. Ücret hesaplanmaz, fiyatlar sağlayıcıya göre değişir." %}</p>
+  </section>
+  <section class="card ai-sec" id="ai-chat-card" aria-labelledby="ai-chat-title">
+    <h2><span><span id="ai-chat-title">CyberGuard</span> <small>{% trans "panel verisini okuyan asistan" %}</small></span></h2>
+    <p class="ai-lead">{% trans "Sorularını panelin canlı verisiyle cevaplar; Müdahale modunda öneri yapabilir, her öneri insan onayı bekler. Model satırından sağlayıcıyı ve modeli seçebilirsin." %}</p>
+    <p><button type="button" class="btn" id="ai-open-chat">{% trans "CyberGuard'ı tam ekran aç" %}</button></p>
   </section>
 
   <section class="card" id="assets-card" aria-labelledby="assets-title">
@@ -2726,6 +2782,117 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     $('assets-sub').textContent = interpolate(gettext('%(n)s cihaz · %(m)s açık bulgu'), { n: d.summary.device_count, m: d.summary.open_finding_count }, true);
   }
 
+  // ---- Yapay zekâ sekmesi (bkz. core/ai_overview.py) ------------------------------------------
+  let aiHours = 24;
+  let aiBusy = false;
+  const AI_BACKEND = {
+    team: gettext('Yapay zekâ ekibi (dört ajan)'),
+    single: gettext('Tek yapay zekâ ajanı'),
+    rules: gettext('Kural tabanlı ajan (yapay zekâ kapalı)'),
+    other: gettext('Özel ajan'),
+  };
+  const AI_PROVIDER = { anthropic: 'Claude', openai: 'OpenAI' };
+  const AI_TIER = {
+    small: gettext('küçük model'), large: gettext('büyük model'),
+    risk: gettext('yüksek riskte büyük, diğerlerinde küçük model'),
+  };
+  const fmtInt = (n) => Number(n || 0).toLocaleString(mlLocale());
+
+  function aiRouteText(r) {
+    return r ? `${AI_PROVIDER[r.provider] || r.provider} · ${r.model}` : gettext('anahtar yok');
+  }
+
+  function renderAi(d) {
+    const c = d.config;
+    const keys = Object.entries(c.providers).map(([p, ok]) =>
+      el('span', { cls: ok ? '' : 'off', text: (AI_PROVIDER[p] || p) + ' ' + (ok ? gettext('tanımlı') : gettext('yok')) }));
+    const keyLine = el('dd');
+    keys.forEach((k, i) => { if (i) keyLine.append(document.createTextNode(' · ')); keyLine.append(k); });
+    $('ai-facts').replaceChildren(
+      el('dt', { text: gettext('Olay incelemesi') }), el('dd', { text: AI_BACKEND[c.agent_backend] || c.agent_backend }),
+      el('dt', { text: gettext('Küçük işler') }), el('dd', { text: aiRouteText(c.routes.small) }),
+      el('dt', { text: gettext('Büyük işler') }), el('dd', { text: aiRouteText(c.routes.large) }),
+      el('dt', { text: gettext('API anahtarları') }), keyLine,
+    );
+    const inv = d.counts.investigations;
+    $('ai-kpis').replaceChildren(
+      assetsKpi(fmtInt(inv.team), gettext('Ekip incelemesi')),
+      assetsKpi(fmtInt(inv.single), gettext('Tek ajan incelemesi')),
+      assetsKpi(fmtInt(inv.rules), gettext('Kural ajanı incelemesi')),
+      assetsKpi(fmtInt(d.counts.chats), gettext('CyberGuard sohbeti')),
+    );
+    const stats = Object.fromEntries(d.agent_stats.map((s) => [s.id, s]));
+    $('ai-agents').replaceChildren(...d.agents.map((a, i) => {
+      const s = stats[a.id] || {};
+      const lines = [interpolate(ngettext('%(n)s kez çalıştı', '%(n)s kez çalıştı', s.done || 0), { n: s.done || 0 }, true)];
+      if (s.avg_ms != null) lines.push(interpolate(gettext('ortalama %(s)s sn'), { s: (s.avg_ms / 1000).toFixed(1) }, true));
+      if (s.skipped) lines.push(interpolate(ngettext('%(n)s kez atlandı', '%(n)s kez atlandı', s.skipped), { n: s.skipped }, true));
+      if (s.failed) lines.push(interpolate(ngettext('%(n)s kez çalışamadı', '%(n)s kez çalışamadı', s.failed), { n: s.failed }, true));
+      return el('div', { cls: 'team-step' },
+        el('div', { cls: 'team-head' }, el('span', { cls: 'team-n', text: String(i + 1) }), el('b', { text: TEAM_AGENT[a.id] || a.id })),
+        el('div', { cls: 'team-role', text: TEAM_AGENT_ROLE[a.id] || '' }),
+        el('div', { cls: 'team-meta', text: AI_TIER[a.tier] || '' }),
+        el('div', { cls: 'team-stats', text: lines.join(' · ') }),
+        el('div', { cls: 'team-tools-list', text: a.tools.length ? a.tools.join(', ') : gettext('araç yok, yalnızca notları okur') }));
+    }));
+    const runs = d.recent_team_runs;
+    $('ai-runs-sub').textContent = runs.length ? interpolate(gettext('en yeni %(n)s koşu'), { n: runs.length }, true) : '';
+    $('ai-runs-empty').hidden = runs.length > 0;
+    $('ai-runs').closest('.table-wrap').hidden = !runs.length;
+    $('ai-runs').replaceChildren(...runs.map((r) => {
+      const open = r.incident_id ? el('button', { cls: 'btn small', text: gettext('Incident'), attrs: { type: 'button' } }) : null;
+      if (open) open.addEventListener('click', () => openIncident(r.incident_id));
+      return el('tr', {},
+        el('td', { text: fmtDateTime(r.started_at) }),
+        el('td', {}, r.source_ip ? ipLink(r.source_ip) : el('span', { text: '—' })),
+        el('td', {}, r.risk_level ? chip(LEVEL[r.risk_level], r.risk_level) : el('span', { text: '—' })),
+        el('td', { text: r.decision === 'monitor' ? gettext('izle') : r.decision === 'investigate' ? gettext('araştır') : '—' }),
+        el('td', { text: r.proposed ? gettext('var') : gettext('yok') }),
+        el('td', { text: interpolate(gettext('%(s)s sn'), { s: (r.duration_ms / 1000).toFixed(1) }, true) }),
+        el('td', { cls: 'wrap', text: r.summary || '—' }),
+        el('td', {}, open));
+    }));
+    $('ai-usage-empty').hidden = d.usage.length > 0;
+    $('ai-usage').closest('.table-wrap').hidden = !d.usage.length;
+    $('ai-usage').replaceChildren(...d.usage.map((u) => el('tr', {},
+      el('td', { cls: 'mono', text: u.model }),
+      el('td', { text: AI_PROVIDER[u.provider] || u.provider || '—' }),
+      el('td', { cls: 'num', text: fmtInt(u.calls) }),
+      el('td', { cls: 'num', text: fmtInt(u.input) }),
+      el('td', { cls: 'num', text: fmtInt(u.output) }))));
+  }
+
+  async function loadAi() {
+    if (aiBusy) return;
+    aiBusy = true;
+    try {
+      const r = await fetch(`${cfg.aiOverviewUrl}?hours=${aiHours}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      $('ai-msg').hidden = true;
+      renderAi(d);
+    } catch (err) {
+      $('ai-msg').textContent = interpolate(gettext('Yapay zekâ özeti yüklenemedi: %(msg)s'), { msg: err.message }, true);
+      $('ai-msg').hidden = false;
+    } finally {
+      aiBusy = false;
+    }
+  }
+
+  function initAi() {
+    for (const [id, h] of [['ai-h24', 24], ['ai-h168', 168]]) {
+      $(id).addEventListener('click', () => {
+        aiHours = h;
+        for (const [other] of [['ai-h24'], ['ai-h168']]) {
+          $(other).classList.toggle('active', other === id);
+          $(other).setAttribute('aria-pressed', String(other === id));
+        }
+        loadAi();
+      });
+    }
+    $('ai-open-chat').addEventListener('click', () => { cgApplyMode('full'); cgPanelSetOpen(true); });
+  }
+
   async function loadAssets() {
     if (assetsLoaded || assetsBusy) { if (assetsLoaded) renderAssets(); return; }
     assetsBusy = true;
@@ -4339,6 +4506,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     wfBuildScenarioCards();
     $('wf-form').addEventListener('submit', wfRunScenario);
     initLogAnalyzer();
+    initAi();
     $('sl-save-btn').addEventListener('click', slSaveScenario);
     $('sl-compare-btn').addEventListener('click', slAddCurrentToCompare);
     $('sl-cyberguard-btn').addEventListener('click', slCyberGuardAnalyze);
@@ -4699,6 +4867,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     analytics: [gettext('Trafik ve risk analizi'), gettext('Seçilen zaman aralığındaki sunucu istatistikleri ve MITRE ATT&CK kapsaması')],
     ml: [gettext('Model değerlendirmesi'), gettext('Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması')],
     assets: [gettext('Varlık Yönetimi'), gettext('Cihaz envanteri, kritiklik ve bilinen CVE bulguları')],
+    ai: [gettext('Yapay zekâ'), gettext('Olayları inceleyen ekip, kullanılan modeller ve kullanım')],
     replay: [gettext('Saldırı Tekrarı (Attack Replay)'), gettext('Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu')],
     loganalyzer: [gettext('Zeek Log Analizi'), gettext('Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi')],
     sources: [gettext('Kaynak incelemesi'), gettext('Bir kaynak IP seçerek zaman çizelgesini açın.')],
@@ -4752,6 +4921,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (tab === 'overview') socOverviewHeadline();
     if (tab === 'ml') loadMl();
     if (tab === 'assets') loadAssets();
+    if (tab === 'ai') loadAi();
     if (tab === 'analytics') loadAttck();
     if (tab === 'tools' && soc.tool === 'scenario') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
@@ -4862,7 +5032,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
-    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
+    group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');for(const id of ['ai-status-card','ai-team-card','ai-runs-card','ai-usage-card','ai-chat-card'])group($(id),'ai');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
     const intro=el('div',{cls:'soc-intro',attrs:{id:'source-intro'},text:gettext('Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.')});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     // Üstteki genel sayılar yalnızca Canlı görünümde; diğer sekmelerin kendi sayıları var.
