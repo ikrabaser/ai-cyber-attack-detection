@@ -508,6 +508,12 @@ olarak servis edilse de kaynakta ayrılar:
   değerlendirmesi (yoksa açıkça yazılır), yaşam döngüsü, triage kanıtları, son 12 olay, eylemler ve kimin
   karar verdiği, ilişkili incident'ler vardır. Sunucuda PDF kütüphanesi ya da yazı tipi gerekmez. Rapor
   açılışı denetim kaydına yazılır; saldırı tekrarından gelen incident'lerde uyarı çıkar.
+- **Tarayıcı bildirimi** (başlıktaki "Bildirim: Kapalı/Açık"): açınca tarayıcı izin ister. Panel arka
+  plandayken (başka sekme ya da küçültülmüş pencere) yüksek riskli bir olay gelirse işletim sisteminin
+  bildirimi çıkar; tıklayınca panel öne gelir ve incident açılır. Panel öndeyken bildirim çıkmaz (olay
+  akışta zaten görünür), saldırı tekrarları bildirim üretmez, aynı incident için en fazla 2 dakikada bir
+  bildirim gelir. Tercih kullanıcıya özel olarak tarayıcıda saklanır. Bildirimler yalnızca HTTPS ya da
+  localhost üzerinde çalışır (tarayıcı kuralı).
 - **Saldırı tekrarı** (Araçlar altında, `core/replay.py`): laboratuvarda kaydedilmiş bir saldırıyı
   (`core/sample_logs/`: 17 Kasım ve 24 Aralık kayıtları) panelden "Oynat" ile gerçek hattan geçirir.
   Kayıt sensörün aynı kodundan geçer (`sensor/`: zeek_reader → features → rules, isteğe bağlı XGBoost +
@@ -1108,7 +1114,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1078 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1079 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

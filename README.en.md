@@ -516,6 +516,12 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   is none), the lifecycle, triage evidence, the latest 12 events, the actions and who decided them, and
   related incidents. No PDF library or fonts are needed on the server. Opening a report is written to the
   audit log; incidents from an attack replay carry a warning.
+- **Browser notifications** ("Notifications: Off/On" in the header): turning them on asks for the browser's
+  permission. While the panel is in the background (another tab or a minimized window), a high-risk event
+  raises an operating-system notification; clicking it brings the panel forward and opens the incident. No
+  notification appears while the panel is in front (the event is already in the feed), attack replays never
+  notify, and one incident notifies at most once every 2 minutes. The choice is kept per user in the browser.
+  Notifications only work over HTTPS or on localhost (a browser rule).
 - **Attack replay** (under Tools, `core/replay.py`): plays an attack recorded in the lab
   (`core/sample_logs/`: the 17 November and 24 December recordings) through the real pipeline with "Play".
   The recording goes through the sensor's own code (`sensor/`: zeek_reader → features → rules, optionally
@@ -1155,7 +1161,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1078 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1079 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

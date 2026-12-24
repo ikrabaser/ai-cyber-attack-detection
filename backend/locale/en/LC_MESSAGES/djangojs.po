@@ -2194,3 +2194,32 @@ msgstr[1] "+ %(n)s attack replay events (not counted)"
 
 msgid "Raporu PDF olarak kaydet"
 msgstr "Save report as PDF"
+
+msgctxt "bildirim durumu"
+msgid "Açık"
+msgstr "On"
+
+msgctxt "bildirim durumu"
+msgid "Kapalı"
+msgstr "Off"
+
+msgid "Yüksek riskli olay · %(ip)s"
+msgstr "High-risk event · %(ip)s"
+
+msgid "%(attack)s → %(target)s · risk %(risk)s"
+msgstr "%(attack)s → %(target)s · risk %(risk)s"
+
+msgid "Bildirimler kapatıldı."
+msgstr "Notifications turned off."
+
+msgid "Bu tarayıcı bildirim göstermiyor; bildirimler yalnızca HTTPS ya da localhost üzerinde çalışır."
+msgstr "This browser cannot show notifications; they only work over HTTPS or on localhost."
+
+msgid "Tarayıcı bildirim iznini engelledi; adres çubuğundaki site ayarlarından izin verebilirsin."
+msgstr "The browser blocked notification permission; you can allow it in the site settings next to the address bar."
+
+msgid "Bildirimler açık"
+msgstr "Notifications on"
+
+msgid "Panel arka plandayken yüksek riskli olaylarda burada haber vereceğim."
+msgstr "While the panel is in the background, I will let you know here about high-risk events."

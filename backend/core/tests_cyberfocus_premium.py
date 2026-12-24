@@ -178,3 +178,15 @@ class IncidentPrintoutTests(TestCase):
         html = self.client.get("/panel/").content.decode()
         self.assertIn("Raporu PDF olarak kaydet", html)
         self.assertIn("/report/?print=1", html)
+
+
+class HighRiskNotificationMarkupTests(TestCase):
+    def test_header_has_the_switch_and_the_panel_filters_what_it_notifies(self):
+        self.client.force_login(make_operator("ops"))
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('id="soc-notify-btn"', html)
+        self.assertIn('aria-pressed="false"', html)
+        # yalnızca yüksek risk, saldırı tekrarı değil, panel arka plandayken ve izin verildiyse
+        for marker in ("e.risk_level !== 'high' || e.is_replay", "document.hidden", "Notification.permission !== 'granted'",
+                       "Notification.requestPermission()", "SOC_NOTIFY_QUIET_MS"):
+            self.assertIn(marker, html)

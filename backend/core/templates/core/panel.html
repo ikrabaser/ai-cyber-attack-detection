@@ -750,6 +750,8 @@ section.card.wide .bar { width: 44px; }
 header.top .soc-theme { position: relative; display: inline-flex; }
 #soc-theme-btn { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
 #soc-theme-btn:hover, #soc-theme-btn[aria-expanded="true"] { color: var(--text); }
+#soc-notify-btn { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+#soc-notify-btn:hover, #soc-notify-btn[aria-pressed="true"] { color: var(--text); }
 .soc-menu { position: absolute; top: calc(100% + 12px); right: -10px; z-index: 80; display: grid; min-width: 150px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 32px rgb(0 0 0 / .18); }
 .soc-menu[hidden] { display: none; }
 .soc-menu button { position: relative; padding: 7px 12px 7px 30px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; color: var(--text); text-align: left; cursor: pointer; }
@@ -858,6 +860,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">{% trans "Açık" %}</button>
       </span>
     </span>
+    <button type="button" id="soc-notify-btn" aria-pressed="false" title="{% trans 'Panel arka plandayken yüksek riskli olaylarda tarayıcı bildirimi' %}">{% trans "Bildirim" %}: <span id="soc-notify-label">{% trans "Kapalı" context "bildirim durumu" %}</span></button>
     <span class="who">{{ username }} <span class="who-role">· {{ role_label }}</span></span>
     {% if show_admin_link %}<a href="/admin/">{% trans "Yönetim" %}</a>{% endif %}
     <a href="/account/security/">{% trans "Hesap" %}</a>
@@ -1925,6 +1928,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
     if (data.type === 'event') {
       upsert(events, data); live.set('e:' + data.id, Date.now());
+      socNotifyEvent(data);
       if (filterActive() && matchesFilter(data)) {
         if (!filtered.has(data.id)) filteredTotal += 1;
         upsert(filtered, data);
@@ -1936,6 +1940,64 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     scheduleStats();
     if (sourceIp && (data.source_ip === sourceIp || data.target === sourceIp)) scheduleSource();
     if (incidentId && ((data.type === 'event' && data.incident_id === incidentId) || data.type === 'action')) scheduleIncidentDetail();
+  }
+
+  // ---- Tarayıcı bildirimi ----------------------------------------------------
+  // Panel arka plandayken (başka sekme, küçültülmüş pencere) yüksek riskli bir olay gelirse işletim sisteminin bildirimi
+  // çıkar; tıklayınca panel öne gelir ve incident açılır. Açma/kapama başlıktaki "Bildirim" düğmesinden, kullanıcıya
+  // özel olarak tarayıcıda saklanır. Saldırı tekrarları bildirim üretmez. Aynı incident için en fazla 2 dakikada bir.
+  const SOC_NOTIFY_QUIET_MS = 120000;
+  const socNotifyKey = 'soc-notify:v1:' + (document.body.dataset.socUser || 'user');
+  const socNotifyLast = new Map();
+  let socNotifyOn = false;
+  const socNotifySupported = () => 'Notification' in window && window.isSecureContext;
+  function socNotifySet(on) {
+    socNotifyOn = on;
+    try { localStorage.setItem(socNotifyKey, on ? '1' : '0'); } catch {}
+    const btn = $('soc-notify-btn');
+    btn.setAttribute('aria-pressed', String(on));
+    $('soc-notify-label').textContent = on ? pgettext('bildirim durumu', 'Açık') : pgettext('bildirim durumu', 'Kapalı');
+  }
+  function socNotifyShow(title, body, tag, onClick) {
+    try {
+      const n = new Notification(title, { body, tag, icon: '/site/favicon-32.png', lang: document.documentElement.lang });
+      n.onclick = () => { window.focus(); if (onClick) onClick(); n.close(); };
+      return n;
+    } catch { return null; }
+  }
+  function socNotifyEvent(e) {
+    if (!socNotifyOn || !socNotifySupported() || Notification.permission !== 'granted') return;
+    if (e.risk_level !== 'high' || e.is_replay) return;
+    if (!document.hidden && document.hasFocus()) return;  // panel önündeyse akışta zaten görünüyor
+    const key = e.incident_id ? 'i' + e.incident_id : 's' + e.source_ip;
+    const now = Date.now();
+    if (now - (socNotifyLast.get(key) || 0) < SOC_NOTIFY_QUIET_MS) return;
+    socNotifyLast.set(key, now);
+    const title = interpolate(gettext('Yüksek riskli olay · %(ip)s'), { ip: e.source_ip }, true);
+    const body = interpolate(gettext('%(attack)s → %(target)s · risk %(risk)s'),
+      { attack: attackTypeText(e), target: e.target_host || '—', risk: Number(e.risk_score).toFixed(2) }, true);
+    socNotifyShow(title, body, 'cyberguard-' + key, () => { if (e.incident_id) openIncident(e.incident_id); else socShow('events'); });
+  }
+  async function socNotifyToggle() {
+    if (socNotifyOn) { socNotifySet(false); toast(gettext('Bildirimler kapatıldı.')); return; }
+    if (!socNotifySupported()) {
+      toast(gettext('Bu tarayıcı bildirim göstermiyor; bildirimler yalnızca HTTPS ya da localhost üzerinde çalışır.'), 'warn');
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+    if (perm !== 'granted') {
+      toast(gettext('Tarayıcı bildirim iznini engelledi; adres çubuğundaki site ayarlarından izin verebilirsin.'), 'warn');
+      return;
+    }
+    socNotifySet(true);
+    socNotifyShow(gettext('Bildirimler açık'), gettext('Panel arka plandayken yüksek riskli olaylarda burada haber vereceğim.'), 'cyberguard-test');
+  }
+  function initSocNotify() {
+    let saved = false;
+    try { saved = localStorage.getItem(socNotifyKey) === '1'; } catch {}
+    socNotifySet(saved && socNotifySupported() && Notification.permission === 'granted');
+    $('soc-notify-btn').addEventListener('click', socNotifyToggle);
   }
 
   // Incident kapanınca olayları da kapanır (yanlış alarm: dismissed, çözüldü: resolved); akıştaki satırlar yeniden yükleme beklemeden güncellenir.
@@ -6437,6 +6499,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     })();
     const mq=matchMedia('(prefers-color-scheme: light)');if(mq.addEventListener)mq.addEventListener('change',()=>{if($('soc-theme-select').value==='system')socThemeApply('system',false);});
     let saved='system';try{saved=localStorage.getItem('soc-theme')||'system';}catch{}socThemeApply(saved,false);
+    initSocNotify();
     // Başa dön düğmesi: bir ekran boyu aşağı inince sağ altta, CyberGuard düğmesinin üstünde belirir.
     (()=>{const btn=document.getElementById("soc-top");const reduce=matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>btn.classList.toggle("is-shown",window.scrollY>window.innerHeight*0.8);addEventListener("scroll",sync,{passive:true});sync();btn.addEventListener("click",()=>{window.scrollTo({top:0,behavior:reduce.matches?"auto":"smooth"});const first=document.querySelector("[data-soc-tab][aria-selected=true]");if(first)first.focus({preventScroll:true});});})();
     // Escape closes the active dialog without closing the underlying source/incident.
