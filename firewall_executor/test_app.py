@@ -142,5 +142,37 @@ class HandlerTests(unittest.TestCase):
         self.assertIn("iptables", payload["error"])
 
 
+class ComposeFileTests(unittest.TestCase):
+    """firewall-executor yalnızca bir profille (lab-firewall) başlar; ama Compose değişkenleri profil
+    kapalıyken de TÜM dosya için çözer. Bu serviste zorunlu (soru işaretli) bir değişken olursa, .env'de
+    o değişken yokken `docker compose exec backend ...` gibi ilgisiz komutlar da çalışmaz (bir kez
+    yaşandı). Her zaman gereken sırlar (Postgres, Centrifugo) için zorunlu sözdizimi doğru kalır."""
+
+    def service_block(self, name):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docker-compose.yml")
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        start = lines.index(f"  {name}:")
+        block = []
+        for line in lines[start + 1:]:
+            if line.startswith("  ") and not line.startswith("   ") and line.rstrip().endswith(":"):
+                break  # bir sonraki servis
+            if line and not line.startswith(" "):
+                break  # üst seviye anahtar (volumes:, networks: ...)
+            block.append(line)
+        return "\n".join(block)
+
+    def test_profile_gated_service_has_no_required_variables(self):
+        block = self.service_block("firewall-executor")
+        self.assertIn("lab-firewall", block)
+        self.assertNotIn(":?", block)
+
+    def test_empty_token_still_fails_closed(self):
+        with patch.object(app, "TOKEN", ""):
+            handler = app.Handler.__new__(app.Handler)
+            handler.headers = {"X-Firewall-Token": ""}
+            self.assertFalse(handler._authorized())
+
+
 if __name__ == "__main__":
     unittest.main()

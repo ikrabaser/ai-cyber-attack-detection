@@ -60,7 +60,10 @@ services:
     build: ./firewall_executor
     profiles: ["lab-firewall"]
     environment:
-      FIREWALL_EXECUTOR_TOKEN: ${FIREWALL_EXECUTOR_TOKEN:?FIREWALL_EXECUTOR_TOKEN .env dosyasında tanımlı olmalı}
+      # Zorunlu-değişken sözdizimi (soru işaretli) KULLANILMAZ: Compose değişkenleri profil kapalıyken bile TÜM dosya için çözer,
+      # zorunlu bir değişken eksikse `docker compose up/exec` dahil her komut çalışmaz olur. Boş token
+      # güvenli: servis bu durumda her isteği reddeder (fail-closed, bkz. firewall_executor/app.py).
+      FIREWALL_EXECUTOR_TOKEN: ${FIREWALL_EXECUTOR_TOKEN:-}
       FIREWALL_TARGET_CONTAINER: ${FIREWALL_TARGET_CONTAINER:-siber-lab-zeek-1}
     volumes:
       # docker.sock: bu servise HOST üzerinde geniş yetki verir (bkz. firewall_executor/app.py
