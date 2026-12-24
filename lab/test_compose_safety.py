@@ -32,6 +32,15 @@ class ComposeSafetyTests(unittest.TestCase):
         rest = CODE.replace(zeek, "")
         self.assertNotIn("cap_add", rest)
 
+    def test_zeek_image_carries_iptables_for_the_real_firewall_backend(self):
+        # firewall_executor engeli zeek konteynerinde iptables ile uygular; resmi imajda iptables yok.
+        zeek = CODE.split("  zeek:")[1].split("\n  attacker:")[0]
+        self.assertIn("dockerfile: zeek/Dockerfile", zeek)
+        dockerfile = (Path(__file__).resolve().parent / "zeek" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("iptables", dockerfile)
+        # Konteyner adı "zeek" içermeli: firewall_executor yalnızca böyle bir konteynerde çalışır.
+        self.assertIn("image: siber-lab-zeek", zeek)
+
 
 if __name__ == "__main__":
     unittest.main()

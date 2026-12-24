@@ -19,8 +19,15 @@ services:
 
   # Zeek ayrı bir ağa girmez: hedefle AYNI ağ arayüzünü paylaşır (network_mode), böylece hedefe
   # gelen ve giden bütün trafiği görür. -C: sanal arayüzlerdeki sağlama toplamı uyarılarını yok sayar.
+  # İmaj: resmi zeek + iptables (lab/zeek/Dockerfile). iptables, gerçek güvenlik duvarı arka ucunun
+  # (firewall_executor) engel kuralını buraya yazabilmesi için; Zeek'in kendisi kullanmaz.
   zeek:
-    image: ${ZEEK_IMAGE:-zeek/zeek:lts}
+    build:
+      context: .
+      dockerfile: zeek/Dockerfile
+      args:
+        ZEEK_IMAGE: ${ZEEK_IMAGE:-zeek/zeek:lts}
+    image: siber-lab-zeek
     network_mode: "service:target"
     cap_add:
       - NET_RAW

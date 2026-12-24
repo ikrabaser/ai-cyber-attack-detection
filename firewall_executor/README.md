@@ -59,16 +59,19 @@ ayarlıyken `FIREWALL_EXECUTOR_TOKEN` boşsa uyarır/hata verir.
 
 ## Doğrulama (roadmap çıkış ölçütü: "engelden sonra trafiğin durduğu ölçülür")
 
-Henüz yapılmadı — bunun için lab ayakta, `firewall-executor` ayakta ve `FIREWALL_BACKEND`
-yukarıdaki gibi ayarlıyken:
+Ön koşul: lab'daki Zeek imajında `iptables` olmalı. Resmi `zeek/zeek` imajında yok; bu yüzden lab Zeek'i
+`lab/zeek/Dockerfile` ile (resmi imaj + iptables) kurar. Kontrol: `docker exec siber-lab-zeek-1 iptables -L INPUT -n`.
 
-1. Saldırı testini çalıştır (ör. `attack.py brute`), panelde öneriyi onayla (ya da
-   `AUTO_REMEDIATION_MODE=enforce`).
-2. `docker exec <zeek konteyneri> iptables -L INPUT -n` ile `DROP ... ids-real-firewall-backend`
-   kuralının eklendiğini doğrula.
-3. Saldırı scriptini AYNI kaynaktan tekrar çalıştır; bağlantıların reddedildiğini/zaman aşımına
-   uğradığını ve Zeek'in artık yeni bir pencere/olay üretmediğini gözlemle.
-4. Onayı geri al (ya da TTL dolsun); kuralın `iptables -L` çıktısından kalktığını doğrula.
+Ölçüt Zeek değil, hedefin yanıtıdır: Zeek paketleri arayüzden (pcap) iptables'tan ÖNCE yakalar, bu yüzden
+engelden sonra da saldırganın denemelerini görür, ama yanıtsız bağlantılar (`conn_state` = `S0`) olarak.
+
+1. Engelden önce: `attacker` konteynerinden `nmap -Pn -p 22 10.77.0.10` → `open`.
+2. Engeli uygula (panelde onayla ya da `enforce` kademesinde ajan kendisi uygular).
+3. `docker exec siber-lab-zeek-1 iptables -L INPUT -n` → `DROP ... 10.77.0.20 ... ids-real-firewall-backend`.
+4. Aynı `nmap` → `filtered`; `normal` (10.77.0.30) konteynerinden aynı tarama hâlâ `open` (yalnızca
+   engellenen kaynak kesilir). Zeek'in `conn.log`'unda 10.77.0.20'nin yeni bağlantıları `S0`.
+5. Engeli panelden geri al ya da TTL'in dolmasını bekle (`expire_actions`, dakikada bir); kural
+   `iptables -L` çıktısından kalkar ve `nmap` yeniden `open` der.
 
 ## Testler
 
