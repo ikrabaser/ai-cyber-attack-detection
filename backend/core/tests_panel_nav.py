@@ -23,7 +23,7 @@ class PanelNavigationTests(TestCase):
         tabs = re.findall(r'data-soc-tab="([a-z]+)"', self.body)
         self.assertEqual(
             tabs,
-            ["overview", "events", "incidents", "actions", "analytics", "ml", "ai", "assets", "tools"],
+            ["overview", "events", "incidents", "actions", "analytics", "ml", "assets", "tools", "ai"],
         )
 
     def test_removed_tabs_are_not_in_the_nav(self):

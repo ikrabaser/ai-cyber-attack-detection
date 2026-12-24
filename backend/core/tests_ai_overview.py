@@ -68,7 +68,7 @@ class AiOverviewTests(TestCase):
             self.assertIn(marker, html)
         self.assertNotIn("{# ", html)  # şablon yorumu sayfaya sızmasın
         # Asistanın adı CyberFocus AI; ürünün adı (logo, sayfa başlığı) CyberGuard olarak kalır.
-        self.assertRegex(html, r'data-soc-tab="ai"[^>]*>CyberFocus AI</button>')
+        self.assertRegex(html, r'soc-nav-sep[^>]*></span>\s*<button[^>]*data-soc-tab="ai"[^>]*><svg class="cg-mark"[\s\S]*?<span>CyberFocus AI</span></button>')
         self.assertIn('id="cg-panel-title">CyberFocus AI<', html)
         self.assertIn("cg-logo", html)  # ürün logosu (CYBERGUARD) yerinde
 

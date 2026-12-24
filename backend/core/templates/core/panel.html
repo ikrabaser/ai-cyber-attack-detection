@@ -309,6 +309,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 .ai-agents .team-tools-list{font-size:11.5px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
 #ai-runs td.wrap{white-space:normal;min-width:280px;max-width:520px}
 #ai-usage-card th.num,#ai-usage td.num{text-align:right;font-variant-numeric:tabular-nums}
+.soc-nav-sep{margin-left:auto;align-self:center;flex:none;width:1px;height:16px;background:var(--line)}
+.soc-nav .soc-ai-tab{display:inline-flex;align-items:center;gap:7px;color:var(--text)}
+.soc-nav .soc-ai-tab .cg-mark{width:15px;height:15px;flex:none;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.soc-nav .soc-ai-tab:hover .cg-mark{transform:rotate(51.43deg)}
+.soc-nav .soc-ai-tab[aria-selected=true]{font-weight:600}
+@media(prefers-reduced-motion:reduce){.soc-nav .soc-ai-tab .cg-mark{transition:none}}
 .ai-tab-on .cg-fab{display:none}
 .ai-chat-on #soc-heading,.ai-chat-on .soc-footer{display:none}
 .ai-app{display:grid;grid-template-columns:248px minmax(0,1fr);height:640px;min-height:480px}
@@ -760,9 +766,11 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 <button type="button" role="tab" data-soc-tab="actions" aria-selected="false">{% trans "Müdahaleler" %}</button>
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">{% trans "Analizler" %}</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">{% trans "Model değerlendirmesi" %}</button>
-<button type="button" role="tab" data-soc-tab="ai" aria-selected="false">CyberFocus AI</button>
 <button type="button" role="tab" data-soc-tab="assets" aria-selected="false">{% trans "Varlıklar" %}</button>
 <button type="button" role="tab" data-soc-tab="tools" aria-selected="false">{% trans "Araçlar" %}</button>
+{# Asistan menünün sonunda, bir çizgiyle ayrı durur: bir bölüm değil, her bölümde yanında olan asistan. #}
+<span class="soc-nav-sep" aria-hidden="true"></span>
+<button type="button" role="tab" data-soc-tab="ai" aria-selected="false" class="soc-ai-tab">{% include "brand/mark.svg.html" %}<span>CyberFocus AI</span></button>
 </nav>
 <nav class="soc-subnav" id="soc-tools-nav" role="tablist" aria-label="{% trans 'Araçlar' %}" hidden>
 <button type="button" role="tab" data-soc-tool="scenario" aria-selected="true">{% trans "Senaryolar" %}</button>

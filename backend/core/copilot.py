@@ -251,7 +251,7 @@ RESPONSE_TOOLS = [
         "name": "propose_action",
         "description": (
             "Belirtilen olay için bir müdahale önerir. block_ip hedefi olayın kaynak IP'siyle "
-            "aynı olmalı; başka bir hedef politika katmanınca reddedilir. CyberGuard'dan gelen "
+            "aynı olmalı; başka bir hedef politika katmanınca reddedilir. CyberFocus AI'dan gelen "
             "öneriler kademeden (AUTO_REMEDIATION_MODE) bağımsız HER ZAMAN insan onayı bekler — "
             "çağırman önerinin hemen uygulanacağı anlamına gelmez."
         ),
@@ -321,7 +321,7 @@ _POLICY_SUMMARY = """Politika özeti (gerçek uygulama core/actions.py'dedir; a�
   - advise: her eylem insan onayı bekler.
   - dry_run: TTL'li tek IP engeli otomatik ve "yapılmış gibi" kaydedilir, gerçekte uygulanmaz.
   - enforce: TTL'li tek IP engeli otomatik ve GERÇEKTEN uygulanır (yalnızca sensör tetiklemeli
-    özerk ajan için; CyberGuard sohbetinden gelen öneriler bu kademeden MUAFTIR, her zaman insan
+    özerk ajan için; CyberFocus AI sohbetinden gelen öneriler bu kademeden MUAFTIR, her zaman insan
     onayı bekler).
 - Yalnızca block_ip (tek IP engeli) ve ttl_seconds <= {max_ttl} sn ise otomatik uygulanabilir
   kategoridedir; isolate_host ve config_fix HER ZAMAN insan onayı ister, kademeden bağımsız.
@@ -368,7 +368,7 @@ aracına da erişimin var.
 - propose_action çağırmadan önce get_open_incidents/get_event/get_incident/get_incident_timeline
   ile ilgili olayı (event_id) bul; hangi olaya dayandığını bilmeden öneri oluşturma.
 - propose_action çağrısı politika katmanından geçer (korumalı hedef, TTL, onay kontrolü orada
-  yapılır) — önerinin kabul edileceği ya da hemen uygulanacağı GARANTİ DEĞİLDİR; CyberGuard'dan
+  yapılır) — önerinin kabul edileceği ya da hemen uygulanacağı GARANTİ DEĞİLDİR; CyberFocus AI'dan
   gelen her öneri kademeden bağımsız insan onayı bekler (bkz. politika özeti).
 - Kullanıcı yalnızca varsayımsal soruyor ("bu IP'yi engellesem ne olur?") ve açıkça bir öneri
   oluşturmanı istemiyorsa, propose_action'ı ÇAĞIRMA; bunun yerine ilgili What-If aracını kullan
