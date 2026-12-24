@@ -310,3 +310,27 @@ class ModelChoiceTests(TestCase):
         html = self.client.get("/panel/").content.decode()
         self.assertIn('"llmModels": {"anthropic": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5"]', html)
         self.assertIn('id="cg-model-select"', html)
+
+
+class CyberGuardLanguageTests(TestCase):
+    def test_widget_follows_interface_language(self):
+        from .testing import make_operator
+
+        self.client.force_login(make_operator("ops"))
+        self.client.cookies["django_language"] = "en"
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('id="copilot-send">Send</button>', html)
+        self.assertIn(">Advisor</button>", html)
+        self.assertIn("Suggested questions", html)
+        self.assertIn("gettext('Şu anda sistemime saldırı var mı?')", html)  # hazır sorular JS çevirisiyle
+        self.assertNotIn(">Gönder</button>", html)
+
+    @override_settings(**BOTH)
+    def test_english_interface_asks_the_model_to_answer_in_english(self):
+        oa = oa_client(oa_response(oa_message("Hi.")), oa_response(oa_message("Merhaba.")))
+        with use_clients(oa, an_client()):
+            list(CopilotAgent().reply_stream([], "hi", mode=Mode.ANALYST, language="en"))
+            list(CopilotAgent().reply_stream([], "selam", mode=Mode.ANALYST, language="tr"))
+        en_prompt, tr_prompt = (c.kwargs["instructions"] for c in oa.responses.create.call_args_list)
+        self.assertIn("Write every answer in English", en_prompt)
+        self.assertNotIn("Write every answer in English", tr_prompt)

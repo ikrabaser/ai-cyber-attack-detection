@@ -571,6 +571,12 @@ AI_OPENAI_LARGE_MODEL=gpt-6-luna
 The "reasoning" setting is only sent to OpenAI models that support it (gpt-5 and later, the o series); if
 an older model such as `gpt-4o-mini` is configured, requests still work.
 
+CyberGuard follows the interface language: all of the window's text and the suggested questions appear in
+the chosen language, and with the English interface the model also answers in English (a language note is
+added to the system prompt). On an error the message also names the error type (e.g. `NotFoundError`: wrong
+model name, `AuthenticationError`: invalid key); the error's details are not shown. Event investigation
+summaries stay in Turkish.
+
 If a provider fails (quota, outage) the same task is retried once with the other provider — but only if
 the user hasn't seen any text yet and no tool has run, so an action proposal is never created twice. If
 both fail, event investigation falls back to RuleAgent as before. Whichever provider the model comes
@@ -1012,7 +1018,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1023 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1025 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

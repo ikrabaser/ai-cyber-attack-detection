@@ -23,6 +23,8 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
+from django.utils import translation
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
@@ -712,10 +714,10 @@ def copilot_view(request):
 
     message = str(payload.get("message", "")).strip()
     if not message:
-        return JsonResponse({"error": "mesaj boş olamaz"}, status=400)
+        return JsonResponse({"error": gettext("mesaj boş olamaz")}, status=400)
     if len(message) > COPILOT_MAX_MESSAGE_CHARS:
         return JsonResponse(
-            {"error": f"mesaj en fazla {COPILOT_MAX_MESSAGE_CHARS} karakter olabilir"}, status=400
+            {"error": gettext("mesaj en fazla %(n)s karakter olabilir") % {"n": COPILOT_MAX_MESSAGE_CHARS}}, status=400
         )
     history = _clean_copilot_history(payload.get("history"))
     conversation_id = payload.get("conversation_id")
@@ -728,7 +730,7 @@ def copilot_view(request):
     if provider not in ("auto", *llm.PROVIDERS):
         return JsonResponse({"error": f"geçersiz sağlayıcı: {provider}"}, status=400)
     if provider != "auto" and not llm.has_key(provider):
-        return JsonResponse({"error": f"{provider} için API anahtarı tanımlı değil"}, status=400)
+        return JsonResponse({"error": gettext("%(provider)s için API anahtarı tanımlı değil") % {"provider": provider}}, status=400)
     # Model yalnızca bir sağlayıcı seçiliyken ve o sağlayıcının izinli listesindeyse kabul edilir.
     model = str(payload.get("model") or "")
     if model and (provider == "auto" or model not in llm.allowed_models(provider)):
@@ -736,7 +738,7 @@ def copilot_view(request):
     if mode == copilot.Mode.RESPONSE and not copilot.user_can_use_response_mode(request.user):
         audit.record(f"user:{request.user.pk}", "cyberguard_response_mode_denied", "",
                      "refused", requested_mode=mode)
-        return JsonResponse({"error": "Müdahale modunu kullanma yetkin yok"}, status=403)
+        return JsonResponse({"error": gettext("Müdahale modunu kullanma yetkin yok")}, status=403)
 
     try:
         agent = copilot.get_copilot()
@@ -744,14 +746,21 @@ def copilot_view(request):
         return JsonResponse({"error": str(exc)}, status=503)
 
     user = request.user
+    # Akış, view döndükten sonra tüketilir; arayüz dili o sırada da geçerli kalsın diye saklanır.
+    # CyberGuard yanıtı da bu dilde yazar (bkz. copilot._system_prompt).
+    language = translation.get_language() or settings.LANGUAGE_CODE
 
     def _stream():
+        with translation.override(language):
+            yield from _stream_inner()
+
+    def _stream_inner():
         tool_names = []
         assistant_chunks = []
         try:
             for event in agent.reply_stream(history, message, mode=mode, user=user,
                                             provider=None if provider == "auto" else provider,
-                                            model=model or None):
+                                            model=model or None, language=language):
                 if event.get("type") == "tool_call":
                     tool_names.append(event.get("name"))
                 elif event.get("type") == "delta":
@@ -773,11 +782,13 @@ def copilot_view(request):
                 yield _sse_event(event)
             audit.record(f"user:{user.pk}", "cyberguard_chat", "", "ok",
                          mode=mode, tool_calls=tool_names, provider=provider, model=model or "auto")
-        except Exception:  # noqa: BLE001 - Anthropic API hatası akışı çökertmemeli
+        except Exception as exc:  # noqa: BLE001 - model API hatası akışı çökertmemeli
             log.exception("CyberGuard yanıt üretemedi")
+            # Hata türünün adı (ör. NotFoundError: yanlış model adı, AuthenticationError: anahtar)
+            # sorunu bulmaya yeter; ayrıntılı mesaj (anahtarın bir kısmı olabilir) gösterilmez.
             yield _sse_event({
                 "type": "error",
-                "error": "asistan şu anda yanıt veremedi, az sonra tekrar dene",
+                "error": gettext("asistan şu anda yanıt veremedi, az sonra tekrar dene") + f" ({type(exc).__name__})",
             })
 
     response = StreamingHttpResponse(_stream(), content_type="text/event-stream")

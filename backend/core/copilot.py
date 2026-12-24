@@ -329,6 +329,17 @@ _POLICY_SUMMARY = """Politika özeti (gerçek uygulama core/actions.py'dedir; a�
 - Onay bekleyen bir eylemin son karar süresi {approval_ttl} sn'dir."""
 
 
+_ENGLISH_NOTE = """
+
+- ANSWER LANGUAGE: The user's interface is set to English. Write every answer in English, even though
+  these instructions are in Turkish (ignore "Türkçe" above for the answer language). Tool results may
+  contain Turkish notes; translate what you quote from them."""
+
+
+def _language_note(language):
+    return _ENGLISH_NOTE if (language or "").lower().startswith("en") else ""
+
+
 def _system_prompt(mode):
     """Statik değil: AUTO_REMEDIATION_MODE gibi ayarlar değişebildiğinden her çağrıda üretilir,
     böylece "bunu yapsam ne olur" sorularına her zaman güncel kurallarla cevap verilir."""
@@ -550,7 +561,7 @@ class CopilotAgent:
             return _run_propose_action_tool(tool_input, user)
         return _run_readonly_tool(name, tool_input)
 
-    def _run_turns(self, history, user_message, mode, user, provider=None, model=None):
+    def _run_turns(self, history, user_message, mode, user, provider=None, model=None, language=None):
         """Ortak üretici: model->araç->model turlarını seçilen sağlayıcının (core.llm) akışlı API'siyle çalıştırır
         ve her adımı sırayla yield eder — {"type": "delta", "text": ...} (model metni parça parça
         geldikçe), {"type": "tool_call", "name", "input", "result"} (bir araç çağrısı tamamlanınca,
@@ -576,7 +587,7 @@ class CopilotAgent:
         attempt_routes = [route]
         while attempt_routes:
             route = attempt_routes.pop(0)
-            session = llm.open_session(route, _system_prompt(mode), tools, messages,
+            session = llm.open_session(route, _system_prompt(mode) + _language_note(language), tools, messages,
                                        max_tokens=1024, client=self._client)
             try:
                 for _ in range(MAX_TOOL_TURNS):
@@ -642,7 +653,8 @@ class CopilotAgent:
                 final_text, trace = event["text"], event["trace"]
         return final_text, trace
 
-    def reply_stream(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None, model=None):
+    def reply_stream(self, history, user_message, mode=DEFAULT_MODE, user=None, provider=None, model=None,
+                     language=None):
         """reply() ile birebir aynı mantık (bkz. _run_turns), ama SSE'ye uygun olay sözlükleri
         üretir — model yanıtı kullanıcıya PARÇA PARÇA akar, tek seferde beklemek yerine. Olaylar:
         {"type": "delta", "text": ...}, {"type": "tool_call", "name", "input", "result"},
@@ -650,7 +662,7 @@ class CopilotAgent:
         Müdahale'ye yükseltilemediyse "analyst" olarak gelir).
         provider: None/"auto" → küçük/büyük kuralı sağlayıcıyı seçer; "openai"/"anthropic" →
         kullanıcının paneldeki seçimi; model: o sağlayıcıda seçilen model (bkz. core.llm.chosen_route)."""
-        for event in self._run_turns(history, user_message, mode, user, provider, model):
+        for event in self._run_turns(history, user_message, mode, user, provider, model, language):
             if event["type"] == "done":
                 yield {"type": "done", "mode": event["mode"], "model": event.get("model")}
             else:

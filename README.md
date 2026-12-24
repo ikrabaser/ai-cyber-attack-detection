@@ -559,6 +559,11 @@ AI_OPENAI_LARGE_MODEL=gpt-6-luna
 "Akıl yürütme" (reasoning) ayarı yalnızca bunu destekleyen OpenAI modellerine (gpt-5 ve sonrası,
 o serisi) gönderilir; `gpt-4o-mini` gibi eski bir model yazılırsa istek yine çalışır.
 
+CyberGuard arayüz dilini izler: pencerenin bütün yazıları ve hazır sorular seçilen dilde görünür,
+İngilizce arayüzde model de yanıtını İngilizce yazar (sistem talimatına dil notu eklenir). Bir hata
+olursa mesajda hatanın türü de yazar (ör. `NotFoundError`: model adı yanlış, `AuthenticationError`:
+anahtar geçersiz); hatanın ayrıntısı gösterilmez. Olay inceleme özetleri Türkçe kalır.
+
 Bir sağlayıcı hata verirse (kota, kesinti) aynı iş diğer sağlayıcıyla bir kez daha denenir; ama
 yalnızca kullanıcı henüz hiçbir metin görmediyse ve hiçbir araç çalışmadıysa, böylece bir eylem
 önerisi iki kez oluşmaz. İkisi de başarısız olursa olay incelemesi eskisi gibi RuleAgent'a düşer.
@@ -968,7 +973,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1023 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1025 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

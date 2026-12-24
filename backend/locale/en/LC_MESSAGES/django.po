@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ai-cyber-attack-detection\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 19:06+0300\n"
+"POT-Creation-Date: 2026-12-24 19:09+0300\n"
 "PO-Revision-Date: 2026-12-22 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -90,7 +90,7 @@ msgstr "Could not read ssh.log: %(err)s"
 msgid "Görüntüleyici"
 msgstr "Viewer"
 
-#: core/rbac.py:87
+#: core/rbac.py:87 core/templates/core/panel.html:1324
 msgid "Analist"
 msgstr "Analyst"
 
@@ -1564,6 +1564,95 @@ msgstr "Change mode"
 msgid "Başa dön"
 msgstr "Back to top"
 
+#: core/templates/core/panel.html:1302
+msgid "CyberGuard güvenlik asistanı"
+msgstr "CyberGuard security assistant"
+
+#: core/templates/core/panel.html:1308
+msgid "Görünüm modu"
+msgstr "View mode"
+
+#: core/templates/core/panel.html:1309
+msgid "Küçük pencere"
+msgstr "Small window"
+
+#: core/templates/core/panel.html:1312
+msgid "Dock modu"
+msgstr "Dock mode"
+
+#: core/templates/core/panel.html:1315
+msgid "Tam ekran"
+msgstr "Full screen"
+
+#: core/templates/core/panel.html:1319
+msgid "CyberGuard'ı kapat"
+msgstr "Close CyberGuard"
+
+#: core/templates/core/panel.html:1322
+msgid "Çalışma modu"
+msgstr "Working mode"
+
+#: core/templates/core/panel.html:1323
+msgid "Genel güvenlik bilgisi/tavsiye; canlı veriye erişimi yok"
+msgstr "General security knowledge/advice; no access to live data"
+
+#: core/templates/core/panel.html:1323
+msgid "Danışman"
+msgstr "Advisor"
+
+#: core/templates/core/panel.html:1324
+msgid "Panel verisini sorgular; eylem öneremez"
+msgstr "Queries panel data; cannot propose actions"
+
+#: core/templates/core/panel.html:1325
+msgid ""
+"Panel verisini sorgular ve eylem önerebilir; her öneri insan onayı bekler"
+msgstr "Queries panel data and may propose actions; every proposal waits for human approval"
+
+#: core/templates/core/panel.html:1325
+msgid "Müdahale"
+msgstr "Response"
+
+#: core/templates/core/panel.html:1328 core/templates/core/panel.html:1330
+msgid "Hazır sorular"
+msgstr "Suggested questions"
+
+#: core/templates/core/panel.html:1333
+msgid "Sohbetler"
+msgstr "Conversations"
+
+#: core/templates/core/panel.html:1335
+msgid "Kayıtlı sohbetler"
+msgstr "Saved conversations"
+
+#: core/templates/core/panel.html:1337
+msgid "Yeni sohbet"
+msgstr "New conversation"
+
+#: core/templates/core/panel.html:1340
+msgid "Henüz kayıtlı sohbet yok."
+msgstr "No saved conversations yet."
+
+#: core/templates/core/panel.html:1342
+msgid "Canlı güvenlik bağlamı"
+msgstr "Live security context"
+
+#: core/templates/core/panel.html:1344
+msgid ""
+"Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist "
+"(panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı "
+"bekler). Şu an Analist moddayım — açık olaylar, incident'ler, bir kaynak "
+"IP'nin geçmişi ya da bir CVE hakkında sorabilirsin."
+msgstr "Hi, I'm CyberGuard. I have three modes: Advisor (general knowledge), Analyst (reads panel data) and Response (may propose actions, every proposal waits for human approval). I'm in Analyst mode right now — ask me about open events, incidents, a source IP's history or a CVE."
+
+#: core/templates/core/panel.html:1348
+msgid "Örn: Şu anda sistemime saldırı var mı?"
+msgstr "E.g. Is my system under attack right now?"
+
+#: core/templates/core/panel.html:1349
+msgid "Gönder"
+msgstr "Send"
+
 #: core/templates/core/panel.html:1351 core/templates/core/panel.html:1352
 msgid "Model"
 msgstr "Model"
@@ -1580,6 +1669,28 @@ msgstr "Automatic"
 #: core/templates/core/panel.html:1356
 msgid "Sağlayıcının modeli"
 msgstr "Provider model"
+
+#: core/views_panel.py:717
+msgid "mesaj boş olamaz"
+msgstr "the message cannot be empty"
+
+#: core/views_panel.py:720
+#, python-format
+msgid "mesaj en fazla %(n)s karakter olabilir"
+msgstr "the message can be at most %(n)s characters"
+
+#: core/views_panel.py:733
+#, python-format
+msgid "%(provider)s için API anahtarı tanımlı değil"
+msgstr "no API key is set for %(provider)s"
+
+#: core/views_panel.py:741
+msgid "Müdahale modunu kullanma yetkin yok"
+msgstr "You are not allowed to use Response mode"
+
+#: core/views_panel.py:791
+msgid "asistan şu anda yanıt veremedi, az sonra tekrar dene"
+msgstr "the assistant could not answer right now, try again shortly"
 
 #: core/whatif.py:247 core/whatif.py:302 core/whatif.py:552
 #, python-format

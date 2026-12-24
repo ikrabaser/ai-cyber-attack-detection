@@ -1448,3 +1448,159 @@ msgstr "By the rules"
 
 msgid "Kurala göre: kısa sorular küçük, ayrıntılı istekler büyük modele gider"
 msgstr "By the rules: short questions go to the small model, detailed requests to the large one"
+
+msgid "\"%(title)s\" sohbetini silmek istiyor musunuz?"
+msgstr "Delete the conversation \"%(title)s\"?"
+
+msgid "%(mode)s moduna geçildi."
+msgstr "Switched to %(mode)s mode."
+
+msgid "%(n)s bağımlılık kesilecek."
+msgstr "%(n)s dependencies will be cut."
+
+msgid "%(n)s servis bu portu kullanıyor — kapatmak servis kesintisine yol açar."
+msgstr "%(n)s services use this port — closing it causes an outage."
+
+msgid "(sandbox) basitleştirilmiş tahmin."
+msgstr "(sandbox) simplified estimate."
+
+msgid "22 numaralı portu kapatsam ne olur?"
+msgstr "What happens if I close port 22?"
+
+msgid "22 portu kapatsam ne olur?"
+msgstr "What if I close port 22?"
+
+msgid "Aktif engel"
+msgstr "Active blocks"
+
+msgid "Analist"
+msgstr "Analyst"
+
+msgid "Anomali Analizi"
+msgstr "Anomaly analysis"
+
+msgid "Ağ trafiği neden aniden yükseldi?"
+msgstr "Why did network traffic suddenly rise?"
+
+msgid "Aşağıda Scenario Lab'de zaten hesaplanmış bir What-If simülasyon sonucu var (yeniden hesaplama YAPMA, sadece bu sonucu yorumla ve önerilerde bulun):"
+msgstr "Below is a What-If simulation result already computed in Scenario Lab (do NOT recompute it, just interpret this result and make recommendations):"
+
+msgid "Benzer saldırı var mıydı?"
+msgstr "Was there a similar attack?"
+
+msgid "Bilinen bağımlılığı yok."
+msgstr "No known dependencies."
+
+msgid "Bir CVE’yi sorgula"
+msgstr "Look up a CVE"
+
+msgid "Bir IP neden şüpheli?"
+msgstr "Why is an IP suspicious?"
+
+msgid "Bir IP’yi engellesem ne olur?"
+msgstr "What if I block an IP?"
+
+msgid "Bir yanıt üretemedim; soruyu farklı şekilde sorabilir misin?"
+msgstr "I could not produce an answer; could you rephrase the question?"
+
+msgid "Bu portu kullanan bilinen bir servis yok."
+msgstr "No known service uses this port."
+
+msgid "CVE-ID aktif olarak istismar ediliyor mu?"
+msgstr "Is CVE-ID being actively exploited?"
+
+msgid "Canlı Durum"
+msgstr "Live status"
+
+msgid "Danışman"
+msgstr "Advisor"
+
+msgid "Düşünüyor…"
+msgstr "Thinking…"
+
+msgid "En kritik risk ne?"
+msgstr "What is the most critical risk?"
+
+msgid "Geçen hafta benzer bir saldırı olmuş mu?"
+msgstr "Was there a similar attack last week?"
+
+msgid "Hazır sorular"
+msgstr "Suggested questions"
+
+msgid "IP geçmişini sorgula"
+msgstr "Look up IP history"
+
+msgid "IP_ADRESI için geçmiş olay var mı?"
+msgstr "Are there past events for IP_ADDRESS?"
+
+msgid "IP_ADRESI neden şüpheli?"
+msgstr "Why is IP_ADDRESS suspicious?"
+
+msgid "IP_ADRESI’ni engellesem ne olur?"
+msgstr "What happens if I block IP_ADDRESS?"
+
+msgid "Kademe"
+msgstr "Tier"
+
+msgid "Karar Desteği"
+msgstr "Decision support"
+
+msgid "Kaynak İncelemesi"
+msgstr "Source review"
+
+msgid "Merhaba, ben CyberGuard. Üç modum var: Danışman (genel bilgi), Analist (panel verisini okur) ve Müdahale (eylem önerebilir, her öneri insan onayı bekler)."
+msgstr "Hi, I'm CyberGuard. I have three modes: Advisor (general knowledge), Analyst (reads panel data) and Response (may propose actions, every proposal waits for human approval)."
+
+msgid "Müdahale"
+msgstr "Response"
+
+msgid "Müdahale modunu kullanma yetkin yok"
+msgstr "You are not allowed to use Response mode"
+
+msgid "Olay Geçmişi"
+msgstr "Event history"
+
+msgid "Onay bekleyen"
+msgstr "Awaiting approval"
+
+msgid "Raporlama"
+msgstr "Reporting"
+
+msgid "Sistemimdeki en kritik güvenlik riski ne?"
+msgstr "What is the most critical security risk in my system?"
+
+msgid "Sohbet açılamadı"
+msgstr "Could not open the conversation"
+
+msgid "Sohbet açılamadı: "
+msgstr "Could not open the conversation: "
+
+msgid "Sohbetler"
+msgstr "Conversations"
+
+msgid "Sohbetler yüklenemedi: "
+msgstr "Could not load conversations: "
+
+msgid "Son 24 saatin güvenlik raporunu hazırla."
+msgstr "Prepare the security report for the last 24 hours."
+
+msgid "Son 24 saatin raporu"
+msgstr "Last 24 hours report"
+
+msgid "Tehdit İstihbaratı"
+msgstr "Threat intelligence"
+
+msgid "Trafik neden yükseldi?"
+msgstr "Why did traffic rise?"
+
+msgid "asistan şu anda yanıt veremedi"
+msgstr "the assistant could not answer right now"
+
+msgid "Üzgünüm, şu anda yanıt veremedim: "
+msgstr "Sorry, I could not answer right now: "
+
+msgid "Şu anda saldırı var mı?"
+msgstr "Is there an attack right now?"
+
+msgid "Şu anda sistemime saldırı var mı?"
+msgstr "Is my system under attack right now?"
