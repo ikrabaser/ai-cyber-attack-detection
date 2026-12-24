@@ -674,6 +674,13 @@ Sohbetin kendisi (hem sayfada hem baloncukta):
 - **Bağlamla sor ve takip önerileri:** incident ayrıntısında ve olay penceresinde "CyberFocus AI'a sor" sohbeti o
   kaydın bağlamıyla açar. Her yanıtın altında, yanıtta geçen IP, incident ve CVE'lerden türetilen 2–3 takip
   sorusu çıkar (model ek bir şey üretmez).
+- **Vardiya özeti:** yeni sohbette karşılamanın üstünde son 8 saat durur: yeni incident, onay bekleyen öneri, olay
+  sayısı ve en riskli kaynak (`/panel/api/ai/shift/`, `ai_overview.shift_summary`). Saldırı tekrarları sayılmaz,
+  varsa ayrıca yazılır. "Özetle" aynı konuyu CyberFocus AI'a anlattırır.
+- **Ctrl+K (Mac'te Cmd+K):** her sekmede küçük bir soru kutusu açar; soru sağdaki pencerede (CyberFocus AI sayfasındaysan
+  açık sohbette) yanıtlanır, bulunduğun sayfa değişmez.
+- Sohbet listesinde her satırın "⋯" menüsünde Yeniden adlandır ve Sil var; sohbetin başlığına tıklayarak da ad
+  değiştirilir.
 - Adımlar ve öneriler asistan mesajıyla birlikte saklanır; sohbet yeniden açılınca geri gelir. Modele geri giden
   geçmişe yalnızca rol ve metin girer.
 
@@ -1095,7 +1102,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1073 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1075 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

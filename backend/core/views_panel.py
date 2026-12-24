@@ -196,6 +196,7 @@ def panel(request):
             "attckMatrixUrl": "/panel/api/attck-matrix/",
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
             "aiOverviewUrl": "/panel/api/ai/",
+            "aiShiftUrl": "/panel/api/ai/shift/",
             "replayUrl": "/panel/api/replay/",
             # Olayları bir yapay zekâ ajanı mı inceliyor (menüdeki CyberFocus AI işaretinin canlı noktası için).
             "aiInvestigates": ai_overview.BACKENDS.get(settings.AGENT_BACKEND) in ("team", "single"),
@@ -319,6 +320,15 @@ def log_analyzer_view(request):
     audit.record(f"user:{request.user.pk}", "log_analysis", sample or "upload", "ok",
                  windows_examined=result["windows_examined"], detections=len(result["detections"]))
     response = JsonResponse(result)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_view_json
+def ai_shift_view(request):
+    """CyberFocus AI vardiya özeti (bkz. ai_overview.shift_summary)."""
+    response = JsonResponse(ai_overview.shift_summary())
     response["Cache-Control"] = "no-store"
     return response
 

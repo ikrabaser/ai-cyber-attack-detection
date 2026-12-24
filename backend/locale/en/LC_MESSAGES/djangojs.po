@@ -2141,3 +2141,53 @@ msgstr "Rename"
 
 msgid "Adını değiştirmek için tıkla"
 msgstr "Click to rename"
+
+msgctxt "vardiya özeti"
+msgid "yeni incident"
+msgid_plural "yeni incident"
+msgstr[0] "new incident"
+msgstr[1] "new incidents"
+
+msgctxt "vardiya özeti"
+msgid "onay bekliyor"
+msgid_plural "onay bekliyor"
+msgstr[0] "awaiting approval"
+msgstr[1] "awaiting approval"
+
+msgctxt "vardiya özeti"
+msgid "olay"
+msgid_plural "olay"
+msgstr[0] "event"
+msgstr[1] "events"
+
+msgid "Bu vardiyada gerçek bir saldırı görülmedi."
+msgstr "No real attack seen this shift."
+
+msgid "Ctrl+K ile her yerden sor"
+msgstr "Ask from anywhere with Ctrl+K"
+
+msgid "En riskli kaynak"
+msgstr "Riskiest source"
+
+msgid "Enter gönderir · Esc kapatır · soru açık sohbete eklenir"
+msgstr "Enter sends · Esc closes · the question joins the open conversation"
+
+msgid "Enter gönderir · Esc kapatır · yanıt sağdaki pencerede açılır"
+msgstr "Enter sends · Esc closes · the answer opens in the window on the right"
+
+msgid "Son %(h)s saat"
+msgstr "Last %(h)s hours"
+
+msgid "Son %(h)s saatin vardiya özetini hazırla: yeni incident’ler, onay bekleyen öneriler, en riskli kaynak ve önerdiğin ilk adım."
+msgstr "Prepare a shift summary for the last %(h)s hours: new incidents, proposals awaiting approval, the riskiest source and the first step you recommend."
+
+msgid "risk %(r)s"
+msgstr "risk %(r)s"
+
+msgid "Özetle"
+msgstr "Summarize"
+
+msgid "+ %(n)s saldırı tekrarı olayı (sayılmadı)"
+msgid_plural "+ %(n)s saldırı tekrarı olayı (sayılmadı)"
+msgstr[0] "+ %(n)s attack replay event (not counted)"
+msgstr[1] "+ %(n)s attack replay events (not counted)"

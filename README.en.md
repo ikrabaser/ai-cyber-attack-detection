@@ -691,6 +691,12 @@ The chat itself (on the page and in the bubble):
 - **Ask with context and follow-ups:** "Ask CyberFocus AI" in the incident detail and the event drawer opens the chat
   with that record as context. Under each answer, 2–3 follow-up questions derived from the IPs, incidents and CVEs
   in it appear (the model generates nothing extra).
+- **Shift summary:** a new conversation shows the last 8 hours above the greeting: new incidents, proposals awaiting
+  approval, event count and the riskiest source (`/panel/api/ai/shift/`, `ai_overview.shift_summary`). Attack replays are
+  not counted and are listed separately if any. "Summarize" has CyberFocus AI talk it through.
+- **Ctrl+K (Cmd+K on a Mac):** opens a small question box on any tab; the answer comes in the window on the right (in the
+  open conversation if you are on the CyberFocus AI page) and the page you are on stays.
+- Each row in the conversation list has a "⋯" menu with Rename and Delete; clicking the conversation title renames it too.
 - Steps and proposals are stored with the assistant message and come back when the conversation is reopened. Only
   role and text go back to the model as history.
 
@@ -1143,7 +1149,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1073 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1075 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

@@ -10,6 +10,7 @@ urlpatterns = [
     path("panel/api/stats/", views_panel.stats_view),
     path("panel/api/ml/", views_panel.ml_report_view),
     path("panel/api/ai/", views_panel.ai_overview_view),
+    path("panel/api/ai/shift/", views_panel.ai_shift_view),
     path("panel/api/replay/", views_panel.replay_state_view),
     path("panel/api/replay/preview/", views_panel.replay_preview_view),
     path("panel/api/replay/start/", views_panel.replay_start_view),

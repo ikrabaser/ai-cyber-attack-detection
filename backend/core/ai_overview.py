@@ -13,7 +13,9 @@ from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
 from . import ai_team, llm
-from .models import AnalysisRun, AuditLog
+from django.db.models import Q
+
+from .models import Action, AnalysisRun, AuditLog, Event, Incident
 
 RECENT_RUNS = 15
 ALLOWED_HOURS = (24, 168)
@@ -137,4 +139,35 @@ def _recent_item(run, team):
         "failed": sum(1 for rec in team if rec.get("status") == "failed"),
         "duration_ms": sum(rec.get("duration_ms") or 0 for rec in team if isinstance(rec.get("duration_ms"), int)),
         "summary": (run.summary or "")[:280],
+    }
+
+
+SHIFT_HOURS = 8
+
+
+def shift_summary(hours=SHIFT_HOURS, now=None):
+    """CyberFocus AI'da yeni sohbetin üstündeki vardiya özeti: son `hours` saatte açılan incident'ler,
+    şu an onay bekleyen öneriler, olay sayısı ve en riskli kaynak. Saldırı tekrarları gerçek sayılara
+    girmez; varsa ayrıca sayılır ki panelde "tekrar olayı (sayılmadı)" diye görünsün."""
+    now = now or timezone.now()
+    since = now - timedelta(hours=hours)
+    real_events = Event.objects.filter(created_at__gte=since, is_replay=False)
+    opened = Incident.objects.filter(first_seen__gte=since, is_replay=False)
+    top = (Incident.objects.filter(last_seen__gte=since, is_replay=False)
+           .order_by("-max_risk", "-last_seen").first())
+    pending = Action.objects.filter(status=Action.Status.PENDING_APPROVAL).filter(
+        Q(approval_deadline__isnull=True) | Q(approval_deadline__gt=now))
+    return {
+        "hours": hours,
+        "since": since.isoformat(),
+        "incidents_opened": opened.count(),
+        "incidents_open_now": Incident.objects.filter(status__in=Incident.OPEN_STATUSES, is_replay=False).count(),
+        "pending_actions": pending.count(),
+        "events": real_events.count(),
+        "high_events": real_events.filter(risk_level=Event.Level.HIGH).count(),
+        "replay_events": Event.objects.filter(created_at__gte=since, is_replay=True).count(),
+        "top_source": {
+            "incident_id": top.pk, "source_ip": top.source_ip, "max_risk": round(top.max_risk, 2),
+            "attack_type": top.attack_type, "risk_level": top.risk_level,
+        } if top else None,
     }

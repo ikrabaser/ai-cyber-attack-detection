@@ -103,3 +103,41 @@ class PanelMarkupTests(TestCase):
             self.assertIn(marker, html)
         # Zengin yanıt HTML ayrıştırmaz: innerHTML kullanılmaz (bkz. tests.PanelTests).
         self.assertNotIn("innerHTML", html)
+
+
+class ShiftSummaryTests(TestCase):
+    def _send(self, ip, risk, replay=False):
+        from .ingest import ingest_event
+
+        return ingest_event({"source_ip": ip, "target_host": "db-01", "attack_type": "brute_force",
+                             "risk_score": risk}, replay=replay)
+
+    def test_counts_real_traffic_and_keeps_replays_apart(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from . import ai_overview
+
+        self._send("203.0.113.1", 0.62)
+        top = self._send("203.0.113.2", 0.95)
+        self._send("10.77.0.20", 0.99, replay=True)
+        Action.objects.create(event=top, kind="block_ip", target="203.0.113.2", status=Action.Status.PENDING_APPROVAL,
+                              approval_deadline=timezone.now() + timedelta(minutes=10))
+        Action.objects.create(event=top, kind="block_ip", target="203.0.113.2", status=Action.Status.PENDING_APPROVAL,
+                              approval_deadline=timezone.now() - timedelta(minutes=1))  # süresi geçmiş
+        d = ai_overview.shift_summary()
+        self.assertEqual((d["hours"], d["incidents_opened"], d["events"], d["replay_events"], d["pending_actions"]),
+                         (8, 2, 2, 1, 1))
+        self.assertEqual(d["top_source"]["source_ip"], "203.0.113.2")  # tekrar (0.99) en riskli sayılmaz
+
+    def test_endpoint_and_markup(self):
+        self.client.force_login(make_operator("ops"))
+        d = self.client.get("/panel/api/ai/shift/").json()
+        self.assertEqual((d["incidents_opened"], d["top_source"]), (0, None))
+        html = self.client.get("/panel/").content.decode()
+        self.assertIn('id="ai-shift"', html)
+        self.assertIn('"aiShiftUrl": "/panel/api/ai/shift/"', html)
+        # Ctrl+K hızlı soru kutusu
+        self.assertIn('id="cg-quick"', html)
+        self.assertIn("function initCgQuick()", html)
