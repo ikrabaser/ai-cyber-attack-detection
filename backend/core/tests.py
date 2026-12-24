@@ -553,7 +553,7 @@ class PanelTests(TestCase):
         # çalıştırılacak sensor komutunu gösterir.
         self.client.force_login(self.staff)
         body = self.client.get("/panel/").content.decode()
-        self.assertIn('data-soc-tab="replay"', body)
+        self.assertIn('data-soc-tool="replay"', body)
         self.assertIn("Saldırı Tekrarı", body)
         self.assertIn("python detect.py sample/conn.log --send --delay 1", body)
         self.assertIn("python detect.py lab/data/conn.log --follow --send", body)

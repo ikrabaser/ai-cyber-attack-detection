@@ -225,6 +225,19 @@ docker compose exec backend python manage.py set_role ayse analyst   # change an
 A single page, served from Django. On load it fetches the latest events/actions, and from then on
 everything streams live via Centrifugo (no refresh needed).
 
+**Tabs (December 2026):** The top bar holds the brand, connection status, response mode, language,
+theme, user, Account and Sign out. Below it are 8 tabs: Live view, Events, Incidents, Responses,
+Analytics, Model evaluation, Assets, Tools. There used to be 13; they were folded like this:
+  - **Tools:** Scenarios (What-If), Zeek log and Attack replay live here, picked from a small sub-menu.
+  - **Analytics:** MITRE ATT&CK coverage sits below the charts; it is no longer a separate tab.
+  - **Source detail:** not a tab; it opens when you click an IP. "Back" (or Esc) returns to the tab you
+    came from, and that tab stays selected in the tab bar meanwhile.
+  - **"All records"** was removed.
+
+The visual language was measured from apple.com's tech specs page (a single hairline, a selected-tab
+underline in the text colour, no boxes or pills). For now only the top bar and the tabs use it; the
+contents of each tab will move over one by one. Tests: `core/tests_panel_nav.py`.
+
 **Language support (TR-EN, Steps 1-15):** built on Django's own i18n infrastructure (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Switched with the TR/EN buttons in the top right,
 persisted via a cookie. **There are TWO SEPARATE catalogs**, even though both are served as a single JS
@@ -878,7 +891,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 963 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 970 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

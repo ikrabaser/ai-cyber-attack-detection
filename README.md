@@ -219,6 +219,19 @@ docker compose exec backend python manage.py set_role ayse analyst   # var olan 
 Tek sayfa, Django'dan servis edilir. Açılınca son olaylar/eylemler yüklenir, sonrası Centrifugo
 üzerinden canlı akar (yenileme gerekmez).
 
+**Sekmeler (Aralık 2026):** Üst çubukta marka, bağlantı durumu, müdahale kademesi, dil, tema,
+kullanıcı, Hesap ve Çıkış var. Altında 8 sekme: Canlı görünüm, Olaylar, Incident'ler, Müdahaleler,
+Analizler, Model değerlendirmesi, Varlıklar, Araçlar. Önceden 13 sekme vardı; şöyle toplandı:
+  - **Araçlar:** Senaryolar (What-If), Zeek log ve Saldırı tekrarı burada, küçük bir alt menüyle seçilir.
+  - **Analizler:** MITRE ATT&CK kapsaması grafiklerin altında; ayrı sekme değil.
+  - **Kaynak ayrıntısı:** sekme değil; bir IP'ye tıklayınca açılır. "Geri" (ya da Esc) gelinen sekmeye
+    döndürür. Bu sırada sekme çubuğunda gelinen sekme seçili görünür.
+  - **"Tüm kayıtlar"** kaldırıldı.
+
+Görsel dil apple.com'un teknik özellikler sayfasından ölçülerek alındı (tek ince çizgi, metin
+renginde seçili sekme çizgisi, kutu ve hap yok). Şimdilik yalnızca üst çubuk ve sekmeler bu dilde;
+sekmelerin içi sırayla taşınacak. Testler: `core/tests_panel_nav.py`.
+
 **Dil desteği (TR-EN, Adım 1-15):** Django'nun kendi i18n altyapısı kullanılıyor (`LocaleMiddleware`,
 `{% trans %}`, `django.views.i18n.JavaScriptCatalog`). Sağ üstteki TR/EN düğmeleriyle değiştirilir,
 çerezle kalıcı olur. **İKİ AYRI katalog var**, ikisi de `/jsi18n/` üzerinden tek bir JS kataloğu
@@ -836,7 +849,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 963 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 970 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

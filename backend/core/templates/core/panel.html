@@ -382,21 +382,60 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   .sl-history-row { grid-template-columns: 1fr; }
 }
 
+
+/* Üst çubuk ve sekmeler. Ölçüler apple.com teknik özellikler sayfasından: tek ince çizgi,
+   13 px üst çubuk, 13,5 px sekmeler, seçili sekmede metin renginde 2 px alt çizgi. Kutu ve hap yok. */
+.soc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; min-height: 50px; padding: 6px 0; margin: 0; border-bottom: 0; font-size: 13px; }
+header.top h1.soc-brand { flex: 0 0 auto; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+header.top #conn { border: 0; background: none; padding: 0; gap: 6px; color: var(--muted); font-size: 13px; }
+header.top #conn .dot { width: 7px; height: 7px; }
+header.top #soc-mode-open { margin-left: auto; border: 0; background: none; padding: 0; gap: 4px; color: var(--muted); font-size: 13px; }
+header.top #soc-mode-open b { color: var(--info); font-weight: 600; }
+header.top #soc-mode-open.mode-enforce b { color: var(--warn); }
+header.top .soc-lang { gap: 0; align-items: center; }
+header.top .soc-lang button { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+header.top .soc-lang button + button::before { content: "\00a0·\00a0"; color: var(--muted); font-weight: 400; }
+header.top .soc-lang button[aria-current="true"] { background: none; border: 0; color: var(--text); font-weight: 600; }
+header.top .soc-theme select { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+header.top .who { color: var(--text); font-size: 13px; }
+header.top .who-role { color: var(--muted); }
+header.top a { color: var(--muted); }
+header.top a:hover, header.top .soc-lang button:hover, header.top .soc-logout button:hover, header.top #soc-mode-open:hover { color: var(--text); text-decoration: none; }
+header.top .soc-logout button { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.soc-nav { gap: 20px; margin: 0 0 28px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.soc-nav::-webkit-scrollbar { display: none; }
+.soc-nav button { padding: 13px 0 12px; font-size: 13.5px; color: var(--muted); border-bottom: 2px solid transparent; }
+.soc-nav button:hover { color: var(--text); }
+.soc-nav button[aria-selected=true] { color: var(--text); border-color: var(--text); font-weight: 600; }
+.soc-nav .chip { border: 0; background: none; padding: 0; margin-left: 4px; color: var(--warn); font-size: 12px; font-weight: 500; }
+.soc-subnav { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: -10px 0 22px; }
+.soc-subnav button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
+.soc-subnav button:hover { color: var(--text); }
+.soc-subnav button[aria-selected=true] { color: var(--text); font-weight: 600; }
+header.top .soc-theme select { field-sizing: content; }
+#source-intro:has(+ #source-card:not([hidden])) { display: none; }
+@media (max-width: 640px) {
+  header.top { gap: 6px 16px; padding: 10px 0 4px; }
+  header.top .who-role { display: none; }
+}
 </style>
 </head>
 <body data-soc-user="{{ username }}">
 {% csrf_token %}
 <div class="wrap">
   <header class="top">
-    <h1>{% trans "Saldırı Tespit Paneli" %}</h1>
-    <label class="soc-theme">{% trans "Tema" %} <select id="soc-theme-select" aria-label="{% trans 'Görünüm teması' %}"><option value="system">{% trans "Sistem" %}</option><option value="dark">{% trans "Koyu" %}</option><option value="light">{% trans "Açık" %}</option></select></label>
+    <h1 class="soc-brand">CyberGuard</h1>
     <span id="conn" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="conn-text">{% trans "Bağlanıyor…" %}</span></span>
-    <button type="button" class="pill pill-btn mode-{{ mode }}" id="soc-mode-open" aria-haspopup="dialog" aria-controls="soc-mode-dialog" title="{{ mode_label }}">{% trans "Kademe" %}: <b id="soc-mode-value">{{ mode }}</b><svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="pill pill-btn mode-{{ mode }}" id="soc-mode-open" aria-haspopup="dialog" aria-controls="soc-mode-dialog" title="{{ mode_label }}">{% trans "Kademe" %}: <b id="soc-mode-value">{{ mode }}</b></button>
     <form action="{% url 'set_language' %}" method="post" class="soc-lang">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
       <button type="submit" name="language" value="tr" class="btn small"{% if LANGUAGE_CODE == "tr" %} aria-current="true"{% endif %}>TR</button>
       <button type="submit" name="language" value="en" class="btn small"{% if LANGUAGE_CODE == "en" %} aria-current="true"{% endif %}>EN</button>
     </form>
-    <span class="who">{{ username }} · <span class="who-role">{{ role_label }}</span>{% if show_admin_link %} · <a href="/admin/">{% trans "Yönetim" %}</a>{% endif %} · <a href="/account/security/">{% trans "Hesap" %}</a></span>
+    <label class="soc-theme"><span class="soc-sr">{% trans "Tema" %}</span><select id="soc-theme-select" aria-label="{% trans 'Görünüm teması' %}"><option value="system">{% trans "Sistem" %}</option><option value="dark">{% trans "Koyu" %}</option><option value="light">{% trans "Açık" %}</option></select></label>
+    <span class="who">{{ username }} <span class="who-role">· {{ role_label }}</span></span>
+    {% if show_admin_link %}<a href="/admin/">{% trans "Yönetim" %}</a>{% endif %}
+    <a href="/account/security/">{% trans "Hesap" %}</a>
     <form method="post" action="{% url 'logout' %}" class="soc-logout">{% csrf_token %}<button type="submit" class="btn small">{% trans "Çıkış" %}</button></form>
   </header>
 <nav class="soc-nav" role="tablist" aria-label="{% trans 'Operasyon bölümleri' %}">
@@ -406,13 +445,13 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
 <button type="button" role="tab" data-soc-tab="actions" aria-selected="false">{% trans "Müdahaleler" %}</button>
 <button type="button" role="tab" data-soc-tab="analytics" aria-selected="false">{% trans "Analizler" %}</button>
 <button type="button" role="tab" data-soc-tab="ml" aria-selected="false">{% trans "Model değerlendirmesi" %}</button>
-<button type="button" role="tab" data-soc-tab="assets" aria-selected="false">{% trans "Varlık Yönetimi" %}</button>
-<button type="button" role="tab" data-soc-tab="attck" aria-selected="false">{% trans "MITRE ATT&CK Matrisi" %}</button>
-<button type="button" role="tab" data-soc-tab="replay" aria-selected="false">{% trans "Saldırı Tekrarı" %}</button>
-<button type="button" role="tab" data-soc-tab="loganalyzer" aria-selected="false">{% trans "Zeek Log Analizi" %}</button>
-<button type="button" role="tab" data-soc-tab="sources" aria-selected="false">{% trans "Kaynak ayrıntısı" %}</button>
-<button type="button" role="tab" data-soc-tab="scenario" aria-selected="false">{% trans "Senaryo Analizi" %}</button>
-<button type="button" role="tab" data-soc-tab="all" aria-selected="false">{% trans "Tüm kayıtlar" %}</button>
+<button type="button" role="tab" data-soc-tab="assets" aria-selected="false">{% trans "Varlıklar" %}</button>
+<button type="button" role="tab" data-soc-tab="tools" aria-selected="false">{% trans "Araçlar" %}</button>
+</nav>
+<nav class="soc-subnav" id="soc-tools-nav" role="tablist" aria-label="{% trans 'Araçlar' %}" hidden>
+<button type="button" role="tab" data-soc-tool="scenario" aria-selected="true">{% trans "Senaryolar" %}</button>
+<button type="button" role="tab" data-soc-tool="loganalyzer" aria-selected="false">{% trans "Zeek log" %}</button>
+<button type="button" role="tab" data-soc-tool="replay" aria-selected="false">{% trans "Saldırı tekrarı" %}</button>
 </nav>
 <div id="soc-heading" class="soc-heading">
 <div><span class="soc-eyebrow">{% trans "GÜVENLİK OPERASYONLARI" %}</span><h2 id="soc-title">{% trans "Ağınızdaki hareketi izleyin." %}</h2><p id="soc-subtitle" class="soc-sub">{% trans "Gerçek olay kayıtları · Kaynaktan hedefe görünürlük" %}</p></div>
@@ -728,7 +767,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   <section class="card" id="source-card" aria-labelledby="source-title" hidden>
     <h2>
       <span><span id="source-title" tabindex="-1">{% trans "Kaynak" %}</span> <small id="source-flags"></small></span>
-      <button type="button" class="btn small" id="source-close">{% trans "Kapat" %}</button>
+      <button type="button" class="btn small" id="source-close">{% trans "Geri" %}</button>
     </h2>
     <div id="source-msg" class="empty" role="status" hidden></div>
     <div class="kpis src-kpis">
@@ -1714,10 +1753,12 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   function initSource() {
-    $('source-close').addEventListener('click', closeSource);
+    // Kaynak ayrıntısı bir sekme değil, tıklayınca açılan bir sayfa: kapatınca gelinen sekmeye dönülür.
+    const leaveSource = () => { closeSource(); if (soc.tab === 'sources') socShow(soc.prevTab || 'overview'); };
+    $('source-close').addEventListener('click', leaveSource);
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Escape') return;
-      if (incidentId) closeIncident(); else if (sourceIp) closeSource();
+      if (incidentId) closeIncident(); else if (sourceIp) leaveSource();
     });
   }
 
@@ -3931,21 +3972,19 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   }
 
   // SOC v1: Uses the existing authenticated state and RPC handlers. No extra sockets.
-  const soc = {tab:'overview', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
+  const soc = {tab:'overview', prevTab:'overview', tool:'scenario', mode:'local', demo:false, paused:false, routes:[], nodes:[], frame:0, last:0, clock:0, snapshot:null};
   const socTitles = {
     overview: [gettext('Ağınızdaki hareketi izleyin.'), gettext('Gerçek olay kayıtları · Kaynaktan hedefe görünürlük')],
     events: [gettext('Olay kayıtları'), gettext('Kaynak, hedef, risk ve durum bazında inceleme')],
     incidents: [gettext('Incident incelemeleri'), gettext('Kanıtlar, ajan çalışmaları ve analist kararları')],
     actions: [gettext('Müdahale merkezi'), gettext('Onay, ret, engelleme süresi ve geri alma')],
-    analytics: [gettext('Trafik ve risk analizi'), gettext('Seçilen zaman aralığındaki sunucu istatistikleri')],
+    analytics: [gettext('Trafik ve risk analizi'), gettext('Seçilen zaman aralığındaki sunucu istatistikleri ve MITRE ATT&CK kapsaması')],
     ml: [gettext('Model değerlendirmesi'), gettext('Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması')],
     assets: [gettext('Varlık Yönetimi'), gettext('Cihaz envanteri, kritiklik ve bilinen CVE bulguları')],
-    attck: [gettext('MITRE ATT&CK Matrisi'), gettext('Tanınan tekniklerin gerçek trafikte kapsama durumu')],
     replay: [gettext('Saldırı Tekrarı (Attack Replay)'), gettext('Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu')],
     loganalyzer: [gettext('Zeek Log Analizi'), gettext('Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi')],
     sources: [gettext('Kaynak incelemesi'), gettext('Bir kaynak IP seçerek zaman çizelgesini açın.')],
     scenario: [gettext('Senaryo Analizi (What-If)'), gettext('Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla')],
-    all: [gettext('Tüm operasyon kayıtları'), gettext('Mevcut paneldeki bütün bölümler')],
   };
   const socGroups = new Map();
   const socDemo = [
@@ -3954,15 +3993,27 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     {id:-3,source_ip:'192.0.2.42',target_host:'DEMO ' + gettext('İstanbul'),attack_type:'ddos',risk_level:'high',a:[140,36],b:[29,41]},
     {id:-4,source_ip:'203.0.113.51',target_host:'DEMO ' + gettext('Londra'),attack_type:'port_scan',risk_level:'low',a:[-122,38],b:[0,52]}
   ];
-  function socShow(tab) {
+  // Sekmeler: 8 ana sekme. Senaryolar, Zeek log ve Saldırı tekrarı "Araçlar" altında; MITRE ATT&CK
+  // Analizler sayfasının altında; Kaynak ayrıntısı bir sekme değil, IP'ye tıklayınca açılan sayfa.
+  const SOC_TOOLS = ['scenario', 'loganalyzer', 'replay'];
+  function socShow(tab, tool) {
+    if (SOC_TOOLS.includes(tab)) { tool = tab; tab = 'tools'; }
+    if (tab === 'attck') tab = 'analytics';
+    if (tool) soc.tool = tool;
+    if (tab === 'sources' && soc.tab !== 'sources') soc.prevTab = soc.tab;
     soc.tab = tab;
-    for (const [node, group] of socGroups) node.classList.toggle('soc-off', tab !== 'all' && group !== tab);
-    for (const b of document.querySelectorAll('[data-soc-tab]')) b.setAttribute('aria-selected',String(b.dataset.socTab===tab));
-    $('soc-title').textContent=socTitles[tab][0]; $('soc-subtitle').textContent=socTitles[tab][1];
-    if (tab === 'ml' || tab === 'all') loadMl();
-    if (tab === 'assets' || tab === 'all') loadAssets();
-    if (tab === 'attck' || tab === 'all') loadAttck();
-    if (tab === 'scenario' || tab === 'all') slActivate();
+    const visible = (group) => group === tab || (tab === 'analytics' && group === 'attck') || (tab === 'tools' && group === soc.tool);
+    for (const [node, group] of socGroups) node.classList.toggle('soc-off', !visible(group));
+    const navTab = tab === 'sources' ? soc.prevTab : tab;
+    for (const b of document.querySelectorAll('[data-soc-tab]')) b.setAttribute('aria-selected',String(b.dataset.socTab===navTab));
+    $('soc-tools-nav').hidden = tab !== 'tools';
+    for (const b of document.querySelectorAll('[data-soc-tool]')) b.setAttribute('aria-selected',String(b.dataset.socTool===soc.tool));
+    const key = tab === 'tools' ? soc.tool : tab;
+    $('soc-title').textContent=socTitles[key][0]; $('soc-subtitle').textContent=socTitles[key][1];
+    if (tab === 'ml') loadMl();
+    if (tab === 'assets') loadAssets();
+    if (tab === 'analytics') loadAttck();
+    if (tab === 'tools' && soc.tool === 'scenario') slActivate();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
   }
   function socRefresh() {
@@ -4013,7 +4064,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
     socDraw();
   }
   function socDraw() {
-    if(!['overview','all'].includes(soc.tab))return;
+    if(soc.tab!=='overview')return;
     const canvas=$('soc-canvas'),rect=canvas.getBoundingClientRect();if(!rect.width)return;
     const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -4063,18 +4114,20 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   let socLastPaint = 0;
   function socTick(now){
     const dt=Math.min(100,now-(soc.last||now));soc.last=now;
-    if(!soc.paused&&!document.hidden&&['overview','all'].includes(soc.tab)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){soc.clock+=dt;if(now-socLastPaint>=33){socLastPaint=now;socDraw();}}
+    if(!soc.paused&&!document.hidden&&soc.tab==='overview'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){soc.clock+=dt;if(now-socLastPaint>=33){socLastPaint=now;socDraw();}}
     soc.frame=requestAnimationFrame(socTick);
   }
   function initSoc(){
     const wrap=document.querySelector('.wrap');
     const group=(node,name)=>{if(node)socGroups.set(node,name);};
     group($('pending').closest('section'),'actions');group($('actions-body').closest('section'),'actions');group($('events-body').closest('section'),'events');group($('inc-card'),'incidents');group($('incd-card'),'incidents');group($('source-card'),'sources');group($('ch-timeline').closest('section'),'analytics');group($('ml-card'),'ml');group($('assets-card'),'assets');group($('attck-card'),'attck');group($('replay-card'),'replay');group($('loganalyzer-card'),'loganalyzer');group($('flow-card'),'overview');group($('soc-map-wrap'),'overview');group($('scenario-card'),'scenario');
-    const intro=el('div',{cls:'soc-intro',text:gettext('Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.')});$('source-card').before(intro);group(intro,'sources');
+    const intro=el('div',{cls:'soc-intro',attrs:{id:'source-intro'},text:gettext('Kaynak ayrıntısı için Canlı görünüm, Olaylar veya Incident’ler bölümündeki IP adresine tıklayın.')});$('source-card').before(intro);group(intro,'sources');
     const scope=el('p',{cls:'soc-scope',attrs:{id:'soc-scope'}});document.querySelector('.kpis').after(scope);
     const foot=el('footer',{cls:'soc-footer'},el('span',{text:gettext('Saldırı Tespit Paneli · Yetkili operasyon oturumu')}),el('span',{attrs:{id:'soc-sync'},text:gettext('Son başarılı veri alımı: bekleniyor')}));wrap.append(foot);
     $('kpi-pending').querySelector('.l').textContent=gettext('Yüklenen · Onay bekleyen');$('kpi-blocks').querySelector('.l').textContent=gettext('Yüklenen · Aktif engel');$('kpi-high').querySelector('.l').textContent=gettext('Yüklenen · Yüksek risk');$('kpi-refused').querySelector('.l').textContent=gettext('Yüklenen · Korumalı hedef reddi');
-    for(const b of document.querySelectorAll('[data-soc-tab]')){b.addEventListener('click',()=>socShow(b.dataset.socTab));b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=[...document.querySelectorAll('[data-soc-tab]')],i=buttons.indexOf(b),next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[next].focus();buttons[next].click();});}
+    const tabKeys=(sel,b,e)=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=[...document.querySelectorAll(sel)],i=buttons.indexOf(b),next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[next].focus();buttons[next].click();};
+    for(const b of document.querySelectorAll('[data-soc-tab]')){b.addEventListener('click',()=>socShow(b.dataset.socTab));b.addEventListener('keydown',e=>tabKeys('[data-soc-tab]',b,e));}
+    for(const b of document.querySelectorAll('[data-soc-tool]')){b.addEventListener('click',()=>socShow('tools',b.dataset.socTool));b.addEventListener('keydown',e=>tabKeys('[data-soc-tool]',b,e));}
     const mode=(value)=>{soc.mode=value;for(const [id,m] of [['soc-local','local'],['soc-global','global']]){$(id).classList.toggle('active',m===value);$(id).setAttribute('aria-pressed',String(m===value));}$('soc-map-label').textContent=value==='local'?gettext('YEREL AĞ / ŞEMATİK GÖRÜNÜM'):gettext('DÜNYA HARİTASI / COĞRAFİ GÖRÜNÜM');socRefresh();};
     $('soc-local').addEventListener('click',()=>mode('local'));$('soc-global').addEventListener('click',()=>mode('global'));
     $('soc-demo').addEventListener('click',()=>{soc.demo=!soc.demo;$('soc-demo').textContent=soc.demo?gettext('Demoyu kapat'):gettext('Demoyu aç');$('soc-demo').setAttribute('aria-pressed',String(soc.demo));$('soc-demo').classList.toggle('active',soc.demo);socRefresh();});
@@ -4235,7 +4288,7 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
   function initSocV2(){
     try{const saved=JSON.parse(localStorage.getItem(socAssetStorageKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved)){socAssetNames=new Map(Object.entries(saved).filter(([a,n])=>a.length>0&&a.length<=160&&typeof n==='string'&&n.length<=48).slice(0,200));}}catch{}
     $('soc-event-close').addEventListener('click',()=>$('soc-event-dialog').close());
-    $('soc-event-dialog').addEventListener('close',()=>{if(socDrawerFocus?.isConnected&&['overview','all'].includes(soc.tab))socDrawerFocus.focus({preventScroll:true});});
+    $('soc-event-dialog').addEventListener('close',()=>{if(socDrawerFocus?.isConnected&&soc.tab==='overview')socDrawerFocus.focus({preventScroll:true});});
     // Otomatik müdahale kademesi: herkes açıklamayı görür, yalnızca Yönetici değiştirir (asıl denetim
     // sunucuda: core/remediation_mode.py). Uygulama (enforce) kademesine geçmek şifre ister.
     (() => {

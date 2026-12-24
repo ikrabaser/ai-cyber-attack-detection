@@ -328,7 +328,7 @@ class LanguageSwitchTests(TestCase):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/panel/"})
         body = self.client.get("/panel/").content.decode()
         self.assertIn('id="source-title" tabindex="-1">Source<', body)
-        self.assertIn('id="source-close">Close<', body)
+        self.assertIn('id="source-close">Back<', body)
         self.assertIn(">First seen<", body)
         self.assertIn(">Highest risk<", body)
         self.assertIn("Risk over time (dashed lines are thresholds)", body)
