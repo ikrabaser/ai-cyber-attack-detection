@@ -1,5 +1,7 @@
 # Yapay Zeka Destekli Siber Saldırı Tespit ve Müdahale Sistemi
 
+*([English](README.en.md))*
+
 Bitirme projesi çekirdeği: canlı trafik izleme, model tabanlı risk skoru, olay kuyruğu,
 agent ile inceleme, **kademeli ve geri alınabilir** müdahale, gerçek zamanlı panel.
 Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
