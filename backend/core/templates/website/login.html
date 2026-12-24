@@ -66,6 +66,7 @@ bu yüzden ürünün iç yapısını (modeller, roller, güvenlik kuralları) an
 
         <form method="post" action="{% url 'workspace-login' %}" class="login-form" novalidate>
             {% csrf_token %}
+            {% if next_url != "/panel/" %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
             <div class="fieldset">
                 <div class="field">
                     {{ form.username }}

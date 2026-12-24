@@ -133,6 +133,22 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   devices. Without `EMAIL_HOST`, the page points to the administrator, who can run
   `docker compose exec backend python manage.py password_reset_link <user>` to create a single-use link to
   pass on. Tests: `core/tests_password_reset.py`.
+- **Two-step verification** (`core/two_factor.py`, `/account/security/`, `/login/2fa/`): turned on from the
+  "Account" link in the panel's top bar; you scan a QR code with an authenticator app on your phone
+  (Google/Microsoft Authenticator, 1Password, Bitwarden; TOTP, RFC 6238, 30 s, 6 digits), enter your
+  password and the first code, and 10 single-use recovery codes are shown once (only their SHA-256 hashes
+  are stored). While it's on, a correct password alone doesn't sign you in; a code is asked for within 5
+  minutes. Wrong codes count towards the sign-in limit (the same lock); an accepted code can't be used again
+  (against replay). Codes are computed with the standard library; the QR code is drawn on the server as SVG
+  with `segno` (no outside service). As in common implementations such as django-otp, the secret key sits
+  in the database in plain form (the server has to read it to check codes). With
+  `TWO_FACTOR_REQUIRED_ROLES=Administrator`, someone in that role can only use the Account security page
+  until they turn it on. For a user who lost both phone and codes, an administrator deletes the record under
+  Admin → Two-step verification or runs `docker compose exec backend python manage.py two_factor_reset
+  <user>`. The same page also changes the password and signs out (there is a "Sign out" in the panel's top
+  bar too). **Django's own `/admin/login/` form is closed:** it signed in right after the password, skipping
+  the sign-in limit and two-step verification; admin sign-in now goes through `/login/?next=/admin/` (the
+  return address can only be `/panel/` or `/admin/`). Tests: `core/tests_two_factor.py`.
 - **Sign-in page (`/login/`):** the error message is tied to the fields (`aria-describedby`/`aria-invalid`),
   a Caps Lock warning, a loading state that prevents double submission, click targets of at least 24 px
   (WCAG 2.2), and a fused (two-row) floating-label form. The light/dark theme button uses the same setting

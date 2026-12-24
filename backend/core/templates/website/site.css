@@ -358,6 +358,42 @@ button, input { font: inherit; letter-spacing: inherit; }
 .forgot { margin: 16px 0 0; text-align: center; font-size: 14px; }
 .forgot a { display: inline-block; padding: 6px 4px; }
 
+/* Hesap güvenliği */
+.account { max-width: 620px; margin: 0 auto; padding: 56px 20px 80px; display: flex; flex-direction: column; gap: 18px; }
+.account-head h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
+.account-head .lede { margin-top: 8px; font-size: 17px; }
+.account .error-message { margin-top: 0; }
+.account-card { padding: 24px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line-soft); box-shadow: var(--card-shadow); }
+.account-card > p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.account-card > p + form, .account-card > p + ol { margin-top: 18px; }
+.account-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.account-card-head h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.account-card-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.badge { padding: 3px 10px; border-radius: 980px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+.badge.is-on { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.account-facts { margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.account-facts div { display: flex; justify-content: space-between; gap: 16px; }
+.account-facts dt { color: var(--muted); }
+.account-facts dd { margin: 0; font-weight: 500; }
+.account-more { margin-top: 16px; }
+.account-more summary { cursor: pointer; color: var(--link); font-size: 15px; padding: 6px 0; }
+.account-more .login-form { margin-top: 14px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.account-actions .cta { flex: 1 1 auto; }
+.cta-secondary { background: var(--surface-2); color: var(--text); }
+.cta-secondary:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--text)); }
+.cta-danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.cta-danger:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.recovery-codes { margin: 16px 0; padding: 16px 16px 16px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; border-radius: 12px; background: var(--surface-2); }
+.recovery-codes code { font-size: 15px; letter-spacing: .04em; }
+.setup-steps { margin: 0 0 18px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.setup-qr { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 18px; }
+.setup-qr img { border-radius: 12px; background: #fff; padding: 6px; }
+.setup-key { display: block; margin: 4px 0 10px; font-size: 15px; letter-spacing: .06em; word-break: break-all; }
+.setup-key-label { margin: 0; font-size: 12px; color: var(--muted); }
+.inline-form { margin-top: 10px; text-align: center; }
+.text-button { border: 0; background: none; color: var(--link); font: inherit; font-size: 14px; cursor: pointer; padding: 8px; }
+
 /* Davet sayfası */
 .signin-back { margin-top: 30px; }
 .invite-meta {

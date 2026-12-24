@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
-from . import invitations, rbac
+from . import audit, invitations, rbac, two_factor
 
 from .models import (
     Action,
@@ -24,6 +24,7 @@ from .models import (
     KnownExploitedVulnerability,
     MaliciousIp,
     ScenarioRun,
+    TwoFactorDevice,
 )
 
 
@@ -336,3 +337,30 @@ class InvitationAdmin(admin.ModelAdmin):
     def revoke_selected(self, request, queryset):
         count = sum(invitations.revoke(inv, by=request.user) for inv in queryset)
         messages.success(request, f"{count} davet iptal edildi.")
+
+
+@admin.register(TwoFactorDevice)
+class TwoFactorDeviceAdmin(admin.ModelAdmin):
+    """İki adımlı doğrulama kayıtları. Telefonunu ve kurtarma kodlarını kaybeden bir kullanıcı için
+    yönetici kaydı siler; kullanıcı bir sonraki girişte (rolü zorunlu kılıyorsa hemen) yeniden açar.
+    Gizli anahtar burada gösterilmez."""
+
+    list_display = ("user", "created_at", "last_used_at")
+    search_fields = ("user__username",)
+    fields = ("user", "created_at", "last_used_at")
+    readonly_fields = ("user", "created_at", "last_used_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        user = obj.user
+        two_factor.disable(user)
+        audit.record(f"user:{request.user.get_username()}", "two_factor_reset", user.get_username(), "ok")
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset.select_related("user"):
+            self.delete_model(request, obj)

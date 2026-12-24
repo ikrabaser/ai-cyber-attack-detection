@@ -618,3 +618,37 @@ class RuntimeSetting(models.Model):
 
     def __str__(self):
         return f"{self.key}={self.value}"
+
+
+class TwoFactorDevice(models.Model):
+    """Bir kullanıcının doğrulama uygulaması (TOTP, RFC 6238; bkz. core/two_factor.py).
+
+    Gizli anahtar, django-otp gibi yaygın uygulamalarda olduğu gibi veritabanında düz tutulur: kodu
+    üretebilmek için sunucunun anahtarı okuyabilmesi gerekir. Veritabanına erişen biri kod üretebilir;
+    bu, şifre özetlerinin yanında zaten korunması gereken bir veritabanıdır.
+    `last_step`, aynı kodun ikinci kez kullanılmasını (tekrar saldırısı) engeller.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_step = models.BigIntegerField(default=0)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "iki adımlı doğrulama"
+        verbose_name_plural = "iki adımlı doğrulama"
+
+    def __str__(self):
+        return f"{self.user} (TOTP)"
+
+
+class RecoveryCode(models.Model):
+    """Telefon kaybolursa tek kullanımlık kurtarma kodu. Yalnızca özeti (SHA-256) saklanır."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "code_hash"])]

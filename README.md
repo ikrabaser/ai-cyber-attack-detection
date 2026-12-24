@@ -129,6 +129,22 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   kalkar ve başka cihazlardaki oturumlar kapanır. `EMAIL_HOST` ayarlı değilse sayfa yöneticiye yönlendirir;
   yönetici `docker compose exec backend python manage.py password_reset_link <kullanıcı>` ile tek
   kullanımlık bağlantı üretip kişiye iletir. Testler: `core/tests_password_reset.py`.
+- **İki adımlı doğrulama** (`core/two_factor.py`, `/account/security/`, `/login/2fa/`): panelin üst
+  çubuğundaki "Hesap" bağlantısından açılır; telefondaki doğrulama uygulamasıyla (Google/Microsoft
+  Authenticator, 1Password, Bitwarden; TOTP, RFC 6238, 30 sn, 6 hane) QR kod okutulur, şifre ve ilk kod
+  girilince açılır ve 10 tek kullanımlık kurtarma kodu bir kez gösterilir (yalnızca SHA-256 özetleri
+  saklanır). Açıkken şifre doğru olsa bile oturum açılmaz; 5 dakika içinde kod istenir. Yanlış kodlar
+  giriş deneme sınırına sayılır (aynı kilit); kabul edilen kod bir daha kullanılamaz (tekrar saldırısına
+  karşı). Kod üretimi standart kütüphaneyle yapılır; QR kod sunucuda `segno` ile SVG olarak üretilir
+  (dış servis yok). Gizli anahtar, django-otp gibi yaygın uygulamalardaki gibi veritabanında düz durur
+  (kodu doğrulamak için sunucunun okuyabilmesi gerekir). `TWO_FACTOR_REQUIRED_ROLES=Administrator`
+  yapılırsa o roldeki biri açana kadar yalnızca Hesap güvenliği sayfasını kullanabilir. Telefonunu ve
+  kodlarını kaybeden kullanıcı için yönetici Admin → İki adımlı doğrulama kaydını siler ya da
+  `docker compose exec backend python manage.py two_factor_reset <kullanıcı>` çalıştırır. Aynı sayfada
+  şifre değiştirme ve oturumu kapatma da var (panelin üst çubuğunda da "Çıkış"). **Django'nun kendi
+  `/admin/login/` formu kapatıldı:** şifreden sonra doğrudan oturum açtığı için deneme sınırını ve iki
+  adımlı doğrulamayı atlıyordu; yönetim girişi artık `/login/?next=/admin/` üzerinden geçer (dönüş adresi
+  yalnızca `/panel/` ya da `/admin/` olabilir). Testler: `core/tests_two_factor.py`.
 - **Giriş sayfası (`/login/`):** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock
   uyarısı, çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), birleşik
   (iki satırlı) kayan etiketli form. Açık/koyu tema düğmesi panelle aynı ayarı (`localStorage`'da

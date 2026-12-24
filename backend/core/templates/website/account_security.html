@@ -1,0 +1,165 @@
+{% extends "website/base.html" %}
+{% comment %}Hesap güvenliği (bkz. core/views_two_factor.py): iki adımlı doğrulama, kurtarma kodları, şifre.{% endcomment %}
+{% block title %}{% if tr %}CyberGuard — Hesap güvenliği{% else %}CyberGuard — Account security{% endif %}{% endblock %}
+{% block lang_next %}{{ request.path }}{% endblock %}
+{% block body_class %}page-account{% endblock %}
+
+{% block nav %}
+        {% if can_use_panel %}<a href="/panel/">{% if tr %}Panele dön{% else %}Back to the panel{% endif %}</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="account">
+    <header class="account-head">
+        <h1>{% if tr %}Hesap güvenliği{% else %}Account security{% endif %}</h1>
+        <p class="lede"><strong>{{ user_name }}</strong> · {{ role_label }}</p>
+    </header>
+
+    {% if required_notice or required and not enabled %}
+        <div class="error-message is-locked" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>{% if tr %}<strong>Rolünüz için iki adımlı doğrulama zorunlu.</strong> Açana kadar paneli kullanamazsınız.{% else %}<strong>Two-step verification is required for your role.</strong> You can't use the panel until you turn it on.{% endif %}</span>
+        </div>
+    {% endif %}
+    {% if recovery_used is not None %}
+        <div class="error-message is-locked" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>{% if tr %}Bir kurtarma kodu kullandınız; {{ recovery_used }} kod kaldı. Az kaldıysa yenilerini oluşturun.{% else %}You used a recovery code; {{ recovery_used }} left. If you're running low, create new ones.{% endif %}</span>
+        </div>
+    {% endif %}
+    {% if error %}
+        <div class="error-message" id="account-error" role="alert">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span><strong>{{ error }}</strong>
+            {% if action == "password" and password_form.errors %}<ul>{% for field in password_form %}{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+            </span>
+        </div>
+    {% endif %}
+    {% if notice %}
+        <div class="error-message is-ok" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 12.2l2.6 2.5 5-5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ notice }}</span>
+        </div>
+    {% endif %}
+
+    <!-- İki adımlı doğrulama -->
+    <article class="account-card" aria-labelledby="twofa-heading">
+        <div class="account-card-head">
+            <h2 id="twofa-heading">{% if tr %}İki adımlı doğrulama{% else %}Two-step verification{% endif %}</h2>
+            {% if enabled %}<span class="badge is-on">{% if tr %}Açık{% else %}On{% endif %}</span>{% else %}<span class="badge">{% if tr %}Kapalı{% else %}Off{% endif %}</span>{% endif %}
+        </div>
+
+        {% if new_codes %}
+            <p>{% if tr %}<strong>Kurtarma kodlarınız.</strong> Bunları şimdi güvenli bir yere kaydedin (şifre yöneticisi ya da çıktı). Bir daha gösterilmeyecek; her biri bir kez çalışır.{% else %}<strong>Your recovery codes.</strong> Save them somewhere safe now (a password manager or a printout). They won't be shown again; each works once.{% endif %}</p>
+            <ol class="recovery-codes" id="recovery-codes">{% for c in new_codes %}<li><code>{{ c }}</code></li>{% endfor %}</ol>
+            <div class="account-actions">
+                <button type="button" class="cta cta-secondary" id="copy-codes" data-done="{% if tr %}Kopyalandı{% else %}Copied{% endif %}">{% if tr %}Kodları kopyala{% else %}Copy codes{% endif %}</button>
+                {% if can_use_panel or enabled %}<a class="cta" href="/panel/">{% if tr %}Kaydettim, panele git{% else %}Saved them, go to the panel{% endif %}</a>{% endif %}
+            </div>
+        {% elif setup_secret %}
+            <ol class="setup-steps">
+                <li>{% if tr %}Telefonunuzda bir doğrulama uygulaması açın (Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden…).{% else %}Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden…).{% endif %}</li>
+                <li>{% if tr %}Bu QR kodu okutun ya da anahtarı elle girin.{% else %}Scan this QR code or enter the key by hand.{% endif %}</li>
+                <li>{% if tr %}Uygulamanın gösterdiği 6 haneli kodu ve şifrenizi yazın.{% else %}Enter the 6-digit code the app shows and your password.{% endif %}</li>
+            </ol>
+            <div class="setup-qr">
+                <img src="{{ setup_qr }}" width="180" height="180" alt="{% if tr %}Doğrulama uygulaması için QR kodu{% else %}QR code for the authenticator app{% endif %}">
+                <div>
+                    <p class="setup-key-label">{% if tr %}Anahtar{% else %}Key{% endif %}</p>
+                    <code class="setup-key">{{ setup_secret_grouped }}</code>
+                    <p class="setup-key-label">{% if tr %}Tür: zamana dayalı (TOTP), 6 hane, 30 sn{% else %}Type: time-based (TOTP), 6 digits, 30 s{% endif %}</p>
+                </div>
+            </div>
+            <form method="post" class="login-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="confirm">
+                <div class="fieldset">
+                    <div class="field">
+                        <input type="text" name="code" id="setup-code" placeholder=" " autocomplete="one-time-code" inputmode="numeric" maxlength="8" required>
+                        <label for="setup-code">{% if tr %}Uygulamadaki kod{% else %}Code from the app{% endif %}</label>
+                    </div>
+                    <div class="field">
+                        <input type="password" name="password" id="setup-password" placeholder=" " autocomplete="current-password" required>
+                        <label for="setup-password">{% if tr %}Şifreniz{% else %}Your password{% endif %}</label>
+                    </div>
+                </div>
+                <button type="submit" class="cta">{% if tr %}Doğrula ve aç{% else %}Verify and turn on{% endif %}</button>
+            </form>
+            <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="cancel_setup"><button type="submit" class="text-button">{% if tr %}Vazgeç{% else %}Cancel{% endif %}</button></form>
+        {% elif enabled %}
+            <dl class="account-facts">
+                <div><dt>{% if tr %}Açıldı{% else %}Turned on{% endif %}</dt><dd>{{ device.created_at|date:"d.m.Y H:i" }}</dd></div>
+                <div><dt>{% if tr %}Son kullanım{% else %}Last used{% endif %}</dt><dd>{% if device.last_used_at %}{{ device.last_used_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}</dd></div>
+                <div><dt>{% if tr %}Kalan kurtarma kodu{% else %}Recovery codes left{% endif %}</dt><dd>{{ remaining_codes }}</dd></div>
+            </dl>
+            <details class="account-more">
+                <summary>{% if tr %}Kurtarma kodlarını yenile ya da iki adımlı doğrulamayı kapat{% else %}Renew recovery codes or turn two-step verification off{% endif %}</summary>
+                <p class="help">{% if tr %}İki işlem de şifrenizi ve uygulamadaki güncel kodu (ya da bir kurtarma kodunu) ister. Yeni kodlar eskilerini geçersiz kılar.{% else %}Both need your password and the current code from the app (or a recovery code). New codes replace the old ones.{% endif %}{% if required %} {% if tr %}Rolünüz için zorunlu olduğundan kapatırsanız hemen yeniden açmanız gerekir.{% else %}It's required for your role, so if you turn it off you'll have to turn it on again right away.{% endif %}{% endif %}</p>
+                <form method="post" class="login-form" novalidate>
+                    {% csrf_token %}
+                    <div class="fieldset">
+                        <div class="field">
+                            <input type="password" name="password" id="confirm-password" placeholder=" " autocomplete="current-password" required>
+                            <label for="confirm-password">{% if tr %}Şifreniz{% else %}Your password{% endif %}</label>
+                        </div>
+                        <div class="field">
+                            <input type="text" name="code" id="confirm-code" placeholder=" " autocomplete="one-time-code" maxlength="20" required>
+                            <label for="confirm-code">{% if tr %}Kod ya da kurtarma kodu{% else %}Code or recovery code{% endif %}</label>
+                        </div>
+                    </div>
+                    <div class="account-actions">
+                        <button type="submit" name="action" value="regenerate" class="cta cta-secondary">{% if tr %}Yeni kurtarma kodları{% else %}New recovery codes{% endif %}</button>
+                        <button type="submit" name="action" value="disable" class="cta cta-danger">{% if tr %}Kapat{% else %}Turn off{% endif %}</button>
+                    </div>
+                </form>
+            </details>
+        {% else %}
+            <p>{% if tr %}Şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının ürettiği bir kod istenir. Şifreniz ele geçse bile hesabınıza girilemez.{% else %}Besides your password, you'll be asked for a code from the authenticator app on your phone. Even if your password leaks, no one can get into your account.{% endif %}</p>
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="start"><button type="submit" class="cta">{% if tr %}İki adımlı doğrulamayı aç{% else %}Turn on two-step verification{% endif %}</button></form>
+        {% endif %}
+    </article>
+
+    <!-- Şifre -->
+    <article class="account-card" aria-labelledby="password-heading">
+        <div class="account-card-head"><h2 id="password-heading">{% if tr %}Şifre{% else %}Password{% endif %}</h2></div>
+        <details class="account-more"{% if action == "password" and error %} open{% endif %}>
+            <summary>{% if tr %}Şifreyi değiştir{% else %}Change password{% endif %}</summary>
+            <form method="post" class="login-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="password">
+                <div class="fieldset">
+                    <div class="field">{{ password_form.old_password }}<label for="{{ password_form.old_password.id_for_label }}">{% if tr %}Şu anki şifre{% else %}Current password{% endif %}</label></div>
+                    <div class="field">{{ password_form.new_password1 }}<label for="{{ password_form.new_password1.id_for_label }}">{% if tr %}Yeni şifre{% else %}New password{% endif %}</label></div>
+                    <div class="field">{{ password_form.new_password2 }}<label for="{{ password_form.new_password2.id_for_label }}">{% if tr %}Yeni şifre (tekrar){% else %}New password (again){% endif %}</label></div>
+                </div>
+                <ul class="field-rules">
+                    {% if tr %}<li>En az {{ min_length }} karakter</li><li>Yalnızca rakamdan oluşmasın, kullanıcı adınıza ya da e-postanıza benzemesin</li>{% else %}<li>At least {{ min_length }} characters</li><li>Not all digits, and not similar to your username or email</li>{% endif %}
+                </ul>
+                <button type="submit" class="cta cta-secondary">{% if tr %}Şifreyi değiştir{% else %}Change password{% endif %}</button>
+            </form>
+        </details>
+    </article>
+
+    <!-- Oturum -->
+    <article class="account-card account-card-row">
+        <p>{% if tr %}Bu cihazdaki oturumu kapatın.{% else %}Sign out on this device.{% endif %}</p>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="cta cta-secondary">{% if tr %}Oturumu kapat{% else %}Sign out{% endif %}</button></form>
+    </article>
+</section>
+{% endblock %}
+
+{% block page_script %}
+<script nonce="{{ nonce }}">
+(() => {
+    const copy = document.getElementById("copy-codes");
+    if (copy) {
+        copy.addEventListener("click", async () => {
+            const codes = [...document.querySelectorAll("#recovery-codes code")].map((c) => c.textContent).join("\n");
+            try { await navigator.clipboard.writeText(codes); copy.textContent = copy.dataset.done; } catch {}
+        });
+    }
+    const setupCode = document.getElementById("setup-code");
+    if (setupCode) setupCode.focus();
+})();
+</script>
+{% endblock %}

@@ -1,18 +1,46 @@
 import math
 import secrets
+import time
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
 
-from . import audit, login_throttle, rbac
+from . import audit, login_throttle, rbac, two_factor
 from .views_invite import WELCOME_SESSION_KEY
 from .views_password import RESET_DONE_SESSION_KEY
 
 UNKNOWN_ACCOUNT = "(bilinmeyen hesap)"
+
+# Oturum açıldıktan sonra dönülebilecek yerler: panel ve yönetim. Başka her adres /panel/'e döner
+# (açık yönlendirme olmasın).
+SAFE_NEXT_PREFIXES = ("/panel/", "/admin/")
+
+
+def safe_next(value):
+    value = str(value or "")
+    if (
+        value.startswith(SAFE_NEXT_PREFIXES)
+        and url_has_allowed_host_and_scheme(value, allowed_hosts=None)
+        and "//" not in value
+        and "\\" not in value
+    ):
+        return value
+    return "/panel/"
+
+
+def admin_login_redirect(request):
+    """Django'nun kendi /admin/login/ formu şifreden sonra doğrudan oturum açar: deneme sınırını ve
+    iki adımlı doğrulamayı atlardı. Bu yüzden yönetim girişi de bizim giriş sayfamıza yönlenir."""
+    target = safe_next(request.GET.get("next") or "/admin/")
+    return redirect(f"{reverse('workspace-login')}?{urlencode({'next': target})}")
 
 
 def _audit_target(username):
@@ -83,6 +111,19 @@ class WorkspaceLoginView(LoginView):
 
     def form_valid(self, form):
         user = form.get_user()
+        if two_factor.is_enabled(user):
+            # Şifre doğru ama oturum HENÜZ açılmaz: ikinci adım /login/2fa/ (bkz. views_two_factor).
+            # Deneme sayacı da ikinci adım geçilince sıfırlanır.
+            self.request.session.cycle_key()
+            self.request.session[two_factor.PENDING_SESSION_KEY] = {
+                "uid": user.pk,
+                "backend": user.backend,
+                "at": time.time(),
+                "next": safe_next(self.request.POST.get("next") or self.request.GET.get("next")),
+            }
+            audit.record(f"user:{user.pk}", "login_password_ok", user.get_username(), "2fa_pending",
+                         ip=login_throttle.client_ip(self.request))
+            return redirect("login-2fa")
         login_throttle.record_success(self._submitted_username())
         response = super().form_valid(form)
         audit.record(f"user:{user.pk}", "login_succeeded", user.get_username(), "ok",
@@ -100,9 +141,8 @@ class WorkspaceLoginView(LoginView):
         return initial
 
     def get_success_url(self):
-        # Always enter the authorized workspace.
-        # Do not accept an arbitrary redirect destination.
-        return "/panel/"
+        # Yalnızca kendi sayfalarımıza dönülür (/panel/ ya da /admin/); başka her adres yok sayılır.
+        return safe_next(self.request.POST.get("next") or self.request.GET.get("next"))
 
     def dispatch(self, request, *args, **kwargs):
         self.csp_nonce = secrets.token_urlsafe(24)
@@ -138,4 +178,5 @@ class WorkspaceLoginView(LoginView):
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )
         context["tr"] = context["lang"] == "tr"
+        context["next_url"] = safe_next(self.request.GET.get("next") or self.request.POST.get("next"))
         return context

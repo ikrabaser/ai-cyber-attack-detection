@@ -45,6 +45,7 @@ header.top a:hover { text-decoration: underline; }
   font-size: 12px; white-space: nowrap;
 }
 .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.soc-logout { display: inline-flex; margin: 0; }
 .pill-btn { font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
 .pill-btn:hover { border-color: var(--muted); }
 .pill-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
@@ -395,7 +396,8 @@ body{font-size:14px}.wrap{padding-bottom:28px}header.top{padding:14px 0}header.t
       <button type="submit" name="language" value="tr" class="btn small"{% if LANGUAGE_CODE == "tr" %} aria-current="true"{% endif %}>TR</button>
       <button type="submit" name="language" value="en" class="btn small"{% if LANGUAGE_CODE == "en" %} aria-current="true"{% endif %}>EN</button>
     </form>
-    <span class="who">{{ username }} · <span class="who-role">{{ role_label }}</span>{% if show_admin_link %} · <a href="/admin/">{% trans "Yönetim" %}</a>{% endif %}</span>
+    <span class="who">{{ username }} · <span class="who-role">{{ role_label }}</span>{% if show_admin_link %} · <a href="/admin/">{% trans "Yönetim" %}</a>{% endif %} · <a href="/account/security/">{% trans "Hesap" %}</a></span>
+    <form method="post" action="{% url 'logout' %}" class="soc-logout">{% csrf_token %}<button type="submit" class="btn small">{% trans "Çıkış" %}</button></form>
   </header>
 <nav class="soc-nav" role="tablist" aria-label="{% trans 'Operasyon bölümleri' %}">
 <button type="button" role="tab" data-soc-tab="overview" aria-selected="true">{% trans "Canlı görünüm" %}</button>

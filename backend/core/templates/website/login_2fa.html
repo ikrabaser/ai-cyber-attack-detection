@@ -1,0 +1,60 @@
+{% extends "website/base.html" %}
+{% comment %}İki adımlı doğrulama: oturum açmanın ikinci adımı (bkz. core/views_two_factor.py).{% endcomment %}
+{% block title %}{% if tr %}CyberGuard — Doğrulama kodu{% else %}CyberGuard — Verification code{% endif %}{% endblock %}
+{% block lang_next %}{{ request.path }}{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block content %}
+<section class="signin">
+    <div class="auth" aria-labelledby="twofa-title">
+        <svg class="signin-mark" width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="mark" d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z"/>
+            <path class="tick" d="M8.2 12.2l2.6 2.5 5-5.2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 id="twofa-title">{% if tr %}Doğrulama kodu{% else %}Verification code{% endif %}</h1>
+        <p class="lede">{% if tr %}<strong>{{ username }}</strong> için doğrulama uygulamanızdaki 6 haneli kodu yazın.{% else %}Enter the 6-digit code from your authenticator app for <strong>{{ username }}</strong>.{% endif %}</p>
+
+        {% if code_error %}
+            <div class="error-message" id="twofa-error" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>{% if tr %}Kod doğru değil ya da süresi geçti. Uygulamadaki güncel kodu yazın.{% else %}That code isn't right or has expired. Enter the current code from the app.{% endif %}</span>
+            </div>
+        {% endif %}
+
+        <form method="post" class="login-form" novalidate>
+            {% csrf_token %}
+            <div class="fieldset">
+                <div class="field">
+                    {{ form.code }}
+                    <label for="{{ form.code.id_for_label }}">{% if tr %}Kod{% else %}Code{% endif %}</label>
+                </div>
+            </div>
+            <button type="submit" class="cta" id="submit-button">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="submit-label">{% if tr %}Doğrula{% else %}Verify{% endif %}</span>
+            </button>
+        </form>
+
+        <p class="help">{% if tr %}Telefonunuz yanınızda değilse kurtarma kodlarınızdan birini aynı kutuya yazın (ör. abcde-23456). Her kurtarma kodu bir kez çalışır.{% else %}If you don't have your phone, type one of your recovery codes into the same box (e.g. abcde-23456). Each recovery code works once.{% endif %}</p>
+        <p class="forgot"><a href="{% url 'workspace-login' %}">{% if tr %}Başka bir hesapla oturum aç{% else %}Sign in with another account{% endif %}</a></p>
+    </div>
+</section>
+{% endblock %}
+
+{% block page_script %}
+<script nonce="{{ nonce }}">
+(() => {
+    const tr = document.documentElement.lang === "tr";
+    const code = document.getElementById("{{ form.code.id_for_label }}");
+    const submit = document.getElementById("submit-button");
+    code.focus();
+    document.querySelector(".login-form").addEventListener("submit", (event) => {
+        if (!code.value.trim()) { event.preventDefault(); code.focus(); return; }
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+        document.getElementById("submit-label").textContent = tr ? "Doğrulanıyor…" : "Verifying…";
+    });
+})();
+</script>
+{% endblock %}

@@ -56,6 +56,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # İki adımlı doğrulama zorunlu ama açılmamışsa yalnızca Hesap güvenliği sayfasına izin verir.
+    "core.middleware.TwoFactorRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -122,6 +124,11 @@ INVITE_TTL_HOURS = int(env("INVITE_TTL_HOURS", "72"))
 PASSWORD_RESET_TIMEOUT = int(env("PASSWORD_RESET_TIMEOUT", "3600"))
 PASSWORD_RESET_MAX_PER_EMAIL = int(env("PASSWORD_RESET_MAX_PER_EMAIL", "3"))
 PASSWORD_RESET_MAX_PER_IP = int(env("PASSWORD_RESET_MAX_PER_IP", "10"))
+
+# İki adımlı doğrulama (bkz. core/two_factor.py): bu rollerde zorunlu. Rol adları core/rbac.py'deki
+# gibi (Viewer, Analyst, Responder, Security Engineer, Administrator), virgülle ayrılır. Boşsa kimseye
+# zorunlu değildir, isteyen açar.
+TWO_FACTOR_REQUIRED_ROLES = env_list("TWO_FACTOR_REQUIRED_ROLES", "")
 
 LANGUAGE_CODE = "tr"
 LANGUAGES = [
