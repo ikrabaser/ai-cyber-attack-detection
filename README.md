@@ -494,11 +494,25 @@ olarak servis edilse de kaynakta ayrılar:
   (ör. 1/2 = %50) — aksi halde ~200 teknikten 2'si gibi yanıltıcı/anlamsız bir oran çıkardı. Boş
   taktikler sensörün henüz o aşamayı tespit edemediğini dürüstçe gösterir; uydurulmuş bir teknik
   satırı yoktur.
-- **Saldırı Tekrarı (Attack Replay)** sekmesi: tamamen statik bir bilgi kartı — kaydedilmiş bir
-  Zeek `conn.log` dosyasını gerçek tespit hattından geçirip backend'e göndermenin komutunu gösterir
-  (`sensor/detect.py --send --delay`/`--follow`). Panel GÜVENLİK GEREĞİ bu komutu ÇALIŞTIRMAZ —
-  bu, Django panelinin lab makinesinde uzaktan kod çalıştırma yetkisi kazanması demek olurdu. Komut
-  Zeek loglarının bulunduğu lab makinesinde elle çalıştırılır; ayrıntılar `sensor/README.md`'de.
+- **Saldırı tekrarı** (Araçlar altında, `core/replay.py`): laboratuvarda kaydedilmiş bir saldırıyı
+  (`core/sample_logs/`: 17 Kasım ve 24 Aralık kayıtları) panelden "Oynat" ile gerçek hattan geçirir.
+  Kayıt sensörün aynı kodundan geçer (`sensor/`: zeek_reader → features → rules, isteğe bağlı XGBoost +
+  Autoencoder + LSTM); çıkan her tespit `ingest_event(payload, replay=True)` ile sensör göndermiş gibi
+  hatta girer: canlı akışa düşer, incident açılır, ajan(lar) inceler, öneri yapılabilir. Hız ×1 (kayıttaki
+  aralıklar), ×10 ya da ×30; iki tespit arası en fazla 20 sn beklenir. Sayfa önce kayıtta ne olduğunu
+  (zaman, kaynak → hedef, tür, düzey, skor) ve ne kadar süreceğini gösterir, oynarken satırları
+  "gönderildi" diye işaretler. Gerçek trafikle karışmaması için:
+  - Tekrar olayları ve incident'leri `is_replay` ile işaretlidir, listelerde "tekrar" etiketi taşır; aynı IP
+    için gerçek bir incident açıkken bile ayrı incident'e bağlanır.
+  - Tekrarın eylemleri hiçbir kademede gerçekten uygulanmaz (enforce dahil): otomatik de onaylı da olsa
+    kuru çalıştırma olarak kaydedilir, e-posta gitmez (`core/actions.py`).
+  - "Tekrar kayıtlarını sil" tekrardan gelen olayları, incident'leri ve eylemleri siler, gerçek kayıtlara
+    dokunmaz; denetim kaydı kalır.
+  Oynatma web sürecinde arka planda koşar (işçi kuyruğunu meşgul edip incelemeleri bekletmesin diye), aynı
+  anda tek tekrar koşar; sunucu yeniden başlarsa yarım kalan koşu "yarıda kaldı" olarak kapanır. Oynatmak,
+  durdurmak ve silmek eylem kararı yetkisi ister (Müdahale sorumlusu, Yönetici); panel kabuk komutu
+  çalıştırmaz, yalnızca projedeki sabit kayıtları okur. Kendi Zeek kaydını göndermek için lab makinesindeki
+  komut (`sensor/detect.py --send --delay`/`--follow`) sayfanın altında duruyor.
 - **Logo**: yedi kanatlı bir diyafram işareti ve aralıklı büyük harflerle "CYBERGUARD"
   (`core/templates/brand/`, site ve panelde ortak). Sitede oturumdaki ilk açılışta işaret dönerek
   gelir, harfler soldan sağa netleşir; fareyle üzerine gelince işaret bir kanat adımı döner.
@@ -1052,7 +1066,7 @@ Admin'de Event, Action ve AuditLog'u kontrol et. `AUTO_REMEDIATION_MODE=dry_run`
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1046 test (3'ü atlanır), Postgres gerekmez
+python manage.py test --settings=config.settings_test   # 1059 test (3'ü atlanır), Postgres gerekmez
 ```
 
 Sensör tarafı: `cd sensor && python3 -m pytest -q` (199 test).

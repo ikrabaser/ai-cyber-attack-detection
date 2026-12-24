@@ -79,8 +79,12 @@ def enqueue_investigation(event):
                      reason="aynı IP için bekleyen görev var", event_id=event.pk)
 
 
-def ingest_event(payload):
-    """Eşiği aşan bulgu için Event döner; eşik altındaysa None."""
+def ingest_event(payload, replay=False):
+    """Eşiği aşan bulgu için Event döner; eşik altındaysa None.
+
+    replay=True: panelden oynatılan kayıtlı lab trafiği (bkz. core/replay.py). Olay aynı hattan
+    geçer (incident, inceleme, öneri) ama işaretlidir: ayrı incident'e bağlanır, eylemleri hiçbir
+    kademede gerçekten uygulanmaz (core/actions.py) ve tek tuşla silinebilir."""
     if not isinstance(payload, dict):
         raise IngestError("gövde JSON nesnesi olmalı")
 
@@ -112,9 +116,11 @@ def ingest_event(payload):
             features=features,
             lstm_sequence=_lstm_sequence(payload),
             summary=str(payload.get("summary", ""))[:MAX_SUMMARY],
+            is_replay=bool(replay),
         )
-        audit.record("sensor", "ingest_event", event.source_ip, "created",
-                     event_id=event.pk, risk_score=risk, risk_level=event.risk_level)
+        audit.record("replay" if replay else "sensor", "ingest_event", event.source_ip, "created",
+                     event_id=event.pk, risk_score=risk, risk_level=event.risk_level,
+                     **({"replay": True} if replay else {}))
         incidents.attach_event(event)
         data = realtime.event_payload(event)
         transaction.on_commit(lambda: realtime.publish(realtime.CHANNEL_FEED, data))

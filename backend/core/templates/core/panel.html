@@ -726,6 +726,30 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 .la-ok { color: var(--ok); }
 .la-bad { color: var(--bad); }
 #replay-card p.mono { margin: 12px 0 20px; padding: 14px 18px; border-radius: 12px; background: var(--panel-2); font-size: 14px; }
+.rp-lead { font-size: 14px; line-height: 1.6; max-width: 80ch; margin: 0 0 4px; color: var(--muted); }
+.rp-opts { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; row-gap: 10px; align-items: baseline; margin: 22px 0 0; font-size: 13px; }
+.rp-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.rp-check input { accent-color: var(--info); margin: 0; }
+.rp-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin: 24px 0 0; }
+.rp-bar .btn { padding: 8px 18px; }
+.rp-status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-progress { height: 2px; background: var(--line); margin: 14px 0 0; max-width: 720px; overflow: hidden; }
+.rp-progress i { display: block; height: 100%; width: 0; background: var(--text); transition: width .4s ease-out; }
+.rp-timeline { list-style: none; margin: 18px 0 0; padding: 0; max-width: 720px; }
+.rp-row { display: grid; grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1fr) 82px 52px 92px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.rp-row .t, .rp-row .r { font-variant-numeric: tabular-nums; }
+.rp-row .ip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.rp-row .st { text-align: right; font-size: 12px; }
+.rp-row.sent { color: var(--text); }
+.rp-row.next .st { color: var(--text); }
+.rp-row.next { color: var(--text); }
+.rp-after { display: flex; gap: 10px; margin: 18px 0 0; }
+.rp-foot { display: flex; align-items: center; gap: 14px; margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); max-width: 720px; }
+.rp-cli { margin: 22px 0 0; max-width: 820px; }
+.rp-cli summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.rp-cli summary:hover { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .rp-progress i { transition: none; } }
+@media (max-width: 640px) { .rp-row { grid-template-columns: 44px 1fr 72px; } .rp-row .ty, .rp-row .r, .rp-row .st { display: none; } }
 /* Pencereler */
 .soc-dialog { border-radius: 14px; }
 :root .soc-drawer { border-radius: 0; }
@@ -1124,17 +1148,43 @@ header.top .soc-theme { position: relative; display: inline-flex; }
 
   <section class="card" id="replay-card" aria-labelledby="replay-title">
     <h2>
-      <span><span id="replay-title">{% trans "Saldırı Tekrarı (Attack Replay)" %}</span></span>
+      <span><span id="replay-title">{% trans "Kaydı oynat" %}</span> <small>{% trans "lab trafiği, gerçek tespit hattından" %}</small></span>
     </h2>
-    <p class="soc-intro">{% blocktrans %}Kaydedilmiş bir Zeek <code class="mono">conn.log</code> dosyasını, canlı trafikmiş gibi gerçek tespit hattından
-      (kurallar + isteğe bağlı modeller) geçirip backend'e gönderir — panelde canlı izlemek için. Panel güvenlik gereği bir komut
-      ÇALIŞTIRMAZ: aşağıdaki komut, Zeek loglarının bulunduğu lab makinende elle çalıştırılır.{% endblocktrans %}</p>
-    <p class="mono">python detect.py sample/conn.log --send --delay 1</p>
+    <p class="rp-lead">{% trans "Laboratuvarda kaydedilmiş bir saldırıyı sensörün aynı koduyla (kurallar ve modeller) yeniden oynatır. Tespitler canlı akışa düşer, incident açılır, ajanlar inceler; saldırı şimdi oluyormuş gibi. Tekrar kayıtları işaretlidir, gerçek olaylarla karışmaz ve eylemleri hiçbir kademede gerçekten uygulanmaz." %}</p>
+    <h3 class="la-sub">{% trans "Kayıt" %}</h3>
+    <div class="wf-cards la-samples" id="rp-samples"></div>
+    <div class="rp-opts">
+      <span class="cg-model-label" id="rp-speed-label">{% trans "Hız" %}</span>
+      <div class="cg-model-row" id="rp-speeds" role="radiogroup" aria-labelledby="rp-speed-label"></div>
+      <span class="cg-model-label">{% trans "Tespit" %}</span>
+      <label class="rp-check"><input type="checkbox" id="rp-models" checked> {% trans "Kurallar ve modeller (XGBoost, Autoencoder, LSTM)" %}</label>
+    </div>
+    <div class="rp-bar">
+      <button type="button" class="btn primary" id="rp-play">{% trans "Oynat" %}</button>
+      <button type="button" class="btn" id="rp-stop" hidden>{% trans "Durdur" %}</button>
+      <span class="rp-status" id="rp-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="rp-progress" id="rp-progress" hidden><i id="rp-progress-bar"></i></div>
+    <p class="empty" id="rp-msg" hidden></p>
+    <ol class="rp-timeline" id="rp-timeline" aria-label="{% trans 'Oynatılacak tespitler' %}"></ol>
+    <p class="rp-after" id="rp-after" hidden>
+      <button type="button" class="btn" id="rp-open-incident">{% trans "Incident'i aç" %}</button>
+      <button type="button" class="btn" id="rp-open-live">{% trans "Canlı görünüme git" %}</button>
+    </p>
+    <div class="rp-foot">
+      <span id="rp-counts"></span>
+      <button type="button" class="btn small" id="rp-clear" hidden>{% trans "Tekrar kayıtlarını sil" %}</button>
+    </div>
+    <details class="rp-cli">
+      <summary>{% trans "Lab makinesinden komutla oynatmak" %}</summary>
+      <p class="soc-intro">{% blocktrans %}Kendi Zeek kaydını sensörle gönder: <code class="mono">--send</code> için backend'dekiyle aynı <code class="mono">SENSOR_API_TOKEN</code> gerekir, <code class="mono">--delay</code> olaylar arası bekleme süresidir (sn). Ayrıntılar için <code class="mono">sensor/README.md</code>.{% endblocktrans %}</p>
+      <p class="mono">python detect.py sample/conn.log --send --delay 1</p>
     <p class="soc-intro">{% trans "Dosyayı canlı akıyormuş gibi sürekli izlemek için (Ctrl+C ile durdurulur):" %}</p>
     <p class="mono">python detect.py lab/data/conn.log --follow --send</p>
     <p class="soc-intro">{% blocktrans %}<code class="mono">--send</code> için backend'dekiyle aynı <code class="mono">SENSOR_API_TOKEN</code> gerekir;
       <code class="mono">--delay</code> saniye cinsinden olaylar arası bekleme süresidir (<code class="mono">--follow</code> ile birlikte
       kullanılmaz, çünkü canlı modda olaylar zaten gerçek zamanlı gider). Ayrıntılar için <code class="mono">sensor/README.md</code>.{% endblocktrans %}</p>
+    </details>
   </section>
 
   <section class="card" id="loganalyzer-card" aria-labelledby="loganalyzer-title">
@@ -1720,6 +1770,10 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const [label, tone] = pair || [fallback || '?', 'muted'];
     return el('span', { cls: 'chip ' + tone, text: label });
   };
+  // Saldırı tekrarından gelen kayıt (bkz. core/replay.py): gerçek trafikle karıştırılmasın.
+  const replayChip = (x) => x && x.is_replay
+    ? el('span', { cls: 'chip muted', text: gettext('tekrar'), attrs: { title: gettext('Panelden oynatılan kayıtlı lab trafiği; eylemleri gerçekten uygulanmaz') } })
+    : null;
   // Kararı kim verdi? Sensör --model ile çalışıyorsa olayın features.detected_by alanı doludur (eski olaylarda boş).
   const DETECTED_BY = {
     'model': [gettext('Yalnızca model'), 'warn', gettext('Kurallar tetiklenmedi; model bir saldırı sınıfını yüksek olasılıkla gördü. Skoru en çok 0,85, yüksek risk çıkmaz.')],
@@ -2017,7 +2071,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
         el('td', { text: e.target_host || '—' }),
         el('td', { text: attackTypeText(e) }),
         el('td', {}, el('span', { cls: 'risk' }, el('span', { cls: 'bar ' + tone }, fill), el('b', { cls: 'mono', text: risk.toFixed(2) }))),
-        el('td', {}, chip(lv, e.risk_level), sourceChip(e)),
+        el('td', {}, chip(lv, e.risk_level), sourceChip(e), replayChip(e)),
         el('td', { text: EVSTATUS[e.status] || e.status }),
         el('td', { cls: 'wrap-cell' }, summaryButton(e)));
     }));
@@ -3075,6 +3129,195 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     }
   }
 
+  // ---- Saldırı tekrarı (bkz. core/replay.py) --------------------------------------------------------
+  // Seçilen lab kaydını önizler (ne var, ne kadar sürer), oynatır ve ilerlemeyi saniyede bir okur.
+  // Oynatma sunucuda koşar; sayfa kapansa da sürer. Tespitler canlı akışa kendi yolundan düşer.
+  const rp = { state: null, sample: null, speed: 10, models: true, preview: null, seq: 0, poll: 0, busy: false };
+  const RP_ATTACK = { port_scan: gettext('Port taraması'), brute_force: gettext('SSH kaba kuvvet') };
+  const RP_STATUS = {
+    running: gettext('Oynatılıyor · %(sent)s/%(total)s tespit gönderildi'),
+    done: gettext('Bitti · %(sent)s tespit hatta girdi'),
+    stopped: gettext('Durduruldu · %(sent)s/%(total)s tespit gönderildi'),
+    interrupted: gettext('Yarıda kaldı (sunucu yeniden başlamış olabilir) · %(sent)s/%(total)s'),
+    failed: gettext('Oynatma başarısız oldu'),
+  };
+
+  function rpClock(sec) {
+    const s = Math.round(sec);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function rpDuration(sec) {
+    const s = Math.round(sec);
+    if (s < 60) return interpolate(gettext('%(s)s sn'), { s }, true);
+    return interpolate(gettext('%(m)s dk %(s)s sn'), { m: Math.floor(s / 60), s: s % 60 }, true);
+  }
+
+  async function rpFetch(url, opts) {
+    const r = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {}));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+
+  function rpRunning() { return !!(rp.state && rp.state.run && rp.state.run.status === 'running'); }
+
+  async function loadReplay() {
+    try {
+      rp.state = await rpFetch(cfg.replayUrl);
+    } catch (err) {
+      $('rp-msg').textContent = interpolate(gettext('Tekrar durumu yüklenemedi: %(msg)s'), { msg: err.message }, true);
+      $('rp-msg').hidden = false;
+      return;
+    }
+    $('rp-msg').hidden = true;
+    const run = rp.state.run;
+    // Oynatılan (ya da az önce biten) koşunun ayarları sayfaya yansır.
+    if (run && (run.status === 'running' || !rp.sample)) {
+      const changed = rp.sample !== run.sample || rp.speed !== run.speed || rp.models !== run.use_models;
+      rp.sample = run.sample; rp.speed = run.speed; rp.models = run.use_models;
+      if (changed) rp.preview = null;
+    }
+    if (!rp.sample && rp.state.samples.length) rp.sample = rp.state.samples[rp.state.samples.length - 1].id;
+    if (!rp.preview) await rpLoadPreview(); else rpRender();
+    rpStopPolling();
+    if (rpRunning() && soc.tab === 'tools' && soc.tool === 'replay') rp.poll = setTimeout(loadReplay, 1000);
+  }
+
+  function rpStopPolling() { clearTimeout(rp.poll); rp.poll = 0; }
+
+  async function rpLoadPreview() {
+    const seq = ++rp.seq;
+    const q = new URLSearchParams({ sample: rp.sample, speed: rp.speed, models: rp.models ? '1' : '0' });
+    rpRender();
+    try {
+      const d = await rpFetch(cfg.replayUrl + 'preview/?' + q);
+      if (seq !== rp.seq) return;
+      rp.preview = d;
+    } catch (err) {
+      if (seq !== rp.seq) return;
+      rp.preview = null;
+      $('rp-msg').textContent = err.message;
+      $('rp-msg').hidden = false;
+    }
+    rpRender();
+  }
+
+  function rpRender() {
+    const st = rp.state;
+    if (!st) return;
+    const running = rpRunning();
+    const run = st.run;
+    // Bu önizleme son koşuya mı ait? (aynı kayıt ve ayarlar) Öyleyse satırlar ilerlemeyi gösterir.
+    const fresh = run && (run.status === 'running'
+      || (st.counts.events > 0 && Date.now() - Date.parse(run.finished_at || run.created_at) < 30 * 60000));
+    const sameRun = !!fresh && run.sample === rp.sample && run.speed === rp.speed && run.use_models === rp.models;
+    $('rp-samples').replaceChildren(...st.samples.map((sm) => {
+      const b = el('button', { cls: 'wf-card', attrs: { type: 'button', 'aria-pressed': String(sm.id === rp.sample) } },
+        el('b', { text: sm.title }), el('span', { text: sm.description }));
+      b.disabled = running;
+      b.addEventListener('click', () => { if (rp.sample === sm.id) return; rp.sample = sm.id; rp.preview = null; rpLoadPreview(); });
+      return b;
+    }));
+    $('rp-speeds').replaceChildren(...st.speeds.map((v) => {
+      const b = el('button', { cls: 'cg-model-btn', text: '×' + v, attrs: { type: 'button', role: 'radio', 'aria-checked': String(v === rp.speed) } });
+      b.title = v === 1 ? gettext('Kayıttaki gerçek aralıklarla') : interpolate(gettext('%(n)s kat hızlı'), { n: v }, true);
+      b.disabled = running;
+      b.addEventListener('click', () => { if (rp.speed === v) return; rp.speed = v; rp.preview = null; rpLoadPreview(); });
+      return b;
+    }));
+    $('rp-models').checked = rp.models;
+    $('rp-models').disabled = running;
+
+    const p = rp.preview;
+    const dets = p ? p.detections : [];
+    const sent = sameRun ? run.sent : 0;
+    $('rp-timeline').replaceChildren(...dets.map((d, i) => {
+      const done = sameRun && i < sent;
+      const next = running && sameRun && i === sent;
+      const lv = LEVEL[d.risk_level];
+      const state = done ? gettext('gönderildi') : next ? gettext('sırada') : '';
+      return el('li', { cls: 'rp-row' + (done ? ' sent' : '') + (next ? ' next' : '') },
+        el('span', { cls: 't', text: rpClock(d.at) }),
+        el('span', { cls: 'ip', text: d.source_ip + (d.target_host ? ' → ' + d.target_host : '') }),
+        el('span', { cls: 'ty', text: RP_ATTACK[d.attack_type] || d.attack_type }),
+        el('span', {}, chip(lv, d.risk_level)),
+        el('span', { cls: 'r', text: Number(d.risk_score).toFixed(2) }),
+        el('span', { cls: 'st', text: state }));
+    }));
+
+    let status = '';
+    if (sameRun) {
+      status = interpolate(RP_STATUS[run.status] || '', { sent: run.sent, total: run.total }, true);
+    } else if (p) {
+      status = interpolate(ngettext('%(n)s tespit · ×%(speed)s hızla yaklaşık %(time)s', '%(n)s tespit · ×%(speed)s hızla yaklaşık %(time)s', dets.length),
+        { n: dets.length, speed: rp.speed, time: rpDuration(p.duration_seconds) }, true);
+    } else {
+      status = gettext('Kayıt okunuyor…');
+    }
+    $('rp-status').textContent = status;
+    const bar = $('rp-progress');
+    bar.hidden = !(sameRun && run.total);
+    if (!bar.hidden) $('rp-progress-bar').style.width = Math.round(100 * run.sent / run.total) + '%';
+
+    const canPlay = !!CAN.decideAction;
+    $('rp-play').hidden = running;
+    $('rp-play').disabled = !canPlay || !p || !dets.length || rp.busy;
+    $('rp-play').title = canPlay ? '' : gettext('Oynatmak için Müdahale sorumlusu ya da Yönetici rolü gerekir');
+    $('rp-play').textContent = sameRun && run.status !== 'running' ? gettext('Yeniden oynat') : gettext('Oynat');
+    $('rp-stop').hidden = !running || !canPlay;
+    $('rp-after').hidden = !(sameRun && run.sent > 0);
+    $('rp-open-incident').hidden = !(sameRun && run.incident_id);
+
+    const c = st.counts;
+    const total = c.events + c.incidents + c.actions;
+    $('rp-counts').textContent = total
+      ? interpolate(gettext('Panelde tekrardan gelen %(e)s olay, %(i)s incident, %(a)s eylem var.'), { e: c.events, i: c.incidents, a: c.actions }, true)
+      : gettext('Panelde tekrardan gelen kayıt yok.');
+    $('rp-clear').hidden = !total || !canPlay;
+    $('rp-clear').disabled = running;
+  }
+
+  async function rpPost(path, body) {
+    rp.busy = true;
+    rpRender();
+    try {
+      return await rpFetch(cfg.replayUrl + path, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': copilotCsrfToken() },
+        body: JSON.stringify(body || {}),
+      });
+    } catch (err) {
+      toast(err.message, 'bad');
+      return null;
+    } finally {
+      rp.busy = false;
+    }
+  }
+
+  function initReplay() {
+    $('rp-models').addEventListener('change', () => { rp.models = $('rp-models').checked; rp.preview = null; rpLoadPreview(); });
+    $('rp-play').addEventListener('click', async () => {
+      const d = await rpPost('start/', { sample: rp.sample, speed: rp.speed, models: rp.models });
+      if (d) toast(gettext('Tekrar başladı; tespitler canlı akışa düşecek.'), 'ok');
+      loadReplay();
+    });
+    $('rp-stop').addEventListener('click', async () => { await rpPost('stop/'); loadReplay(); });
+    $('rp-clear').addEventListener('click', async () => {
+      const c = rp.state.counts;
+      if (!confirm(interpolate(gettext('Tekrardan gelen %(e)s olay, %(i)s incident ve %(a)s eylem silinsin mi? Gerçek kayıtlara dokunulmaz.'), { e: c.events, i: c.incidents, a: c.actions }, true))) return;
+      const d = await rpPost('clear/');
+      if (d) {
+        toast(gettext('Tekrar kayıtları silindi.'), 'ok');
+        for (const [id, e] of events) if (e.is_replay) events.delete(id);
+        for (const [id, i] of incidentsMap) if (i.is_replay) incidentsMap.delete(id);
+        scheduleRender();
+      }
+      loadReplay();
+    });
+    $('rp-open-incident').addEventListener('click', () => { if (rp.state.run && rp.state.run.incident_id) openIncident(rp.state.run.incident_id); });
+    $('rp-open-live').addEventListener('click', () => socShow('overview'));
+  }
+
   async function loadAssets() {
     if (assetsLoaded || assetsBusy) { if (assetsLoaded) renderAssets(); return; }
     assetsBusy = true;
@@ -3334,7 +3577,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       btn.addEventListener('click', () => openIncident(i.id));
       return el('tr', {},
         el('td', { cls: 'mono', text: i.id }),
-        el('td', {}, ipLink(i.source_ip), i.source_known_bad ? chip([gettext('bilinen kötü IP'), 'warn']) : null),
+        el('td', {}, ipLink(i.source_ip), i.source_known_bad ? chip([gettext('bilinen kötü IP'), 'warn']) : null, replayChip(i)),
         el('td', { text: attackTypeText(i) }),
         el('td', {}, chip(LEVEL[i.risk_level], i.risk_level)),
         el('td', { cls: 'mono', text: i.event_count }),
@@ -4695,6 +4938,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     $('wf-form').addEventListener('submit', wfRunScenario);
     initLogAnalyzer();
     initAi();
+    initReplay();
     $('sl-save-btn').addEventListener('click', slSaveScenario);
     $('sl-compare-btn').addEventListener('click', slAddCurrentToCompare);
     $('sl-cyberguard-btn').addEventListener('click', slCyberGuardAnalyze);
@@ -4870,7 +5114,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     const inc = d.incident;
     const st = INCSTATUS[inc.status] || [inc.status, 'muted'];
     $('incd-title').textContent = `Incident #${inc.id} · ${inc.source_ip}`;
-    $('incd-flags').textContent = [d.protected ? gettext('korumalı IP, engellenmez') : '', attackTypeText(inc)].filter(Boolean).join(' · ');
+    $('incd-flags').textContent = [inc.is_replay ? gettext('saldırı tekrarı, eylemler uygulanmaz') : '', d.protected ? gettext('korumalı IP, engellenmez') : '', attackTypeText(inc)].filter(Boolean).join(' · ');
     $('incd-status').textContent = st[0];
     $('incd-events').textContent = String(inc.event_count);
     $('incd-span').textContent = `${fmtTime(inc.first_seen)} – ${fmtTime(inc.last_seen)}`;
@@ -5093,7 +5337,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     ml: [gettext('Model değerlendirmesi'), gettext('Çevrimdışı test: XGBoost ve kural tabanlı tespit karşılaştırması')],
     assets: [gettext('Varlık Yönetimi'), gettext('Cihaz envanteri, kritiklik ve bilinen CVE bulguları')],
     ai: [gettext('Ekip ve kullanım'), gettext('Olayları inceleyen ekip, kullanılan modeller ve kullanım')],
-    replay: [gettext('Saldırı Tekrarı (Attack Replay)'), gettext('Kaydedilmiş lab trafiğini gerçek tespit hattından geçirme komutu')],
+    replay: [gettext('Saldırı tekrarı'), gettext('Kaydedilmiş bir lab saldırısını panelden oynat, tespitten müdahaleye kadar canlı izle')],
     loganalyzer: [gettext('Zeek Log Analizi'), gettext('Yüklenen bir conn.log/ssh.log dosyasının çevrimdışı, salt-okunur analizi')],
     sources: [gettext('Kaynak incelemesi'), gettext('Bir kaynak IP seçerek zaman çizelgesini açın.')],
     scenario: [gettext('Senaryo Analizi (What-If)'), gettext('Sistemde hiçbir değişiklik yapmadan: topoloji ve kurallar üzerinden hesapla')],
@@ -5155,6 +5399,7 @@ header.top .soc-theme { position: relative; display: inline-flex; }
     if (tab === 'ai' && !aiChat) loadAi();
     if (tab === 'analytics') loadAttck();
     if (tab === 'tools' && soc.tool === 'scenario') slActivate();
+    if (tab === 'tools' && soc.tool === 'replay') loadReplay(); else rpStopPolling();
     requestAnimationFrame(()=>{for(const c of Object.values(charts)) if(c.resize)c.resize(); socDraw();});
   }
   function socRefresh() {

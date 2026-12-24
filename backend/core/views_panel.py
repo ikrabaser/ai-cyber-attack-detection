@@ -28,7 +28,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import agent_tools, assets, attck, audit, copilot, copilot_conversations, event_filters, incident_detail, log_analysis, realtime, scenario_runs, source_detail, stats, topology, whatif
-from . import ai_overview, llm, login_throttle, rbac, remediation_mode, site_pages
+from . import ai_overview, llm, login_throttle, rbac, remediation_mode, replay, site_pages
 from .models import (
     Action, AuditLog, CopilotConversation, Dependency, Device, DeviceService, Event, FirewallRule,
     Incident, ScenarioRun,
@@ -90,6 +90,9 @@ def _perm_json(perm, write_perm=None):
 _view_json = _perm_json(rbac.VIEW_WORKSPACE)
 _inventory_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.MANAGE_INVENTORY)
 _scenario_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.SAVE_SCENARIOS)
+# Saldırı tekrarı: durumu ve önizlemeyi panel rolü görür; oynatmak, durdurmak ve silmek eylem kararı
+# verebilen role (Müdahale sorumlusu, Yönetici) açıktır, çünkü tekrar müdahale hattını tetikler.
+_replay_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.DECIDE_ACTION)
 _mode_json = _perm_json(rbac.VIEW_WORKSPACE, write_perm=rbac.CHANGE_REMEDIATION_MODE)
 
 
@@ -193,6 +196,7 @@ def panel(request):
             "attckMatrixUrl": "/panel/api/attck-matrix/",
             "logAnalyzerUrl": "/panel/api/log-analyzer/",
             "aiOverviewUrl": "/panel/api/ai/",
+            "replayUrl": "/panel/api/replay/",
             # Olayları bir yapay zekâ ajanı mı inceliyor (menüdeki CyberFocus AI işaretinin canlı noktası için).
             "aiInvestigates": ai_overview.BACKENDS.get(settings.AGENT_BACKEND) in ("team", "single"),
             "logSamples": log_analysis.sample_list(),
@@ -894,3 +898,69 @@ def remediation_mode_view(request):
         except remediation_mode.ModeChangeError as exc:
             return JsonResponse({"error": str(exc)}, status=exc.status)
     return JsonResponse(remediation_mode.info(request.user))
+
+
+# ---- Saldırı tekrarı (bkz. core/replay.py) -------------------------------------------------------
+def _replay_error(exc):
+    return JsonResponse({"error": exc.message}, status=exc.status)
+
+
+def _flag(value, default=True):
+    if value is None:
+        return default
+    return str(value).lower() not in ("0", "false", "no", "")
+
+
+@require_GET
+@_replay_json
+def replay_state_view(request):
+    response = JsonResponse(replay.state())
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+@_replay_json
+def replay_preview_view(request):
+    try:
+        data = replay.preview(request.GET.get("sample", ""), _flag(request.GET.get("models")),
+                              request.GET.get("speed", replay.DEFAULT_SPEED))
+    except replay.ReplayError as exc:
+        return _replay_error(exc)
+    return JsonResponse(data)
+
+
+@require_POST
+@_replay_json
+def replay_start_view(request):
+    payload, err = _json_body(request)
+    if err:
+        return err
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "geçersiz istek gövdesi"}, status=400)
+    try:
+        run = replay.start(request.user, str(payload.get("sample") or ""),
+                           payload.get("speed", replay.DEFAULT_SPEED), _flag(payload.get("models")))
+    except replay.ReplayError as exc:
+        return _replay_error(exc)
+    return JsonResponse({"run": replay._run_dict(run)}, status=201)
+
+
+@require_POST
+@_replay_json
+def replay_stop_view(request):
+    try:
+        run = replay.stop(request.user)
+    except replay.ReplayError as exc:
+        return _replay_error(exc)
+    return JsonResponse({"run": replay._run_dict(run)})
+
+
+@require_POST
+@_replay_json
+def replay_clear_view(request):
+    try:
+        removed = replay.clear(request.user)
+    except replay.ReplayError as exc:
+        return _replay_error(exc)
+    return JsonResponse({"removed": removed, "counts": replay.counts()})

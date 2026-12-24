@@ -548,13 +548,15 @@ class PanelTests(TestCase):
         resp = self.client.get("/panel/")
         self.assertIn("connect-src 'self' wss://ids.example.test", resp["Content-Security-Policy"])
 
-    def test_replay_tab_shows_the_cli_command_not_a_trigger_button(self):
-        # Panel bir komut ÇALIŞTIRMAZ (RCE riski); yalnızca lab makinesinde elle
-        # çalıştırılacak sensor komutunu gösterir.
+    def test_replay_tab_plays_from_the_panel_and_keeps_the_cli_command(self):
+        # Panel bir kabuk komutu ÇALIŞTIRMAZ (RCE riski): "Oynat" yalnızca projedeki sabit lab
+        # kayıtlarını sensör kodunu import ederek oynatır (core/replay.py). Kendi kaydını göndermek
+        # için lab makinesinde elle çalıştırılacak komut da sayfada durur.
         self.client.force_login(self.staff)
         body = self.client.get("/panel/").content.decode()
         self.assertIn('data-soc-tool="replay"', body)
-        self.assertIn("Saldırı Tekrarı", body)
+        self.assertIn('id="rp-play"', body)
+        self.assertIn('"replayUrl": "/panel/api/replay/"', body)
         self.assertIn("python detect.py sample/conn.log --send --delay 1", body)
         self.assertIn("python detect.py lab/data/conn.log --follow --send", body)
 

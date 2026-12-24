@@ -383,8 +383,8 @@ class LanguageSwitchTests(TestCase):
         self.assertIn(">IP / target name<", body)
         self.assertIn(">Display name<", body)
         # Attack Replay tab — previously (incorrectly) believed to already be done since step 1-2.
-        self.assertIn('id="replay-title">Attack Replay', body)
-        self.assertIn("To watch the file continuously as if streaming live", body)
+        self.assertIn('id="replay-title">Play a recording', body)
+        self.assertIn("Playing it from a lab machine with a command", body)
 
 
 class BackendErrorMessageTests(TestCase):

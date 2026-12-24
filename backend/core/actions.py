@@ -13,6 +13,8 @@ Kurallar
     dry_run : TTL'li tek IP engeli otomatik ve "yapılmış gibi" kaydedilir.
     enforce : TTL'li tek IP engeli otomatik ve gerçekten uygulanır.
   Host izolasyonu ve yapılandırma düzeltmesi her kademede insan onayı ister.
+- Saldırı tekrarından (Event.is_replay) gelen olayların eylemleri hiçbir kademede gerçekten
+  uygulanmaz: onaylansa da otomatik olsa da kuru çalıştırma olarak kaydedilir, e-posta gitmez.
 - Her engel TTL'lidir; süre dolunca expire_due_actions geri alır.
 - Her adım denetim kaydına yazılır (reddedilenler dahil).
 """
@@ -86,8 +88,17 @@ def _publish_after_commit(action):
     transaction.on_commit(lambda: realtime.publish(realtime.CHANNEL_ACTIONS, payload))
 
 
+def _is_replay(action):
+    """Eylem panelden oynatılan bir saldırı tekrarının olayına mı bağlı (bkz. Event.is_replay)."""
+    return bool(action.event_id) and bool(
+        getattr(action.event, "is_replay", False) if action.event is not None else False)
+
+
 def _notify_after_commit(action):
-    """Yeni (tekrar olmayan) bir eylem için e-posta; işlem commit olduktan sonra, hata akışı bozmaz."""
+    """Yeni (tekrar olmayan) bir eylem için e-posta; işlem commit olduktan sonra, hata akışı bozmaz.
+    Saldırı tekrarının eylemleri için e-posta gitmez (gerçek bir saldırı değil)."""
+    if _is_replay(action):
+        return
     action_id = action.pk
     transaction.on_commit(lambda: notify.notify_action(action_id))
 
@@ -274,7 +285,12 @@ def _execute_locked(action_id, actor, decided_by=None):
         action.decided_at = now
 
     mode = remediation_mode.current()
-    if mode == "dry_run":
+    replay = _is_replay(action)
+    if replay:
+        # Saldırı tekrarı: kademe ne olursa olsun (enforce dahil) güvenlik duvarına dokunulmaz.
+        action.status = Action.Status.DRY_RUN
+        action.result = {"dry_run": True, "replay": True, "would": f"{action.kind} {action.target}"}
+    elif mode == "dry_run":
         action.status = Action.Status.DRY_RUN
         action.result = {"dry_run": True, "would": f"{action.kind} {action.target}"}
     else:
@@ -289,7 +305,7 @@ def _execute_locked(action_id, actor, decided_by=None):
             action.result = {"error": str(exc)}
     action.save()
     audit.record(actor, f"execute_{action.kind}", action.target, action.status,
-                 action_id=action.pk, mode=mode)
+                 action_id=action.pk, mode=mode, **({"replay": True} if replay else {}))
     _publish_after_commit(action)
     if decided_by is None:
         # İnsan onaylamadı, sistem kendi kendine uyguladı (dry_run/enforce) -> haber ver.

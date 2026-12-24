@@ -1862,3 +1862,80 @@ msgstr "writing a reply"
 
 msgid "bir olayı inceliyor"
 msgstr "investigating an event"
+
+msgid "%(n)s kat hızlı"
+msgstr "%(n)s times faster"
+
+msgid "Bitti · %(sent)s tespit hatta girdi"
+msgstr "Done · %(sent)s detections entered the pipeline"
+
+msgid "Durduruldu · %(sent)s/%(total)s tespit gönderildi"
+msgstr "Stopped · %(sent)s/%(total)s detections sent"
+
+msgid "Kaydedilmiş bir lab saldırısını panelden oynat, tespitten müdahaleye kadar canlı izle"
+msgstr "Play a recorded lab attack from the panel and watch it live from detection to response"
+
+msgid "Kayıt okunuyor…"
+msgstr "Reading the recording…"
+
+msgid "Kayıttaki gerçek aralıklarla"
+msgstr "With the real gaps from the recording"
+
+msgid "Oynat"
+msgstr "Play"
+
+msgid "Oynatma başarısız oldu"
+msgstr "Playback failed"
+
+msgid "Oynatmak için Müdahale sorumlusu ya da Yönetici rolü gerekir"
+msgstr "Playing needs the Responder or Administrator role"
+
+msgid "Oynatılıyor · %(sent)s/%(total)s tespit gönderildi"
+msgstr "Playing · %(sent)s/%(total)s detections sent"
+
+msgid "Panelde tekrardan gelen %(e)s olay, %(i)s incident, %(a)s eylem var."
+msgstr "The panel holds %(e)s events, %(i)s incidents and %(a)s actions from replays."
+
+msgid "Panelde tekrardan gelen kayıt yok."
+msgstr "No replay records in the panel."
+
+msgid "Panelden oynatılan kayıtlı lab trafiği; eylemleri gerçekten uygulanmaz"
+msgstr "Recorded lab traffic played from the panel; its actions are never really applied"
+
+msgid "Saldırı tekrarı"
+msgstr "Attack replay"
+
+msgid "Tekrar başladı; tespitler canlı akışa düşecek."
+msgstr "Replay started; detections will land in the live feed."
+
+msgid "Tekrar durumu yüklenemedi: %(msg)s"
+msgstr "Could not load the replay state: %(msg)s"
+
+msgid "Tekrar kayıtları silindi."
+msgstr "Replay records deleted."
+
+msgid "Tekrardan gelen %(e)s olay, %(i)s incident ve %(a)s eylem silinsin mi? Gerçek kayıtlara dokunulmaz."
+msgstr "Delete %(e)s events, %(i)s incidents and %(a)s actions from replays? Real records are not touched."
+
+msgid "Yarıda kaldı (sunucu yeniden başlamış olabilir) · %(sent)s/%(total)s"
+msgstr "Interrupted (the server may have restarted) · %(sent)s/%(total)s"
+
+msgid "Yeniden oynat"
+msgstr "Play again"
+
+msgid "gönderildi"
+msgstr "sent"
+
+msgid "sırada"
+msgstr "next"
+
+msgid "tekrar"
+msgstr "replay"
+
+msgid "%(n)s tespit · ×%(speed)s hızla yaklaşık %(time)s"
+msgid_plural "%(n)s tespit · ×%(speed)s hızla yaklaşık %(time)s"
+msgstr[0] "%(n)s detection · about %(time)s at ×%(speed)s"
+msgstr[1] "%(n)s detections · about %(time)s at ×%(speed)s"
+
+msgid "saldırı tekrarı, eylemler uygulanmaz"
+msgstr "attack replay, actions are not applied"

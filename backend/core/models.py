@@ -47,6 +47,10 @@ class Event(models.Model):
     incident = models.ForeignKey(
         "Incident", null=True, blank=True, on_delete=models.SET_NULL, related_name="events"
     )
+    # Panelden "Saldırı tekrarı" ile oynatılan kayıtlı lab trafiğinden geldi (bkz. core/replay.py).
+    # Gerçek trafikle karışmasın diye ayrı incident'e bağlanır, eylemleri hiçbir kademede gerçekten
+    # uygulanmaz ve panelden tek tuşla silinebilir.
+    is_replay = models.BooleanField(default=False, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -85,12 +89,15 @@ class Incident(models.Model):
     decided_at = models.DateTimeField(null=True, blank=True)
     # Ajanın en son özeti (AnalysisRun'dan kopya; listede göstermek için).
     summary = models.TextField(blank=True)
+    # Saldırı tekrarından gelen olayların incident'i (bkz. Event.is_replay). Aynı IP için gerçek ve
+    # tekrar incident'leri ayrı tutulur: biri açıkken diğeri de açılabilir.
+    is_replay = models.BooleanField(default=False, db_index=True)
 
     class Meta:
         ordering = ["-last_seen", "-id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["source_ip"],
+                fields=["source_ip", "is_replay"],
                 condition=models.Q(status__in=["new", "investigating", "confirmed"]),
                 name="one_open_incident_per_ip",
             )
@@ -652,3 +659,35 @@ class RecoveryCode(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["user", "code_hash"])]
+
+
+class ReplayRun(models.Model):
+    """Panelden başlatılan bir saldırı tekrarı (bkz. core/replay.py): hangi kayıt, hangi hızda,
+    kaç tespitin kaçı gönderildi. Tekrar sunucuda arka planda koşar; panel bu kaydı okuyarak ilerlemeyi
+    gösterir. `heartbeat` her adımda güncellenir; sunucu yeniden başlarsa yarım kalan koşu bundan anlaşılır."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running", "Oynatılıyor"
+        DONE = "done", "Bitti"
+        STOPPED = "stopped", "Durduruldu"
+        INTERRUPTED = "interrupted", "Yarıda kaldı"
+        FAILED = "failed", "Başarısız"
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_by = models.CharField(max_length=64, blank=True)
+    sample = models.CharField(max_length=64)
+    speed = models.PositiveSmallIntegerField(default=10)
+    use_models = models.BooleanField(default=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.RUNNING)
+    total = models.PositiveIntegerField(default=0)
+    sent = models.PositiveIntegerField(default=0)
+    event_ids = models.JSONField(default=list, blank=True)
+    heartbeat = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"replay #{self.pk} {self.sample} [{self.status}]"

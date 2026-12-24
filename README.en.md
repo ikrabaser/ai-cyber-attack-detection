@@ -502,11 +502,25 @@ catalog via `/jsi18n/`, they are kept apart at the source:
   recognizes (e.g. 1/2 = 50%) — otherwise it would produce a misleading/meaningless ratio like 2 out of
   ~200 techniques. Empty tactics honestly show that the sensor cannot yet detect that stage; there is no
   fabricated technique row.
-- **Attack Replay** tab: a completely static information card — it shows the command for running a saved
-  Zeek `conn.log` file through the real detection pipeline and sending it to the backend
-  (`sensor/detect.py --send --delay`/`--follow`). FOR SECURITY REASONS the panel does NOT run this command
-  — that would mean the Django panel gaining remote code execution on the lab machine. The command is run
-  by hand on the lab machine where the Zeek logs live; details are in `sensor/README.md`.
+- **Attack replay** (under Tools, `core/replay.py`): plays an attack recorded in the lab
+  (`core/sample_logs/`: the 17 November and 24 December recordings) through the real pipeline with "Play".
+  The recording goes through the sensor's own code (`sensor/`: zeek_reader → features → rules, optionally
+  XGBoost + Autoencoder + LSTM); each detection enters the pipeline via `ingest_event(payload, replay=True)`
+  as if the sensor had sent it: it lands in the live feed, an incident opens, the agent(s) investigate and may
+  propose. Speed ×1 (the recording's own gaps), ×10 or ×30; at most 20 s between two detections. The page first
+  shows what the recording holds (time, source → target, type, level, score) and how long it takes, and marks
+  rows as "sent" while playing. To keep it apart from real traffic:
+  - Replay events and incidents are flagged `is_replay` and carry a "replay" label in the lists; they get their
+    own incident even while a real incident for the same IP is open.
+  - Replay actions are never really applied at any mode (enforce included): automatic or approved, they are
+    recorded as a dry run and no email is sent (`core/actions.py`).
+  - "Delete replay records" removes the events, incidents and actions that came from replays and leaves real
+    records alone; the audit log stays.
+  Playback runs in the background of the web process (so it doesn't occupy the worker queue and hold up
+  investigations), one replay at a time; if the server restarts, an unfinished run is closed as "interrupted".
+  Playing, stopping and deleting need the decide-action permission (Responder, Administrator); the panel runs
+  no shell command, it only reads the fixed recordings in the project. The lab-machine command for sending your
+  own Zeek recording (`sensor/detect.py --send --delay`/`--follow`) is at the bottom of the page.
 - **Logo**: a seven-blade aperture mark next to "CYBERGUARD" in widely spaced capitals
   (`core/templates/brand/`, shared by the site and the panel). On the site's first load in a session the
   mark spins in and the letters sharpen from left to right; on hover the mark turns by one blade. No
@@ -1099,7 +1113,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 1046 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 1059 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).

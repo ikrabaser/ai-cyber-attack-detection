@@ -72,6 +72,7 @@ def event_payload(event):
         "lstm_score": event.lstm_score,
         # Statik, bilgilendirici eşleme (bkz. attck.py); karar vermez.
         "attck": attck_for(event.attack_type),
+        "is_replay": bool(getattr(event, "is_replay", False)),
     }
 
 
@@ -187,4 +188,5 @@ def incident_payload(incident):
         "last_seen": incident.last_seen.isoformat(),
         "closed_at": incident.closed_at.isoformat() if incident.closed_at else None,
         "summary": incident.summary[:300],
+        "is_replay": bool(getattr(incident, "is_replay", False)),
     }

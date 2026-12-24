@@ -40,7 +40,8 @@ class IncidentPayloadTests(TestCase):
         self.assertEqual(
             set(payload),
             {"type", "id", "source_ip", "status", "risk_level", "max_risk", "attack_type",
-             "attck", "source_known_bad", "event_count", "first_seen", "last_seen", "closed_at", "summary"},
+             "attck", "source_known_bad", "event_count", "first_seen", "last_seen", "closed_at", "summary",
+             "is_replay"},
         )
         self.assertEqual(payload["type"], "incident")
         self.assertEqual(len(payload["summary"]), 300)

@@ -17,8 +17,9 @@ OPEN = [s.value for s in Incident.OPEN_STATUSES]
 MAX_TRIES = 3
 
 
-def _locked_open(ip):
-    return Incident.objects.select_for_update().filter(source_ip=ip, status__in=OPEN).first()
+def _locked_open(ip, replay=False):
+    return (Incident.objects.select_for_update()
+            .filter(source_ip=ip, status__in=OPEN, is_replay=replay).first())
 
 
 def _publish_after_commit(incident):
@@ -91,6 +92,7 @@ def _open_new(event):
                 event_count=1,
                 first_seen=event.created_at,
                 last_seen=event.created_at,
+                is_replay=event.is_replay,
             )
     except IntegrityError:
         return None
@@ -103,7 +105,7 @@ def attach_event(event):
     """Olayı açık incident'e bağlar, yoksa açar. `transaction.atomic` içinde çağrılmalı."""
     incident = None
     for _ in range(MAX_TRIES):
-        incident = _locked_open(event.source_ip)
+        incident = _locked_open(event.source_ip, event.is_replay)
         if incident is not None and incident.last_seen < event.created_at - _idle():
             _close(incident, "system:idle", event.created_at)
             incident = None
