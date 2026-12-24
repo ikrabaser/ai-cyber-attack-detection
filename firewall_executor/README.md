@@ -59,6 +59,10 @@ ayarlıyken `FIREWALL_EXECUTOR_TOKEN` boşsa uyarır/hata verir.
 
 ## Doğrulama (roadmap çıkış ölçütü: "engelden sonra trafiğin durduğu ölçülür")
 
+**Yapıldı, 24 Aralık 2026:** aşağıdaki adımların hepsi lab'da geçti (sonuç tablosu: ana README,
+"Doğrulananlar ve doğrulanmayanlar"). Hem doğrudan arka uçla hem de uçtan uca (Hydra → Zeek → sensör →
+ajan önerisi → panelde onay → kural; panelden geri al → kural kalktı) denendi.
+
 Ön koşul: lab'daki Zeek imajında `iptables` olmalı. Resmi `zeek/zeek` imajında yok; bu yüzden lab Zeek'i
 `lab/zeek/Dockerfile` ile (resmi imaj + iptables) kurar. Kontrol: `docker exec siber-lab-zeek-1 iptables -L INPUT -n`.
 

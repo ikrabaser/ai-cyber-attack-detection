@@ -878,7 +878,7 @@ Check Event, Action, and AuditLog in Admin. Set `AUTO_REMEDIATION_MODE=dry_run` 
 ```bash
 cd backend
 pip install -r requirements.txt
-python manage.py test --settings=config.settings_test   # 674 tests (3 skipped), no Postgres needed
+python manage.py test --settings=config.settings_test   # 963 tests (3 skipped), no Postgres needed
 ```
 
 Sensor side: `cd sensor && python3 -m pytest -q` (199 tests).
@@ -893,23 +893,27 @@ connect/subscribe/rpc proxy secrets, Cookie propagation on the refresh proxy and
 its connection, the live event/action stream, approve/reject/rollback, a protected IP's rejection, and
 attacker-controlled text (HTML/script) having no effect.
 
-Not yet tried:
+**Real firewall, verified end-to-end in the lab (24 December 2026).** `RealFirewallBackend` plus the
+narrow-privilege `firewall_executor/` service (details: the README in that directory), with the lab running
+(`docker compose --profile lab-firewall up -d firewall-executor`, `FIREWALL_BACKEND=core.firewall.RealFirewallBackend`):
 
-1. **Real firewall backend — code is ready, end-to-end lab verification still pending:** the default is
-   still the log-only `core/firewall.py:LogOnlyBackend`, but a real implementation now also exists:
-   `RealFirewallBackend` plus a narrow-privilege `firewall_executor/` service (details: the README in that
-   directory). Because Zeek shares the SAME network namespace as the target and already has
-   NET_ADMIN/NET_RAW privileges, `firewall_executor` adds and removes iptables DROP rules there via
-   `docker exec`; docker.sock is given NOT to Django/celery but only to this single-purpose service. The
-   unit tests (`backend/core/tests_firewall.py`, `firewall_executor/test_app.py`) pass with docker/iptables
-   fully mocked — but the actual exit criterion, "traffic stops after a block," can only be verified in the
-   real lab (`docker compose --profile lab-firewall up -d firewall-executor`, then
-   `FIREWALL_BACKEND=core.firewall.RealFirewallBackend`) by re-running the attacker's scan; this step
-   hasn't been done yet. The real network traffic and model side has already been tried: the lab (`lab/`: an
-   isolated network, a target, an nmap/Hydra attacker, normal traffic, Zeek) was run, the first measurement
-   was taken on 17 November 2026, XGBoost and the autoencoder were externally verified with lab windows
-   (ML-4), and on 25 November 2026 the rule+model badges were verified in real time on a live Zeek stream
-   with `--follow --model`.
+| Step | Attacker 10.77.0.20 → target 10.77.0.10 | Normal 10.77.0.30 → target |
+|---|---|---|
+| Before the block | `nmap -p 22`: `open` | — |
+| Block (straight through the backend) | `iptables`: `DROP 10.77.0.20 /* ids-real-firewall-backend */`; `nmap`: `filtered`; ping 100% loss | ping 0% loss |
+| Block removed | no rule; `nmap`: `open` | — |
+| End to end: Hydra SSH attack → Zeek → sensor → agent proposal → human approval in the panel | rule added; `nmap`: `filtered` | — |
+| "Roll back" in the panel | rule removed; `nmap`: `open` | — |
+
+A gap found while verifying: the official `zeek/zeek` image has no `iptables`, so the real block could never
+have been applied before; the lab now builds Zeek from `lab/zeek/Dockerfile` (official image + iptables).
+The criterion is the target's response, not Zeek: Zeek captures packets before iptables, so it still sees
+attempts after a block (as unanswered `S0` connections). Limitation: `docker.sock` gives this service broad
+rights on the host (a deliberate trade-off; production would need a separate host or an RBAC boundary). The
+real network traffic and model side has also been tried: the lab (`lab/`: an isolated network, a target, an
+nmap/Hydra attacker, normal traffic, Zeek) was run, the first measurement was taken on 17 November 2026,
+XGBoost and the autoencoder were externally verified with lab windows (ML-4), and on 25 November 2026 the
+rule+model badges were verified in real time on a live Zeek stream with `--follow --model`.
 
 ## Next steps
 
@@ -927,6 +931,6 @@ Not yet tried:
    lateral-movement scenario (see the section above).
 4. **Done:** Explainable AI (XAI) — XGBoost Shapley values, the Autoencoder error breakdown, LSTM window
    sensitivity, the CyberGuard explanation tool, and the panel view (see the section above).
-5. **Code is done, lab verification pending:** The real firewall backend — `RealFirewallBackend` plus the
-   `firewall_executor/` service (see item 1 under "Not yet tried" above) — and measurement with controlled
-   attack scenarios (the "traffic stops after a block" criterion).
+5. **Done (24 December 2026):** The real firewall backend — `RealFirewallBackend` plus the
+   `firewall_executor/` service — verified end-to-end in the lab with a controlled attack (the "traffic stops
+   after a block" criterion; see the "Verified" table above).
