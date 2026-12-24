@@ -1,6 +1,7 @@
 import math
 import secrets
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
@@ -28,6 +29,13 @@ class WorkspaceAuthenticationForm(AuthenticationForm):
     Rolsüz hesap için de "kullanıcı adı ya da parola hatalı" ile AYNI mesaj döner: farklı bir
     mesaj, parolanın doğru olduğunu (hesabın var olduğunu) saldırgana söylerdi.
     """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Boş placeholder: kayan etiket (floating label) CSS'i alanın dolu olup olmadığını
+        # :placeholder-shown ile anlar; görünür bir metin değildir, etiketin yerini tutmaz.
+        for name in ("username", "password"):
+            self.fields[name].widget.attrs["placeholder"] = " "
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
@@ -93,7 +101,8 @@ class WorkspaceLoginView(LoginView):
             "default-src 'none'; "
             f"script-src 'nonce-{self.csp_nonce}'; "
             f"style-src 'nonce-{self.csp_nonce}'; "
-            "img-src data:; "
+            "img-src 'self' data:; "
+            "font-src 'self'; "
             "form-action 'self'; "
             "base-uri 'none'; "
             "frame-ancestors 'none'"
@@ -108,6 +117,8 @@ class WorkspaceLoginView(LoginView):
         context = super().get_context_data(**kwargs)
         context["nonce"] = self.csp_nonce
         context["locked_minutes"] = math.ceil(self.locked_seconds / 60) if self.locked_seconds else 0
+        context["login_max_failures"] = settings.LOGIN_MAX_FAILURES
+        context["lockout_minutes"] = math.ceil(settings.LOGIN_LOCKOUT_SECONDS / 60)
         context["lang"] = (
             "tr" if (get_language() or "tr").startswith("tr") else "en"
         )

@@ -93,7 +93,15 @@ Attack tests are only ever run **on an isolated lab network of our own**.
   To lift a lock before it expires, delete the rows under Admin → Failed logins.
 - **Sign-in page:** the error message is tied to the fields (`aria-describedby`/`aria-invalid`), a Caps Lock
   warning, a loading state that prevents double submission, click targets of at least 24 px (WCAG 2.2),
-  and animation that respects the reduced-motion preference.
+  and animation that respects the reduced-motion preference. The look is a dark, single-focus layout: the
+  headline and a fused (two-row) floating-label form on the left, a product image on the right. Sizes are
+  tuned to values taken from Apple's site (17 px body, slightly negative letter spacing, a 44 px translucent
+  top bar, pill buttons). The font (Inter, SIL OFL licensed, `core/website_assets/INTER-LICENSE.txt`) and
+  the product image are served not from an outside CDN but from `core/website_assets/`, through the
+  allow-listed `/site/<name>` endpoint (CSP: `font-src 'self'`, `img-src 'self'`). **Because the sign-in page
+  is public before signing in, the product image (`panel-preview.webp`) is not real lab data but a panel
+  screen captured with synthetic events that use only documentation IP ranges (203.0.113.0/24,
+  198.51.100.0/24, 192.0.2.0/24).**
 - **Prompt injection:** `Event.features` and `summary` may be under attacker control and must be handed to
   the agent as data. There is no free-form command execution; `config_fix` only accepts allow-listed fixes.
 - Proxy endpoints require a shared secret; if the secret isn't set, all of them are closed. Sensor ingestion

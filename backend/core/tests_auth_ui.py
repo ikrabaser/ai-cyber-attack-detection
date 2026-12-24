@@ -78,3 +78,32 @@ class WorkspaceLoginTests(TestCase):
         })
 
         self.assertEqual(response.status_code, 403)
+
+class LoginPageAssetsTests(TestCase):
+    """Giriş sayfası dış kaynak kullanmaz; font ve ürün görseli beyaz listeden, kendi sunucumuzdan gelir."""
+
+    def test_assets_are_served_from_the_whitelist_only(self):
+        for name, ctype in (("inter-latin.woff2", "font/woff2"), ("inter-latin-ext.woff2", "font/woff2"),
+                            ("panel-preview.webp", "image/webp")):
+            resp = self.client.get(f"/site/{name}")
+            self.assertEqual(resp.status_code, 200, name)
+            self.assertEqual(resp["Content-Type"], ctype)
+            self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
+        for bad in ("INTER-LICENSE.txt", "..%2Fviews_website.py", "panel.html", "yok.webp"):
+            self.assertEqual(self.client.get(f"/site/{bad}").status_code, 404, bad)
+
+    def test_page_loads_nothing_from_other_origins(self):
+        resp = self.client.get("/login/")
+        csp = resp["Content-Security-Policy"]
+        self.assertIn("font-src 'self'", csp)
+        self.assertIn("img-src 'self' data:", csp)
+        body = resp.content.decode()
+        self.assertIn('src="/site/panel-preview.webp"', body)
+        self.assertNotIn("fonts.googleapis", body)
+        self.assertNotIn("<canvas", body)  # eski animasyonlu sahne kaldırıldı
+
+    def test_floating_labels_have_real_label_elements(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertIn('<label for="id_username">', body)
+        self.assertIn('<label for="id_password">', body)
+        self.assertIn('placeholder=" "', body)

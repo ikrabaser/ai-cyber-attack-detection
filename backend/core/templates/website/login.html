@@ -3,109 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>CyberGuard — Sign in</title>
-
-<script nonce="{{ nonce }}">
-try {
-    document.documentElement.dataset.theme =
-        localStorage.getItem("landing-theme") ||
-        (matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark" : "light");
-} catch {}
-</script>
-
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z' fill='%23f5f5f7'/%3E%3C/svg%3E">
+<title>{% if lang == "tr" %}CyberGuard — Oturum aç{% else %}CyberGuard — Sign in{% endif %}</title>
+<link rel="preload" href="/site/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style nonce="{{ nonce }}">
 {% include "website/login.css" %}
-{% include "website/login-v2.css" %}
 </style>
 </head>
 
 <body>
-<main class="login-layout">
+<div class="page">
 
-    <section class="immersive">
+    <header class="topbar">
         <a href="/" class="brand">
-            <span class="brand-mark"></span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.5l8 3.2v6.1c0 4.9-3.3 8.4-8 9.7-4.7-1.3-8-4.8-8-9.7V5.7l8-3.2z" fill="#f5f5f7"/>
+                <path d="M8.2 12.2l2.6 2.5 5-5.2" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             CyberGuard
         </a>
+        <nav class="topnav" aria-label="{% if lang == 'tr' %}Site{% else %}Site{% endif %}">
+            <a href="/#platform">Platform</a>
+            <a href="/#architecture">{% if lang == "tr" %}Mimari{% else %}Architecture{% endif %}</a>
+            <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">GitHub</a>
+            <form action="{% url 'set_language' %}" method="post" class="language">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="/login/">
+                <button name="language" value="tr"{% if lang == "tr" %} aria-current="true"{% endif %}>TR</button>
+                <button name="language" value="en"{% if lang == "en" %} aria-current="true"{% endif %}>EN</button>
+            </form>
+        </nav>
+    </header>
 
-        <div class="scene">
-    <div class="scene-actions">
-        <span>{% if lang == "tr" %}Mimari ön izlemesi{% else %}Architecture preview{% endif %}</span>
-        <button id="scene-toggle" type="button" aria-pressed="false">
-            {% if lang == "tr" %}Duraklat{% else %}Pause{% endif %}
-        </button>
-    </div>
-    <canvas id="topology" role="img"
-        aria-label="{% if lang == 'tr' %}Temsili güvenlik veri akışı{% else %}Illustrative security data flow{% endif %}">
-    </canvas>
-</div>
-
-        <div class="immersive-copy">
-            <div class="status">
-                <span></span>
-                SECURITY OPERATIONS
-            </div>
-
+    <main class="hero">
+        <section class="auth" aria-labelledby="login-title">
             {% if lang == "tr" %}
-                <h1>Güvenlikte<br>yeni bir bakış.</h1>
-                <p>Ağ görünürlüğü, yapay zekâ destekli analiz
-                   ve kontrollü müdahale.</p>
+                <h1 id="login-title">Tehdidi görün.<br>Kararı siz verin.</h1>
+                <p class="lede">Trafiği izleyen üç model, kanıt toplayan bir ajan ve her eylemi onaylayan siz.</p>
             {% else %}
-                <h1>A new perspective<br>on security.</h1>
-                <p>Network visibility, AI-assisted investigation
-                   and controlled response.</p>
+                <h1 id="login-title">See the threat.<br>Make the call.</h1>
+                <p class="lede">Three models watching the traffic, an agent gathering evidence, and you approving every action.</p>
             {% endif %}
-        </div>
-
-        <div class="immersive-footer">
-            <span>CyberGuard Workspace</span>
-            <span>DETECTION / ANALYSIS / RESPONSE</span>
-        </div>
-    </section>
-
-    <section class="authentication">
-
-        <header class="topbar">
-            <a class="back-link" href="/">
-                &larr;
-                {% if lang == "tr" %}Ana sayfa{% else %}Home{% endif %}
-            </a>
-
-            <div class="preferences">
-                <form action="{% url 'set_language' %}"
-                      method="post" class="language">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="/login/">
-                    <button name="language" value="tr"
-                        class="{% if lang == 'tr' %}active{% endif %}">TR</button>
-                    <button name="language" value="en"
-                        class="{% if lang == 'en' %}active{% endif %}">EN</button>
-                </form>
-
-                <button id="theme-toggle" class="theme-button"
-                    aria-label="{% if lang == 'tr' %}Tema{% else %}Theme{% endif %}">
-                    &#9680;
-                </button>
-            </div>
-        </header>
-
-        <div class="form-container">
-            <div class="form-heading">
-                <span class="access-icon" aria-hidden="true"><span class="lock-icon"></span></span>
-
-                {% if lang == "tr" %}
-                    <h2>Tekrar hoş geldiniz.</h2>
-                    <p>Güvenlik çalışma alanınıza giriş yapın.</p>
-                {% else %}
-                    <h2>Welcome back.</h2>
-                    <p>Sign in to your security workspace.</p>
-                {% endif %}
-            </div>
 
             {% if locked_minutes %}
                 <div class="error-message is-locked" id="login-error" role="alert">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+                    <span>
                     {% if lang == "tr" %}
                         <strong>Çok fazla başarısız deneme.</strong>
                         Güvenliğiniz için bu hesap adıyla giriş yaklaşık {{ locked_minutes }} dakika durduruldu.
@@ -116,130 +61,130 @@ try {
                         {{ locked_minutes }} minute{{ locked_minutes|pluralize }}.
                         If the problem continues, contact your administrator.
                     {% endif %}
+                    </span>
                 </div>
             {% elif form.errors %}
                 <div class="error-message" id="login-error" role="alert">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    <span>
                     {% if lang == "tr" %}
                         Giriş yapılamadı. Kullanıcı adınızı ve şifrenizi kontrol edin; hesabınızın bir panel rolü olmalı.
                     {% else %}
                         Sign-in failed. Check your username and password; your account needs a workspace role.
                     {% endif %}
+                    </span>
                 </div>
             {% endif %}
 
-            <form method="post" action="{% url 'workspace-login' %}" class="login-form">
+            <form method="post" action="{% url 'workspace-login' %}" class="login-form" novalidate>
                 {% csrf_token %}
-
-                <div class="field">
-                    <label for="{{ form.username.id_for_label }}">
-                        {% if lang == "tr" %}Kullanıcı adı{% else %}Username{% endif %}
-                    </label>
-                    {{ form.username }}
-                </div>
-
-                <div class="field">
-                    <label for="{{ form.password.id_for_label }}">
-                        {% if lang == "tr" %}Şifre{% else %}Password{% endif %}
-                    </label>
-                    <div class="password-field">
-                        {{ form.password }}
-                        <button type="button" id="password-toggle"
-                                aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">
-                            {% if lang == "tr" %}Göster{% else %}Show{% endif %}
-                        </button>
+                <div class="fieldset">
+                    <div class="field">
+                        {{ form.username }}
+                        <label for="{{ form.username.id_for_label }}">{% if lang == "tr" %}Kullanıcı adı{% else %}Username{% endif %}</label>
                     </div>
-                    <p class="field-hint" id="caps-warning" aria-live="polite" hidden>
-                        {% if lang == "tr" %}Caps Lock açık.{% else %}Caps Lock is on.{% endif %}
-                    </p>
+                    <div class="field has-toggle">
+                        {{ form.password }}
+                        <label for="{{ form.password.id_for_label }}">{% if lang == "tr" %}Şifre{% else %}Password{% endif %}</label>
+                        <button type="button" class="reveal" id="password-toggle" aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">{% if lang == "tr" %}Göster{% else %}Show{% endif %}</button>
+                    </div>
                 </div>
-
-                <button type="submit" class="submit-button" id="submit-button">
-                    <span id="submit-label">
-                        {% if lang == "tr" %}Çalışma alanına gir{% else %}Enter workspace{% endif %}
-                    </span>
-                    <span>&#8599;</span>
+                <p class="field-hint" id="caps-warning" aria-live="polite" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l7 8h-4v5H9v-5H5l7-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                    {% if lang == "tr" %}Caps Lock açık.{% else %}Caps Lock is on.{% endif %}
+                </p>
+                <button type="submit" class="submit" id="submit-button">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="submit-label">{% if lang == "tr" %}Oturum aç{% else %}Sign in{% endif %}</span>
                 </button>
             </form>
 
-            <div class="access-notice">
-                <span class="notice-dot"></span>
+            <p class="help">
+                {% if lang == "tr" %}Hesapları ve rolleri yöneticiniz açar. Erişemiyorsanız ona başvurun.{% else %}Accounts and roles are created by your administrator. Contact them if you can't get in.{% endif %}
+            </p>
+
+            <p class="fineprint">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
                 <span>
                 {% if lang == "tr" %}
-                    Yalnızca yetkili personel erişebilir. Hesapları ve rolleri yöneticiniz açar;
-                    erişemiyorsanız ona başvurun.
+                    Oturum açma denemeleri kaydedilir. Aynı hesap adıyla {{ login_max_failures }} başarısız denemeden sonra giriş {{ lockout_minutes }} dakika durdurulur.
                 {% else %}
-                    Access is restricted to authorized personnel. Accounts and roles are created by
-                    your administrator; contact them if you can't get in.
+                    Sign-in attempts are recorded. After {{ login_max_failures }} failed attempts with the same account name, sign-in is paused for {{ lockout_minutes }} minutes.
                 {% endif %}
                 </span>
+            </p>
+        </section>
+
+        <figure class="product">
+            <div class="product-frame">
+                <img src="/site/panel-preview.webp" width="2000" height="1250" decoding="async"
+                     alt="{% if lang == 'tr' %}CyberGuard panelinin Canlı görünüm sekmesi: özet sayaçlar ve kaynaktan hedefe bağlantı haritası{% else %}The CyberGuard panel's Live view tab: summary counters and the source-to-target connection map{% endif %}">
             </div>
-        </div>
+            <figcaption>{% if lang == "tr" %}Canlı görünüm · yapay verilerle örnek ekran{% else %}Live view · sample screen with synthetic data{% endif %}</figcaption>
+        </figure>
+    </main>
 
-        <footer class="auth-footer">
-            <span>CyberGuard</span>
-            <a href="https://github.com/ikrabaser/ai-cyber-attack-detection">
-                GitHub &#8599;
-            </a>
-        </footer>
-
+    <section class="facts" aria-label="{% if lang == 'tr' %}Özellikler{% else %}Features{% endif %}">
+        {% if lang == "tr" %}
+            <div><h2>3 model</h2><p>XGBoost, Autoencoder ve LSTM birlikte karar verir.</p></div>
+            <div><h2>İnsan onaylı</h2><p>Ajan yalnızca önerir; yetkili rol onaylar.</p></div>
+            <div><h2>Geri alınabilir</h2><p>Her engel süreli, her karar denetim kaydında.</p></div>
+        {% else %}
+            <div><h2>3 models</h2><p>XGBoost, an autoencoder and an LSTM decide together.</p></div>
+            <div><h2>Human-approved</h2><p>The agent only proposes; an authorized role approves.</p></div>
+            <div><h2>Reversible</h2><p>Every block expires, every decision is in the audit log.</p></div>
+        {% endif %}
     </section>
-</main>
+
+</div>
 
 <script nonce="{{ nonce }}">
-const root = document.documentElement;
-const tr = root.lang === "tr";
+(() => {
+    const tr = document.documentElement.lang === "tr";
+    const username = document.getElementById("{{ form.username.id_for_label }}");
+    const password = document.getElementById("{{ form.password.id_for_label }}");
 
-document.getElementById("theme-toggle").addEventListener("click", () => {
-    const theme = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = theme;
-    try { localStorage.setItem("landing-theme", theme); } catch {}
-});
+    // Şifreyi göster/gizle
+    const toggle = document.getElementById("password-toggle");
+    toggle.addEventListener("click", () => {
+        const show = password.type === "password";
+        password.type = show ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(show));
+        toggle.textContent = show ? (tr ? "Gizle" : "Hide") : (tr ? "Göster" : "Show");
+        password.focus();
+    });
 
-const password = document.getElementById("{{ form.password.id_for_label }}");
-const passwordToggle = document.getElementById("password-toggle");
-
-passwordToggle.addEventListener("click", () => {
-    const shown = password.type === "password";
-    password.type = shown ? "text" : "password";
-
-    passwordToggle.setAttribute("aria-pressed", String(shown));
-    passwordToggle.textContent = shown
-        ? (tr ? "Gizle" : "Hide")
-        : (tr ? "Göster" : "Show");
-});
-
-// Hata varsa alanları hataya bağla (ekran okuyucu hangi alanın sorunlu olduğunu duyar).
-const loginError = document.getElementById("login-error");
-const username = document.getElementById("{{ form.username.id_for_label }}");
-if (loginError) {
-    for (const input of [username, password]) {
-        input.setAttribute("aria-describedby", "login-error");
-        input.setAttribute("aria-invalid", "true");
+    // Hata varsa alanları hataya bağla (ekran okuyucu hangi alanın sorunlu olduğunu duyar).
+    if (document.getElementById("login-error")) {
+        for (const input of [username, password]) {
+            input.setAttribute("aria-describedby", "login-error");
+            input.setAttribute("aria-invalid", "true");
+        }
     }
-}
 
-// Caps Lock uyarısı: parola alanındayken klavye olaylarından okunur.
-const capsWarning = document.getElementById("caps-warning");
-const updateCaps = (event) => {
-    if (typeof event.getModifierState === "function") {
-        capsWarning.hidden = !event.getModifierState("CapsLock");
-    }
-};
-password.addEventListener("keydown", updateCaps);
-password.addEventListener("keyup", updateCaps);
-password.addEventListener("blur", () => { capsWarning.hidden = true; });
+    // Caps Lock uyarısı
+    const caps = document.getElementById("caps-warning");
+    const updateCaps = (event) => {
+        if (typeof event.getModifierState === "function") caps.hidden = !event.getModifierState("CapsLock");
+    };
+    password.addEventListener("keydown", updateCaps);
+    password.addEventListener("keyup", updateCaps);
+    password.addEventListener("blur", () => { caps.hidden = true; });
 
-// Gönderirken düğmeyi kilitle: çift tıklama iki deneme sayılmasın.
-const loginForm = document.querySelector(".login-form");
-const submitButton = document.getElementById("submit-button");
-loginForm.addEventListener("submit", () => {
-    submitButton.disabled = true;
-    submitButton.setAttribute("aria-busy", "true");
-    document.getElementById("submit-label").textContent = tr ? "Giriş yapılıyor…" : "Signing in…";
-});
-
-{% include "website/login-v2.js" %}
+    // Gönderirken düğmeyi kilitle: çift tıklama iki deneme sayılmasın.
+    const form = document.querySelector(".login-form");
+    const submit = document.getElementById("submit-button");
+    form.addEventListener("submit", (event) => {
+        if (!username.value.trim() || !password.value) {
+            event.preventDefault();
+            (username.value.trim() ? password : username).focus();
+            return;
+        }
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+        document.getElementById("submit-label").textContent = tr ? "Oturum açılıyor…" : "Signing in…";
+    });
+})();
 </script>
-
 </body>
 </html>

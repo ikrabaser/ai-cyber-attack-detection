@@ -92,7 +92,14 @@ Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
   Bir kilidi süresi dolmadan açmak için Admin → Failed logins kayıtlarını silmek yeterli.
 - **Giriş sayfası:** hata mesajı alanlara bağlı (`aria-describedby`/`aria-invalid`), Caps Lock uyarısı,
   çift gönderimi önleyen yükleniyor durumu, en az 24 px tıklama hedefleri (WCAG 2.2), hareket azaltma
-  tercihine uyan animasyon.
+  tercihine uyan animasyon. Görünüm koyu, tek odaklı bir düzen: solda başlık ve birleşik (iki satırlı)
+  kayan etiketli form, sağda ürün görseli. Ölçüler Apple'ın sitesinden alınan değerlere göre ayarlandı
+  (17 px gövde, hafif negatif harf aralığı, 44 px yarı saydam üst çubuk, hap düğmeler). Font (Inter,
+  SIL OFL lisanslı, `core/website_assets/INTER-LICENSE.txt`) ve ürün görseli dış CDN'den değil
+  `core/website_assets/` altından, beyaz listeli `/site/<ad>` uç noktasıyla servis edilir (CSP:
+  `font-src 'self'`, `img-src 'self'`). **Giriş sayfası oturum açmadan herkese açık olduğu için ürün
+  görseli (`panel-preview.webp`) gerçek lab verisi değil, yalnızca dokümantasyon IP aralıkları
+  (203.0.113.0/24, 198.51.100.0/24, 192.0.2.0/24) içeren yapay olaylarla çekilmiş bir panel ekranıdır.**
 - **Prompt injection:** `Event.features` ve `summary` saldırgan kontrolünde olabilir; agent'a veri
   olarak verilmeli. Serbest komut yok, `config_fix` yalnızca izin listesindeki düzeltmeleri kabul eder.
 - Proxy uç noktaları ortak sır ister; sır tanımlı değilse hepsi kapalıdır. Sensör girişi Bearer token ister.
