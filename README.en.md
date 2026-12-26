@@ -11,6 +11,24 @@ Graduation project core: live traffic monitoring, a model-based risk score, an i
 agent-driven investigation, **staged and reversible** response, and a real-time panel.
 Attack tests are only ever run **on an isolated lab network of our own**.
 
+## Screenshots
+
+Every screen in light and dark themes; the interface switches between Turkish and English.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| **Landing** — the public page introducing the product | ![Landing, light](docs/screenshots/landing-en-light.webp) | ![Landing, dark](docs/screenshots/landing-en-dark.webp) |
+| **Sign in** — invite-based accounts, optional two-step verification | ![Sign in, light](docs/screenshots/login-en-light.webp) | ![Sign in, dark](docs/screenshots/login-en-dark.webp) |
+| **Live view** — real-time event stream, local network diagram, pending decisions | ![Live view, light](docs/screenshots/live-en-light.webp) | ![Live view, dark](docs/screenshots/live-en-dark.webp) |
+| **CyberFocus AI** — reads the panel's live data; in Response mode it proposes actions, each waiting for approval | ![CyberFocus AI, light](docs/screenshots/cyberfocus-en-light.webp) | ![CyberFocus AI, dark](docs/screenshots/cyberfocus-en-dark.webp) |
+| **Incident detail** — triage, the MITRE ATT&CK lifecycle, analyst notes | ![Incident, light](docs/screenshots/incident-en-light.webp) | ![Incident, dark](docs/screenshots/incident-en-dark.webp) |
+| **Analytics** — response times (detection / proposal / decision) and traffic charts | ![Analytics, light](docs/screenshots/analytics-en-light.webp) | ![Analytics, dark](docs/screenshots/analytics-en-dark.webp) |
+| **Model evaluation** — XGBoost compared with rule-based detection | ![Model evaluation, light](docs/screenshots/ml-en-light.webp) | ![Model evaluation, dark](docs/screenshots/ml-en-dark.webp) |
+| **Asset management** — device inventory, criticality, live CVEs from CISA KEV/EPSS | ![Asset management, light](docs/screenshots/assets-en-light.webp) | ![Asset management, dark](docs/screenshots/assets-en-dark.webp) |
+| **Attack replay** — replaying recorded lab traffic from the panel | ![Attack replay, light](docs/screenshots/tools-en-light.webp) | ![Attack replay, dark](docs/screenshots/tools-en-dark.webp) |
+
+> The IPs in these screenshots come from ranges reserved for documentation (`198.51.100.0/24`, `203.0.113.0/24`), and the data from isolated lab runs.
+
 ## Architecture
 
 ```

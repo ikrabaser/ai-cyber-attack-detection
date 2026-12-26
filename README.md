@@ -11,6 +11,24 @@ Bitirme projesi çekirdeği: canlı trafik izleme, model tabanlı risk skoru, ol
 agent ile inceleme, **kademeli ve geri alınabilir** müdahale, gerçek zamanlı panel.
 Saldırı testleri yalnızca **kendi izole lab ağında** yapılır.
 
+## Ekran görüntüleri
+
+Her ekran açık ve koyu temada; arayüz Türkçe/İngilizce arasında geçiş yapar.
+
+| Ekran | Açık tema | Koyu tema |
+| --- | --- | --- |
+| **Açılış sayfası** — ürünü tanıtan herkese açık sayfa | ![Açılış, açık tema](docs/screenshots/landing-tr-light.webp) | ![Açılış, koyu tema](docs/screenshots/landing-tr-dark.webp) |
+| **Giriş** — davetle açılan hesap, isteğe bağlı iki adımlı doğrulama | ![Giriş, açık tema](docs/screenshots/login-tr-light.webp) | ![Giriş, koyu tema](docs/screenshots/login-tr-dark.webp) |
+| **Canlı görünüm** — gerçek zamanlı olay akışı, yerel ağ şeması, bekleyen kararlar | ![Canlı görünüm, açık tema](docs/screenshots/live-tr-light.webp) | ![Canlı görünüm, koyu tema](docs/screenshots/live-tr-dark.webp) |
+| **CyberFocus AI** — panelin canlı verisini okur; Müdahale modunda eylem önerir, her öneri onay bekler | ![CyberFocus AI, açık tema](docs/screenshots/cyberfocus-tr-light.webp) | ![CyberFocus AI, koyu tema](docs/screenshots/cyberfocus-tr-dark.webp) |
+| **Incident ayrıntısı** — triage, MITRE ATT&CK yaşam döngüsü, analist notları | ![Incident, açık tema](docs/screenshots/incident-tr-light.webp) | ![Incident, koyu tema](docs/screenshots/incident-tr-dark.webp) |
+| **Analizler** — tepki süreleri (tespit / öneri / karar) ve trafik grafikleri | ![Analizler, açık tema](docs/screenshots/analytics-tr-light.webp) | ![Analizler, koyu tema](docs/screenshots/analytics-tr-dark.webp) |
+| **Model değerlendirmesi** — XGBoost ile kural tabanlı tespitin karşılaştırması | ![Model değerlendirmesi, açık tema](docs/screenshots/ml-tr-light.webp) | ![Model değerlendirmesi, koyu tema](docs/screenshots/ml-tr-dark.webp) |
+| **Varlık yönetimi** — cihaz envanteri, kritiklik, CISA KEV/EPSS'ten canlı CVE | ![Varlık yönetimi, açık tema](docs/screenshots/assets-tr-light.webp) | ![Varlık yönetimi, koyu tema](docs/screenshots/assets-tr-dark.webp) |
+| **Saldırı tekrarı** — kayıtlı lab trafiğini panelden yeniden oynatma | ![Saldırı tekrarı, açık tema](docs/screenshots/tools-tr-light.webp) | ![Saldırı tekrarı, koyu tema](docs/screenshots/tools-tr-dark.webp) |
+
+> Görsellerdeki IP'ler belgelemeye ayrılmış test aralıklarından (`198.51.100.0/24`, `203.0.113.0/24`), veriler ise izole lab koşularından gelir.
+
 ## Mimari
 
 ```
