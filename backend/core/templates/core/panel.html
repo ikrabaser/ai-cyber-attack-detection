@@ -4516,13 +4516,15 @@ header.top .soc-theme { position: relative; display: inline-flex; }
       go.addEventListener('click', () => socShow('actions'));
       foot = el('div', { cls: 'cg-action-btns' }, go);
     }
-    box.replaceChildren(
+    // replaceChildren bir null'ı "null" metnine çevirdiği için (el()'in aksine, o filtreler) çocukları
+    // önce bir dizide toplayıp boş olanları ayıklıyoruz; ttl/süre satırı yoksa kart boş satır göstermez.
+    const children = [
       el('div', { cls: 'cg-action-head' },
         el('b', {}, document.createTextNode(`${KIND[a.kind] || a.kind} · `), a.kind === 'block_ip' ? ipLink(a.target) : el('span', { cls: 'mono', text: a.target })),
-        chip(st)),
-      meta.length ? el('div', { cls: 'cg-action-meta' }, ...meta) : null,
-      ...reasons,
-      foot);
+        chip(st))];
+    if (meta.length) children.push(el('div', { cls: 'cg-action-meta' }, ...meta));
+    children.push(...reasons, foot);
+    box.replaceChildren(...children);
   }
 
   // ---- CyberFocus AI: takip önerileri ------------------------------------------------------------
