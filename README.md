@@ -1,5 +1,5 @@
 <div align="right">
-  <a href="README.tr.md" title="Türkçe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/lang-en-dark.svg"><img src="docs/brand/lang-en-light.svg" alt="Language: English — switch to Türkçe" height="30"></picture></a>
+  <a href="README.md" title="English"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/pill-en-active-dark.svg"><img src="docs/brand/pill-en-active-light.svg" alt="English" height="30"></picture></a> <a href="README.tr.md" title="Türkçe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/pill-tr-idle-dark.svg"><img src="docs/brand/pill-tr-idle-light.svg" alt="Türkçe" height="30"></picture></a>
 </div>
 
 <picture>
