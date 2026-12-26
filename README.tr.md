@@ -1,4 +1,6 @@
-<div align="right"><sub><a href="README.md">English</a> &nbsp;·&nbsp; <b>Türkçe</b></sub></div>
+<div align="right">
+  <a href="README.md" title="English"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/lang-tr-dark.svg"><img src="docs/brand/lang-tr-light.svg" alt="Dil: Türkçe — İngilizceye geç" height="30"></picture></a>
+</div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cyberguard-logo-dark.svg">
